@@ -1,0 +1,679 @@
+#!/usr/bin/env python3
+"""Genera el sitio estático del Politécnico Juan Pablo Duarte y Díez.
+
+Lee data/site.json y las fotos de img/, y escribe el sitio completo en _site/.
+Uso:  python3 build.py            (usa la dirección configurada en data/site.json)
+      BASE=/ python3 build.py     (para probarlo en la raíz de un servidor local)
+"""
+import json, os, re, shutil, html, datetime, hashlib
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+OUT = ROOT / '_site'
+D = json.loads((ROOT / 'data' / 'site.json').read_text(encoding='utf-8'))
+S = D['site']
+CFG = D.get('config', {})
+BASE = os.environ.get('BASE', CFG.get('base', '/'))
+if not BASE.endswith('/'):
+    BASE += '/'
+URL = os.environ.get('SITE_URL', CFG.get('url', '')).rstrip('/')
+TODAY = datetime.date.today()
+MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
+       'septiembre', 'octubre', 'noviembre', 'diciembre']
+MESC = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
+KIND = {'clases': 'Clases', 'feriado': 'Feriado sin docencia', 'receso': 'Receso escolar',
+        'calificaciones': 'Entrega de calificaciones', 'evaluacion': 'Evaluaciones', 'otro': 'Calendario escolar'}
+GROUPS = [('gestion', 'Equipo de gestión'), ('apoyo', 'Orientación y apoyo'), ('docente', 'Cuerpo docente')]
+
+
+def e(s):
+    return html.escape(str(s if s is not None else ''), quote=True)
+
+
+def u(path=''):
+    """Dirección dentro del sitio."""
+    return BASE + path.lstrip('/')
+
+
+def absu(path=''):
+    return (URL + '/' + path.lstrip('/')) if URL else u(path)
+
+
+def pdate(s):
+    try:
+        return datetime.date.fromisoformat(str(s)[:10])
+    except Exception:
+        return None
+
+
+def fdate(s):
+    d = pdate(s)
+    return f'{d.day} de {MES[d.month - 1]} de {d.year}' if d else ''
+
+
+def fmonth(s):
+    d = pdate(s)
+    return f'{MES[d.month - 1]} {d.year}' if d else ''
+
+
+def paras(t):
+    return ''.join(f'<p>{e(p)}</p>' for p in re.split(r'\n+', str(t or '')) if p.strip())
+
+
+def slug(s):
+    s = s.lower()
+    for a, b in zip('áéíóúüñ', 'aeiouun'):
+        s = s.replace(a, b)
+    return re.sub(r'[^a-z0-9]+', '-', s).strip('-')[:60] or 'item'
+
+
+# ---------- imágenes ----------
+IMG_OK = set()
+
+
+def img_name(ref):
+    """Convierte una referencia (id de foto o nombre de archivo) en el nombre del archivo en img/."""
+    if not ref:
+        return ''
+    ref = str(ref)
+    if ref.startswith('http'):
+        return ref
+    if (ROOT / 'img' / ref).is_file():
+        return ref
+    for ext in ('.jpg', '.jpeg', '.png', '.webp'):
+        if (ROOT / 'img' / (ref + ext)).is_file():
+            return ref + ext
+    return ''
+
+
+def img(ref, thumb=False):
+    n = img_name(ref)
+    if not n:
+        return ''
+    if n.startswith('http'):
+        return n
+    IMG_OK.add(n)
+    return u(('img/t/' if thumb else 'img/') + n)
+
+
+def photos(lst):
+    return [p for p in (lst or []) if img_name(p)]
+
+
+LOGO = img(S.get('logo')) or ''
+
+
+def make_images():
+    try:
+        from PIL import Image, ImageOps
+    except ImportError:
+        Image = None
+    (OUT / 'img' / 't').mkdir(parents=True, exist_ok=True)
+    for f in sorted((ROOT / 'img').iterdir()):
+        if not f.is_file() or f.suffix.lower() not in ('.jpg', '.jpeg', '.png', '.webp'):
+            continue
+        dst, th = OUT / 'img' / f.name, OUT / 'img' / 't' / f.name
+        if Image is None:
+            shutil.copy2(f, dst); shutil.copy2(f, th); continue
+        try:
+            im = ImageOps.exif_transpose(Image.open(f))
+            if im.mode not in ('RGB', 'L'):
+                im = im.convert('RGB')
+            big = im.copy(); big.thumbnail((1600, 1600))
+            kw = {'quality': 84, 'optimize': True, 'progressive': True} if f.suffix.lower() in ('.jpg', '.jpeg') else {}
+            big.save(dst, **kw)
+            sm = im.copy(); sm.thumbnail((640, 640))
+            sm.save(th, **kw)
+        except Exception:
+            shutil.copy2(f, dst); shutil.copy2(f, th)
+    # iconos de la app a partir del sello
+    if Image is not None and S.get('logo') and img_name(S['logo']) and not img_name(S['logo']).startswith('http'):
+        src = Image.open(ROOT / 'img' / img_name(S['logo'])).convert('RGB')
+        for size in (192, 512):
+            c = Image.new('RGB', (size, size), (255, 255, 255))
+            lg = src.copy(); lg.thumbnail((int(size * .9), int(size * .9)))
+            c.paste(lg, ((size - lg.width) // 2, (size - lg.height) // 2))
+            c.save(OUT / f'icon-{size}.png')
+        c = src.copy(); c.thumbnail((64, 64)); c.save(OUT / 'favicon.png')
+
+
+# ---------- datos derivados ----------
+NEWS = sorted(D.get('news', []), key=lambda n: n.get('date', ''), reverse=True)
+CATS = []
+for n in NEWS:
+    if n.get('cat') and n['cat'] not in CATS:
+        CATS.append(n['cat'])
+ALBUMS = []
+for a in D.get('albums', []):
+    if photos(a.get('photos')):
+        ALBUMS.append({'id': a['id'], 'title': a['title'], 'date': a.get('date', ''), 'photos': photos(a['photos']), 'news': ''})
+for n in NEWS:
+    ph = photos(n.get('photos'))
+    if len(ph) >= 3 and not any(x['id'] == n['id'] for x in ALBUMS):
+        ALBUMS.append({'id': n['id'], 'title': n['title'], 'date': n.get('date', ''), 'photos': ph, 'news': n['id']})
+ALBUMS.sort(key=lambda a: a['date'], reverse=True)
+DOCS = sorted(D.get('docs', []), key=lambda x: x.get('date', ''), reverse=True)
+STAFF = D.get('staff', [])
+
+
+def upcoming():
+    items = []
+    for ev in D.get('events', []):
+        d = pdate(ev.get('date'))
+        if d and d >= TODAY:
+            items.append({'date': ev['date'], 'title': ev['title'], 'sub': ' · '.join(x for x in (ev.get('time'), ev.get('place')) if x)})
+    for c in D.get('calendar', []):
+        d, end = pdate(c.get('date')), pdate(c.get('end')) or pdate(c.get('date'))
+        if d and end and end >= TODAY:
+            sub = KIND.get(c.get('kind'), '')
+            if c.get('end') and c['end'] != c['date']:
+                sub += f' · hasta el {fdate(c["end"])}'
+            items.append({'date': c['date'], 'title': c['title'], 'sub': sub})
+    items.sort(key=lambda x: x['date'])
+    return items
+
+
+def href_quick(h):
+    m = {'#calendario': 'calendario/', '#documentos': 'recursos/', '#noticias': 'noticias/',
+         '#galeria': 'galeria/', '#equipo': 'equipo/'}
+    if h in m:
+        return u(m[h])
+    if h.startswith('#'):
+        return u('') + h
+    return h
+
+
+# ---------- piezas comunes ----------
+ICONS = {
+    'phone': '<path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.6a1 1 0 0 1-.25 1z"/>',
+    'mail': '<path d="M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm0 2v.4l8 5 8-5V7H4zm16 2.75-7.5 4.7a1 1 0 0 1-1 0L4 9.75V17h16z"/>',
+    'pin': '<path d="M12 2a7 7 0 0 1 7 7c0 5.2-7 13-7 13S5 14.2 5 9a7 7 0 0 1 7-7zm0 4.5A2.5 2.5 0 1 0 12 11.5 2.5 2.5 0 0 0 12 6.5z"/>',
+    'clock': '<path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm0 2a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm1 3v4.6l3.2 1.9-1 1.7L11 12.7V7z"/>',
+    'fb': '<path d="M14 8V6.5c0-.8.2-1.3 1.4-1.3H17V2.2C16.7 2.1 15.7 2 14.6 2 12.2 2 10.6 3.4 10.6 6.1V8H8v3.3h2.6V22H14V11.3h2.7L17.1 8z"/>',
+    'home': '<path d="M12 3 2 11.5l1.3 1.5L5 11.6V21h5v-6h4v6h5v-9.4l1.7 1.4 1.3-1.5z"/>',
+    'search': '<path d="M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z"/>',
+    'menu': '<path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/>',
+    'close': '<path d="m6.4 5 5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6l5.6-5.6L5 6.4z"/>',
+    'arrow': '<path d="M13.2 5.3 20 12l-6.8 6.7-1.4-1.4 4.3-4.3H4v-2h12.1l-4.3-4.3z"/>',
+    'cal': '<path d="M7 2h2v2h6V2h2v2h3a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3zm12 8H5v9h14zM5 6v2h14V6z"/>',
+    'doc': '<path d="M6 2h8l6 6v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zm7 1.5V9h5.5zM8 13v2h8v-2zm0 4v2h8v-2z"/>',
+    'news': '<path d="M4 4h14a1 1 0 0 1 1 1v2h2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a1 1 0 0 1 1-1zm13 2H5v12h12zm2 3v9h.01V9zM7 8h8v3H7zm0 5h8v1.5H7zm0 3h5v1.5H7z"/>',
+    'users': '<path d="M9 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm0 2c3.3 0 7 1.6 7 4.5V20H2v-2.5C2 14.6 5.7 13 9 13zm8-2a3 3 0 1 0 0-6v6zm1.5 2.2c1.9.7 3.5 2 3.5 4.3V20h-4v-2.5c0-1.7-.7-3.1-1.9-4.1z"/>',
+    'pen': '<path d="m14.1 4.9 5 5L8 21H3v-5zm1.4-1.4 1.8-1.8a1 1 0 0 1 1.4 0l3.6 3.6a1 1 0 0 1 0 1.4l-1.8 1.8z"/>',
+    'wa': '<path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/>',
+    'link': '<path d="M10.6 13.4a1 1 0 0 1 0-1.4l3.5-3.5a3 3 0 1 1 4.2 4.2l-2 2-1.4-1.4 2-2a1 1 0 1 0-1.4-1.4L12 13.4a1 1 0 0 1-1.4 0zm2.8-2.8a1 1 0 0 1 0 1.4l-3.5 3.5a3 3 0 0 1-4.2-4.2l2-2 1.4 1.4-2 2a1 1 0 1 0 1.4 1.4L12 10.6a1 1 0 0 1 1.4 0z"/>',
+    'access': '<path d="M12 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm9 7h-6v13h-2v-6h-2v6H9V9H3V7h18z"/>',
+    'play': '<path d="M8 5v14l11-7z"/>',
+    'ext': '<path d="M14 3h7v7h-2V6.4l-9.3 9.3-1.4-1.4L17.6 5H14zM5 5h6v2H5v12h12v-6h2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/>',
+}
+
+
+def ic(name, cls='ic'):
+    return f'<svg class="{cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">{ICONS[name]}</svg>'
+
+
+NAV = [('', 'Inicio'), ('#nosotros', 'Nosotros'), ('#oferta', 'Oferta académica'), ('noticias/', 'Noticias'),
+       ('galeria/', 'Galería'), ('calendario/', 'Calendario'), ('recursos/', 'Recursos'), ('#contacto', 'Contacto')]
+
+
+def nav_html(cur):
+    out = []
+    for p, label in NAV:
+        h = u('') + p if p.startswith('#') else u(p)
+        on = ' aria-current="page"' if (p == cur) else ''
+        out.append(f'<a href="{h}"{on}>{label}</a>')
+    return ''.join(out)
+
+
+def alert_html():
+    a = S.get('alert') or {}
+    if not a.get('text'):
+        return ''
+    until = pdate(a.get('until'))
+    if until and until < TODAY:
+        return ''
+    link = f' <a href="{e(a["url"])}">Más información</a>' if a.get('url') else ''
+    return f'<div class="alertbar" role="status"><div class="wrap">{e(a["text"])}{link}</div></div>'
+
+
+def page(path, title, body, *, cur='', desc='', image='', kind='website', extra_head='', crumbs=None):
+    full = title if title == S['name'] else f'{title} · {S["name"]}'
+    desc = desc or S.get('tagline', '')
+    image = image or (img((S.get('heroImgs') or [{}])[0].get('img')) if S.get('heroImgs') else LOGO)
+    img_abs = (URL + image[len(BASE) - 1:]) if (URL and image.startswith(BASE)) else image
+    canon = absu(path)
+    crumb = ''
+    if crumbs:
+        parts = [f'<a href="{u("")}">Inicio</a>'] + [f'<a href="{h}">{e(t)}</a>' if h else f'<span aria-current="page">{e(t)}</span>' for t, h in crumbs]
+        crumb = '<nav class="crumbs" aria-label="Ruta de navegación"><div class="wrap">' + '<span class="sep">/</span>'.join(parts) + '</div></nav>'
+    year = TODAY.year
+    quick = ''.join(f'<li><a href="{e(href_quick(q["href"]))}">{e(q["label"])}</a></li>' for q in S.get('quick', []))
+    ext = ''.join(f'<li><a href="{e(l["url"])}" rel="noopener" target="_blank">{e(l["label"])}</a></li>' for l in D.get('links', []))
+    doc = f'''<!doctype html>
+<html lang="es-DO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{e(full)}</title>
+<meta name="description" content="{e(desc[:300])}">
+<link rel="canonical" href="{e(canon)}">
+<meta name="theme-color" content="#0b2a5c">
+<meta property="og:site_name" content="{e(S["name"])}">
+<meta property="og:locale" content="es_DO">
+<meta property="og:type" content="{kind}">
+<meta property="og:title" content="{e(title)}">
+<meta property="og:description" content="{e(desc[:300])}">
+<meta property="og:url" content="{e(canon)}">
+<meta property="og:image" content="{e(img_abs)}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="{u("favicon.png")}">
+<link rel="apple-touch-icon" href="{u("icon-192.png")}">
+<link rel="manifest" href="{u("manifest.webmanifest")}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@600;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{u("assets/site.css")}?v={VER}">
+<script>try{{var p=JSON.parse(localStorage.getItem('jpd-a11y')||'{{}}');if(p.big)document.documentElement.classList.add('big');if(p.hc)document.documentElement.classList.add('hc')}}catch(e){{}}</script>
+{extra_head}
+</head>
+<body data-base="{BASE}">
+<a class="skip" href="#contenido">Saltar al contenido</a>
+{alert_html()}
+<div class="topbar"><div class="wrap">
+  <span class="tb-l">Ministerio de Educación · {e(S.get("regional", ""))} · Distrito Educativo {e(S.get("district", ""))}</span>
+  <span class="tb-r">
+    {f'<a href="tel:{e(re.sub(r"[^0-9+]", "", S["phone"]))}">{ic("phone")}<span>{e(S["phone"])}</span></a>' if S.get("phone") else ''}
+    {f'<a class="tb-mail" href="mailto:{e(S["email"])}">{ic("mail")}<span>{e(S["email"])}</span></a>' if S.get("email") else ''}
+    {f'<a href="{e(S["facebook"])}" rel="noopener" target="_blank" aria-label="Facebook del centro">{ic("fb")}</a>' if S.get("facebook") else ''}
+    <button class="tb-btn" type="button" data-a11y aria-haspopup="true">{ic("access")}<span>Accesibilidad</span></button>
+  </span>
+</div>
+<div class="a11y" hidden><div class="wrap">
+  <button type="button" data-big aria-pressed="false">Letra más grande</button>
+  <button type="button" data-hc aria-pressed="false">Alto contraste</button>
+</div></div>
+</div>
+<header class="site-head"><div class="wrap">
+  <a class="brand" href="{u("")}">
+    <img src="{LOGO}" alt="" width="58" height="58">
+    <span><b>{e(S["name"])}</b><small>{e(S.get("sub", ""))}</small></span>
+  </a>
+  <nav class="nav" id="nav" aria-label="Principal">{nav_html(cur)}</nav>
+  <button class="icon-btn" type="button" data-search aria-label="Buscar en el sitio">{ic("search")}</button>
+  <button class="icon-btn menu-btn" type="button" data-menu aria-controls="nav" aria-expanded="false" aria-label="Abrir menú">{ic("menu")}</button>
+</div></header>
+{crumb}
+<main id="contenido">
+{body}
+</main>
+<footer class="site-foot">
+  <div class="wrap foot-grid">
+    <div class="foot-id">
+      <img src="{LOGO}" alt="Sello del {e(S["name"])}" width="84" height="84" loading="lazy">
+      <div><b>{e(S["name"])}</b><p>{e(S.get("modality", ""))} · Centro {e(S.get("sector", "")).lower()}<br>{e(S.get("regional", ""))} · Distrito {e(S.get("district", ""))}</p>
+      <p class="motto">«{e(S.get("motto", ""))}»<br><span>— {e(S.get("mottoBy", ""))}</span></p></div>
+    </div>
+    <div><h2>Contacto</h2><ul class="foot-contact">
+      <li>{ic("pin")}<span>{e(S.get("address", ""))}</span></li>
+      {f'<li>{ic("phone")}<a href="tel:{e(re.sub(r"[^0-9+]", "", S["phone"]))}">{e(S["phone"])}</a></li>' if S.get("phone") else ''}
+      {f'<li>{ic("mail")}<a href="mailto:{e(S["email"])}">{e(S["email"])}</a></li>' if S.get("email") else ''}
+      <li>{ic("clock")}<span>{e(S.get("hours", ""))}</span></li>
+    </ul></div>
+    <div><h2>Accesos rápidos</h2><ul>{quick}<li><a href="{u("equipo/")}">Nuestro equipo</a></li></ul></div>
+    <div><h2>Enlaces de interés</h2><ul>{ext}</ul></div>
+  </div>
+  <div class="foot-bar"><div class="wrap">
+    <span>© {year} {e(S["name"])}. Todos los derechos reservados.</span>
+    <span><a href="{u("admin/")}" rel="nofollow">Acceso administrativo</a></span>
+  </div></div>
+</footer>
+<nav class="tabbar" aria-label="Accesos del celular">
+  <a href="{u("")}">{ic("home")}<span>Inicio</span></a>
+  <a href="{u("noticias/")}">{ic("news")}<span>Noticias</span></a>
+  <a href="{u("calendario/")}">{ic("cal")}<span>Calendario</span></a>
+  <a href="{u("recursos/")}">{ic("doc")}<span>Recursos</span></a>
+  <a href="{u("")}#contacto">{ic("phone")}<span>Contacto</span></a>
+</nav>
+<div class="search" id="search" hidden role="dialog" aria-modal="true" aria-label="Buscar en el sitio">
+  <div class="search-box">
+    <div class="search-row">{ic("search")}<input type="search" placeholder="Buscar noticias, fechas, recursos…" aria-label="Buscar" autocomplete="off"><button class="icon-btn" type="button" data-close aria-label="Cerrar">{ic("close")}</button></div>
+    <ul class="search-res" aria-live="polite"></ul>
+  </div>
+</div>
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Visor de fotos">
+  <button class="lb-x" type="button" data-close aria-label="Cerrar">{ic("close")}</button>
+  <button class="lb-prev" type="button" aria-label="Foto anterior">{ic("arrow", "ic r180")}</button>
+  <figure><img alt=""><figcaption></figcaption></figure>
+  <button class="lb-next" type="button" aria-label="Foto siguiente">{ic("arrow")}</button>
+</div>
+<script src="{u("assets/site.js")}?v={VER}" defer></script>
+</body>
+</html>'''
+    dst = OUT / path / 'index.html' if not path.endswith('.html') else OUT / path
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.write_text(doc, encoding='utf-8')
+    SITEMAP.append(path)
+
+
+SITEMAP = []
+VER = ''
+
+
+def head(kicker, title, lead='', more=''):
+    return f'''<div class="sec-head"><div><p class="kicker">{e(kicker)}</p><h2>{title}</h2>{f'<p class="lead">{lead}</p>' if lead else ''}</div>{more}</div>'''
+
+
+def news_card(n, feat=False, tone=''):
+    ph = photos(n.get('photos'))
+    pic = f'<img src="{img(ph[0], not feat)}" alt="" loading="lazy">' if ph else f'<span class="noimg"><img src="{LOGO}" alt="" loading="lazy"></span>'
+    count = f'<span class="count">{len(ph)} fotos</span>' if len(ph) > 1 else ''
+    return f'''<article class="card news{' feat' if feat else ''}{tone}" data-cat="{e(n.get("cat", ""))}">
+  <a href="{u("noticias/" + n["id"] + "/")}"><div class="ph">{pic}{count}</div>
+  <div class="bd"><p class="meta"><span class="cat">{e(n.get("cat", ""))}</span><time datetime="{e(n.get("date", ""))}">{fdate(n.get("date"))}</time></p>
+  <h3>{e(n["title"])}</h3><p>{e(n.get("summary", ""))}</p></div></a>
+</article>'''
+
+
+def album_card(a, big=False):
+    return f'''<a class="album{' big' if big else ''}" href="{u("galeria/" + a["id"] + "/")}">
+  <img src="{img(a["photos"][0], not big)}" alt="" loading="lazy">
+  <span><b>{e(a["title"])}</b><small>{len(a["photos"])} fotos · {fmonth(a["date"])}</small></span></a>'''
+
+
+def date_box(s):
+    d = pdate(s)
+    if not d:
+        return ''
+    return f'<span class="dbox"><b>{d.day}</b><span>{MESC[d.month - 1]}</span></span>'
+
+
+def agenda_list(items, limit=6):
+    if not items:
+        return '<p class="empty">No hay actividades próximas registradas.</p>'
+    return '<ul class="agenda">' + ''.join(
+        f'<li>{date_box(it["date"])}<div><h3>{e(it["title"])}</h3>{f"<p>{e(it["sub"])}</p>" if it["sub"] else ""}</div></li>'
+        for it in items[:limit]) + '</ul>'
+
+
+# ---------- páginas ----------
+def build_index():
+    heros = [h for h in S.get('heroImgs', []) if img_name(h.get('img'))]
+    slides = ''.join(f'<div class="slide{" on" if i == 0 else ""}"><img src="{img(h["img"])}" alt="{e(h.get("cap", ""))}"{"" if i == 0 else " loading=\"lazy\""}></div>' for i, h in enumerate(heros))
+    dots = ''.join(f'<button type="button" aria-label="Foto {i + 1}: {e(h.get("cap", ""))}"{" aria-current=\"true\"" if i == 0 else ""}></button>' for i, h in enumerate(heros))
+    caps = json.dumps([h.get('cap', '') for h in heros], ensure_ascii=False)
+    hero = f'''<section class="hero" aria-label="Portada">
+  <div class="slides" data-caps='{e(caps)}'>{slides}</div>
+  <div class="hero-copy"><div class="wrap"><div>
+    <p class="slogan">{e(S.get("slogan", ""))}</p>
+    <h1>{e(S["name"])}</h1>
+    <p class="tag">{e(S.get("tagline", ""))}</p>
+    <div class="ctas"><a class="btn" href="#admisiones">Inscripciones</a><a class="btn ghost" href="#nosotros">Conoce el centro</a></div>
+  </div></div></div>
+  <div class="hero-cap"><span class="cap-t">{e(heros[0].get("cap", "") if heros else "")}</span><span class="dots">{dots}</span></div>
+</section>'''
+    facts = f'''<section class="facts" aria-label="Datos del centro"><div class="wrap">
+  <div><b>{e(S.get("modality", ""))}</b><span>Modalidad educativa</span></div>
+  <div><b>{e(S.get("highlight", ""))}</b><span>{e(S.get("highlightSub", ""))}</span></div>
+  <div><b>Centro {e(S.get("sector", "")).lower()}</b><span>{e(S.get("regional", ""))}</span></div>
+  <div><b>Distrito {e(S.get("district", ""))}</b><span>Quisqueya, San Pedro de Macorís</span></div>
+</div></section>'''
+    qicons = ['pen', 'cal', 'doc', 'news', 'phone']
+    quick = '<section class="quick" aria-label="Accesos rápidos"><div class="wrap qgrid">' + ''.join(
+        f'<a href="{e(href_quick(q["href"]))}">{ic(qicons[i % len(qicons)])}<span><b>{e(q["label"])}</b><small>{e(q.get("sub", ""))}</small></span></a>'
+        for i, q in enumerate(S.get('quick', []))) + '</div></section>'
+    welcome = f'''<section class="band welcome"><div class="wrap">
+  <figure class="portrait"><img src="{img(S.get("directorImg"))}" alt="{e(S.get("director", ""))}" loading="lazy"></figure>
+  <div><p class="kicker">Mensaje de la dirección</p>
+  <blockquote>{e(S.get("directorMsg", ""))}</blockquote>
+  <p class="who"><b>{e(S.get("director", ""))}</b><span>{e(S.get("directorRole", ""))} del {e(S["name"])}</span></p></div>
+</div></section>'''
+    values = ''.join(f'<li>{e(v)}</li>' for v in S.get('values', []))
+    about = f'''<section class="band about" id="nosotros"><div class="wrap">
+  <div class="history">{head("Nuestra historia", "Quiénes somos")}{paras(S.get("history"))}
+    <ul class="values" aria-label="Valores">{values}</ul></div>
+  <div><figure class="teamfig"><img src="{img(S.get("teamImg"))}" alt="" loading="lazy"><figcaption>{e(S.get("teamCap", ""))}</figcaption></figure>
+    <div class="mv"><div><h3>Misión</h3><p>{e(S.get("mission", ""))}</p></div><div><h3>Visión</h3><p>{e(S.get("vision", ""))}</p></div></div>
+    <p class="more"><a class="link" href="{u("equipo/")}">Conoce a nuestro equipo {ic("arrow")}</a></p></div>
+</div></section>'''
+    logros_n = [n for n in NEWS if n.get('cat') == 'Logros'][:4]
+    logros = ''
+    if logros_n:
+        cards = ''.join(f'''<a class="lg" href="{u("noticias/" + n["id"] + "/")}"><div class="ph"><img src="{img(photos(n.get("photos"))[0], True) if photos(n.get("photos")) else LOGO}" alt="" loading="lazy"></div>
+<h3>{e(n["title"])}</h3><p>{e(n.get("summary", ""))}</p><span class="d">{fdate(n.get("date"))}</span></a>''' for n in logros_n)
+        logros = f'''<section class="band logros" id="logros"><div class="wrap">{head("Orgullo duartiano", "Logros recientes", "Proyectos, premios y reconocimientos de nuestros estudiantes y docentes.", f'<a class="link light" href="{u("noticias/")}?cat=Logros">Ver todos los logros {ic("arrow")}</a>')}<div class="lgrid">{cards}</div></div></section>'''
+    progs = ''.join(f'''<article class="prog"><div class="ph"><img src="{img(p.get("img"), True) or LOGO}" alt="" loading="lazy"></div>
+<div class="bd"><p class="lvl">{e(p.get("level", ""))}</p><h3>{e(p["name"])}</h3><p>{e(p.get("desc", ""))}</p>
+<ul class="chips">{''.join(f"<li>{e(s)}</li>" for s in p.get("skills", []))}</ul></div></article>''' for p in D.get('programs', []))
+    oferta = f'''<section class="band" id="oferta"><div class="wrap">{head("Oferta académica", "Formación general y técnico-profesional", e(S.get("progIntro", "")))}<div class="pgrid">{progs}</div></div></section>'''
+    lat = NEWS[:7]
+    ncards = ''.join(news_card(n, i == 0) for i, n in enumerate(lat))
+    news = f'''<section class="band tint" id="noticias"><div class="wrap">{head("Actualidad", "Noticias del centro", "", f'<a class="link" href="{u("noticias/")}">Todas las noticias {ic("arrow")}</a>')}<div class="ngrid">{ncards}</div></div></section>'''
+    alb = ''.join(album_card(a, i == 0) for i, a in enumerate(ALBUMS[:7]))
+    gal = f'''<section class="band" id="galeria"><div class="wrap">{head("Galería", "Momentos de nuestra comunidad", "", f'<a class="link" href="{u("galeria/")}">Ver todos los álbumes {ic("arrow")}</a>')}<div class="agrid">{alb}</div></div></section>''' if ALBUMS else ''
+    adm = D.get('admissions', {})
+    steps = ''.join(f'<li>{e(s)}</li>' for s in adm.get('steps', []))
+    docs = ''.join(f'<li>{e(s)}</li>' for s in adm.get('docs', []))
+    two = f'''<section class="band two"><div class="wrap">
+  <div id="agenda">{head("Agenda", "Próximas fechas", "", f'<a class="link" href="{u("calendario/")}">Calendario completo {ic("arrow")}</a>')}{agenda_list(upcoming())}</div>
+  <div id="admisiones">{head("Admisiones", "Inscripciones")}
+    {f'<p class="notice">{e(adm["note"])}</p>' if adm.get("note") else ''}
+    <ol class="steps">{steps}</ol>
+    <h3 class="h-sm">Documentos requeridos</h3><ul class="docs">{docs}</ul>
+    <p class="more"><a class="btn" href="#contacto">Contactar a secretaría</a></p></div>
+</div></section>'''
+    faq = ''.join(f'<details><summary>{e(q["q"])}</summary><p>{e(q["a"])}</p></details>' for q in D.get('faq', []))
+    faqs = f'''<section class="band tint" id="preguntas"><div class="wrap narrow">{head("Familias y estudiantes", "Preguntas frecuentes")}<div class="faq">{faq}</div></div></section>''' if faq else ''
+    mapq = re.sub(r'\s+', '+', S.get('name', '') + ' ' + 'Quisqueya San Pedro de Macorís')
+    contact = f'''<section class="band contact" id="contacto"><div class="wrap">
+  <div>{head("Contacto", "Visítanos o escríbenos")}
+    <ul class="clist">
+      <li>{ic("pin")}<div><b>Dirección</b><span>{e(S.get("address", ""))}</span></div></li>
+      {f'<li>{ic("phone")}<div><b>Teléfono</b><a href="tel:{e(re.sub(r"[^0-9+]", "", S["phone"]))}">{e(S["phone"])}</a></div></li>' if S.get("phone") else ''}
+      {f'<li>{ic("mail")}<div><b>Correo</b><a href="mailto:{e(S["email"])}">{e(S["email"])}</a></div></li>' if S.get("email") else ''}
+      <li>{ic("clock")}<div><b>Horario</b><span>{e(S.get("hours", ""))}</span></div></li>
+      {f'<li>{ic("fb")}<div><b>Facebook</b><a href="{e(S["facebook"])}" rel="noopener" target="_blank">Síguenos en Facebook</a></div></li>' if S.get("facebook") else ''}
+    </ul>
+    <p class="more"><a class="btn" href="{e(S.get("mapUrl", "#"))}" rel="noopener" target="_blank">Cómo llegar</a></p></div>
+  <div class="map"><iframe title="Mapa de ubicación del centro" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q={e(mapq)}&amp;output=embed"></iframe></div>
+</div></section>'''
+    ld = {"@context": "https://schema.org", "@type": "HighSchool", "name": S['name'], "url": absu(''),
+          "logo": (URL + LOGO[len(BASE) - 1:]) if URL else LOGO, "telephone": S.get('phone'), "email": S.get('email'),
+          "address": {"@type": "PostalAddress", "streetAddress": "San Carlos c/25 #76", "addressLocality": "Quisqueya",
+                      "addressRegion": "San Pedro de Macorís", "addressCountry": "DO"},
+          "sameAs": [S['facebook']] if S.get('facebook') else []}
+    extra = f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>'
+    body = hero + facts + quick + welcome + about + logros + oferta + news + gal + two + faqs + contact
+    page('', S['name'], body, cur='', extra_head=extra)
+
+
+def build_news():
+    chips = '<div class="chips-f" role="group" aria-label="Filtrar por categoría"><button type="button" aria-pressed="true" data-f="">Todas</button>' + \
+        ''.join(f'<button type="button" aria-pressed="false" data-f="{e(c)}">{e(c)}</button>' for c in CATS) + '</div>'
+    cards = ''.join(news_card(n) for n in NEWS)
+    body = f'''<section class="band page-top"><div class="wrap">
+  <div class="sec-head"><div><p class="kicker">Actualidad</p><h1>Noticias</h1><p class="lead">Actividades, logros y avisos del {e(S["name"])}.</p></div>{chips}</div>
+  <div class="ngrid list" data-filter>{cards}</div>
+  <p class="empty" data-none hidden>No hay noticias en esta categoría.</p>
+</div></section>'''
+    page('noticias/', 'Noticias', body, cur='noticias/', crumbs=[('Noticias', '')])
+    for i, n in enumerate(NEWS):
+        ph = photos(n.get('photos'))
+        lead = f'<figure class="art-lead"><img src="{img(ph[0])}" alt="" data-lb="art" data-i="0"></figure>' if ph else ''
+        gal = ''
+        if len(ph) > 1:
+            gal = '<div class="art-gal" aria-label="Fotos">' + ''.join(
+                f'<button type="button" data-lb="art" data-i="{j}" data-src="{img(p)}" aria-label="Ver foto {j + 1} de {len(ph)}"><img src="{img(p, True)}" alt="" loading="lazy"></button>'
+                for j, p in enumerate(ph)) + '</div>'
+        lb = json.dumps([img(p) for p in ph])
+        src = f'<p class="src"><a href="{e(n["source"])}" rel="noopener" target="_blank">{ic("fb")} Ver la publicación original</a></p>' if n.get('source') else ''
+        link = absu(f'noticias/{n["id"]}/')
+        rel = [x for x in NEWS if x['id'] != n['id'] and x.get('cat') == n.get('cat')][:3] or [x for x in NEWS if x['id'] != n['id']][:3]
+        body = f'''<article class="band article"><div class="wrap art-grid">
+  <div class="art-main" data-photos='{e(lb)}'>
+    <p class="meta"><a class="cat" href="{u("noticias/")}?cat={e(n.get("cat", ""))}">{e(n.get("cat", ""))}</a><time datetime="{e(n.get("date", ""))}">{fdate(n.get("date"))}</time></p>
+    <h1>{e(n["title"])}</h1>
+    {f'<p class="art-sum">{e(n["summary"])}</p>' if n.get("summary") else ''}
+    {lead}
+    <div class="prose">{paras(n.get("body"))}</div>
+    {gal}{src}
+    <div class="share"><span>Compartir</span>
+      <a href="https://wa.me/?text={e(html.escape(n["title"]))}%20{e(link)}" rel="noopener" target="_blank" aria-label="Compartir por WhatsApp">{ic("wa")}</a>
+      <a href="https://www.facebook.com/sharer/sharer.php?u={e(link)}" rel="noopener" target="_blank" aria-label="Compartir en Facebook">{ic("fb")}</a>
+      <button type="button" data-copy="{e(link)}" aria-label="Copiar enlace">{ic("link")}</button>
+    </div>
+  </div>
+  <aside class="art-side"><h2>Más noticias</h2>{''.join(news_card(x) for x in rel)}<p><a class="link" href="{u("noticias/")}">Todas las noticias {ic("arrow")}</a></p></aside>
+</div></article>'''
+        page(f'noticias/{n["id"]}/', n['title'], body, cur='noticias/', desc=n.get('summary', ''),
+             image=img(ph[0]) if ph else '', kind='article', crumbs=[('Noticias', u('noticias/')), (n['title'], '')])
+
+
+def build_gallery():
+    body = f'''<section class="band page-top"><div class="wrap">
+  <div class="sec-head"><div><p class="kicker">Galería</p><h1>Álbumes de fotos</h1><p class="lead">Actos, proyectos y celebraciones de nuestra comunidad educativa.</p></div></div>
+  <div class="agrid all">{''.join(album_card(a) for a in ALBUMS)}</div>
+</div></section>'''
+    page('galeria/', 'Galería', body, cur='galeria/', crumbs=[('Galería', '')])
+    for a in ALBUMS:
+        lb = json.dumps([img(p) for p in a['photos']])
+        grid = ''.join(f'<button type="button" data-lb="alb" data-i="{j}" data-src="{img(p)}" aria-label="Ver foto {j + 1} de {len(a["photos"])}"><img src="{img(p, True)}" alt="" loading="lazy"></button>' for j, p in enumerate(a['photos']))
+        more = f'<p><a class="link" href="{u("noticias/" + a["news"] + "/")}">Leer la noticia {ic("arrow")}</a></p>' if a.get('news') else ''
+        body = f'''<section class="band page-top"><div class="wrap" data-photos='{e(lb)}'>
+  <div class="sec-head"><div><p class="kicker">Álbum · {fdate(a["date"])}</p><h1>{e(a["title"])}</h1><p class="lead">{len(a["photos"])} fotografías</p></div>{more}</div>
+  <div class="pgal">{grid}</div>
+</div></section>'''
+        page(f'galeria/{a["id"]}/', a['title'], body, cur='galeria/', image=img(a['photos'][0]),
+             desc=f'Álbum de fotos: {a["title"]}', crumbs=[('Galería', u('galeria/')), (a['title'], '')])
+
+
+def build_calendar():
+    cal = sorted(D.get('calendar', []), key=lambda c: c.get('date', ''))
+    evs = sorted(D.get('events', []), key=lambda c: c.get('date', ''))
+    data = [{'t': c['title'], 'd': c['date'], 'e': c.get('end') or '', 'k': c.get('kind', 'otro')} for c in cal] + \
+           [{'t': ev['title'], 'd': ev['date'], 'e': '', 'k': 'evento', 's': ' · '.join(x for x in (ev.get('time'), ev.get('place')) if x)} for ev in evs]
+    groups = {}
+    for it in sorted(data, key=lambda x: x['d']):
+        groups.setdefault(it['d'][:7], []).append(it)
+    lst = ''
+    for m, its in groups.items():
+        lst += f'<h3 class="h-month">{fmonth(m + "-01").capitalize()}</h3><ul class="agenda">' + ''.join(
+            f'<li class="k-{e(it["k"])}">{date_box(it["d"])}<div><h3>{e(it["t"])}</h3><p>{e(KIND.get(it["k"], "Actividad del centro"))}{" · hasta el " + fdate(it["e"]) if it["e"] and it["e"] != it["d"] else ""}{" · " + e(it.get("s")) if it.get("s") else ""}</p></div></li>'
+            for it in its) + '</ul>'
+    legend = ''.join(f'<span class="lg-i k-{k}">{v}</span>' for k, v in list(KIND.items())[:5]) + '<span class="lg-i k-evento">Actividad del centro</span>'
+    pdf = f'<a class="btn ghost-d" href="{e(S["calUrl"])}" rel="noopener" target="_blank">{ic("doc")} Calendario oficial del MINERD (PDF)</a>' if S.get('calUrl') else ''
+    body = f'''<section class="band page-top"><div class="wrap">
+  <div class="sec-head"><div><p class="kicker">Año escolar</p><h1>Calendario escolar</h1><p class="lead">Fechas del año escolar y actividades del centro.</p></div>{pdf}</div>
+  <div class="calwrap">
+    <div class="cal" data-cal='{e(json.dumps(data, ensure_ascii=False))}'>
+      <div class="cal-top"><button type="button" class="icon-btn" data-prev aria-label="Mes anterior">{ic("arrow", "ic r180")}</button><h2 aria-live="polite"></h2><button type="button" class="icon-btn" data-next aria-label="Mes siguiente">{ic("arrow")}</button></div>
+      <div class="cal-grid" role="grid"></div>
+      <div class="legend">{legend}</div>
+    </div>
+    <div class="cal-list">{lst}</div>
+  </div>
+</div></section>'''
+    page('calendario/', 'Calendario escolar', body, cur='calendario/', crumbs=[('Calendario escolar', '')])
+
+
+def build_staff():
+    secs = ''
+    for g, label in GROUPS:
+        ppl = [s for s in STAFF if s.get('group') == g]
+        if not ppl:
+            continue
+        cards = ''.join(f'''<li class="person"><span class="av">{f'<img src="{img(s["img"], True)}" alt="" loading="lazy">' if img_name(s.get("img")) else f'<span>{e("".join(w[0] for w in s["name"].split()[:2]))}</span>'}</span><b>{e(s["name"])}</b><small>{e(s.get("role", ""))}</small></li>''' for s in ppl)
+        secs += f'<h2 class="h-group">{label}</h2><ul class="people">{cards}</ul>'
+    body = f'''<section class="band page-top"><div class="wrap">
+  <div class="sec-head"><div><p class="kicker">Nuestra gente</p><h1>Equipo del centro</h1><p class="lead">Directivos, orientadores, personal de apoyo y docentes que acompañan cada día a nuestros estudiantes.</p></div></div>
+  {secs}
+</div></section>'''
+    page('equipo/', 'Nuestro equipo', body, cur='#nosotros', crumbs=[('Nuestro equipo', '')])
+
+
+def build_resources():
+    if DOCS:
+        cats = []
+        for d in DOCS:
+            if d.get('cat') and d['cat'] not in cats:
+                cats.append(d['cat'])
+        chips = '<div class="chips-f" role="group" aria-label="Filtrar"><button type="button" aria-pressed="true" data-f="">Todos</button>' + ''.join(f'<button type="button" aria-pressed="false" data-f="{e(c)}">{e(c)}</button>' for c in cats) + '</div>' if len(cats) > 1 else ''
+        items = ''
+        for d in DOCS:
+            link = d.get('url') or (u('files/' + d['file']) if d.get('file') else '')
+            items += f'''<li class="res" id="recurso-{e(d["id"])}" data-cat="{e(d.get("cat", ""))}">{ic("doc", "ic big")}<div><p class="meta"><span class="cat">{e(d.get("cat", ""))}</span>{f'<time>{fdate(d.get("date"))}</time>' if d.get("date") else ''}</p>
+<h3>{e(d["title"])}</h3>{f'<p>{e(d["desc"])}</p>' if d.get("desc") else ''}
+<p class="res-acts"><button type="button" class="btn sm" data-view="{e(link)}" data-title="{e(d["title"])}">Ver aquí</button><a class="btn sm ghost-d" href="{e(link)}" rel="noopener" target="_blank">Abrir {ic("ext")}</a></p></div></li>'''
+        content = f'{chips}<ul class="reslist" data-filter>{items}</ul><p class="empty" data-none hidden>No hay recursos en esta categoría.</p>'
+    else:
+        content = '<p class="empty">Pronto publicaremos aquí circulares, formularios, guías y otros documentos del centro.</p>'
+    links = ''.join(f'<li><a href="{e(l["url"])}" rel="noopener" target="_blank">{e(l["label"])} {ic("ext")}</a></li>' for l in D.get('links', []))
+    body = f'''<section class="band page-top"><div class="wrap">
+  <div class="sec-head"><div><p class="kicker">Documentos</p><h1>Recursos</h1><p class="lead">Circulares, formularios, videos y materiales para familias, estudiantes y docentes.</p></div></div>
+  {content}
+  <h2 class="h-group">Enlaces de interés</h2><ul class="links">{links}</ul>
+</div></section>
+<div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-labelledby="viewer-t">
+  <div class="viewer-box"><div class="viewer-top"><h2 id="viewer-t"></h2><a class="btn sm ghost-d" target="_blank" rel="noopener">Abrir en su sitio {ic("ext")}</a><button class="icon-btn" type="button" data-close aria-label="Cerrar">{ic("close")}</button></div>
+  <div class="viewer-frame"></div></div>
+</div>'''
+    page('recursos/', 'Recursos', body, cur='recursos/', crumbs=[('Recursos', '')])
+
+
+def build_404():
+    body = f'''<section class="band page-top"><div class="wrap narrow center">
+  <p class="kicker">Error 404</p><h1>No encontramos esa página</h1>
+  <p class="lead">Es posible que el enlace haya cambiado. Puedes volver al inicio o buscar lo que necesitas.</p>
+  <p><a class="btn" href="{u("")}">Ir al inicio</a> <button class="btn ghost-d" type="button" data-search>Buscar</button></p>
+</div></section>'''
+    page('404.html', 'Página no encontrada', body)
+    SITEMAP.remove('404.html')
+
+
+def build_extras():
+    # índice de búsqueda
+    idx = [{'t': n['title'], 's': n.get('summary', ''), 'u': u(f'noticias/{n["id"]}/'), 'k': 'Noticia', 'd': fdate(n.get('date'))} for n in NEWS]
+    idx += [{'t': c['title'], 's': KIND.get(c.get('kind'), ''), 'u': u('calendario/'), 'k': 'Calendario', 'd': fdate(c.get('date'))} for c in D.get('calendar', [])]
+    idx += [{'t': ev['title'], 's': ev.get('place', ''), 'u': u('calendario/'), 'k': 'Agenda', 'd': fdate(ev.get('date'))} for ev in D.get('events', [])]
+    idx += [{'t': d['title'], 's': d.get('desc', ''), 'u': u(f'recursos/#recurso-{d["id"]}'), 'k': 'Recurso', 'd': fdate(d.get('date'))} for d in DOCS]
+    idx += [{'t': a['title'], 's': f'{len(a["photos"])} fotos', 'u': u(f'galeria/{a["id"]}/'), 'k': 'Álbum', 'd': fdate(a.get('date'))} for a in ALBUMS]
+    idx += [{'t': s['name'], 's': s.get('role', ''), 'u': u('equipo/'), 'k': 'Equipo', 'd': ''} for s in STAFF]
+    idx += [{'t': q['q'], 's': q['a'], 'u': u('') + '#preguntas', 'k': 'Pregunta frecuente', 'd': ''} for q in D.get('faq', [])]
+    idx += [{'t': p['name'], 's': p.get('desc', ''), 'u': u('') + '#oferta', 'k': 'Oferta académica', 'd': ''} for p in D.get('programs', [])]
+    (OUT / 'search.json').write_text(json.dumps(idx, ensure_ascii=False), encoding='utf-8')
+    man = {"name": S['name'], "short_name": "Politécnico JPD", "lang": "es-DO", "start_url": BASE, "scope": BASE,
+           "display": "standalone", "background_color": "#ffffff", "theme_color": "#0b2a5c",
+           "description": S.get('tagline', ''),
+           "icons": [{"src": u("icon-192.png"), "sizes": "192x192", "type": "image/png"},
+                     {"src": u("icon-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]}
+    (OUT / 'manifest.webmanifest').write_text(json.dumps(man, ensure_ascii=False, indent=1), encoding='utf-8')
+    sw = (ROOT / 'assets' / 'sw.js').read_text(encoding='utf-8').replace('__VER__', VER).replace('__BASE__', BASE)
+    (OUT / 'sw.js').write_text(sw, encoding='utf-8')
+    if URL:
+        sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + \
+             ''.join(f'  <url><loc>{e(absu(p))}</loc></url>\n' for p in SITEMAP) + '</urlset>\n'
+        (OUT / 'sitemap.xml').write_text(sm, encoding='utf-8')
+        (OUT / 'robots.txt').write_text(f'User-agent: *\nAllow: /\nDisallow: {BASE}admin/\nSitemap: {URL}/sitemap.xml\n', encoding='utf-8')
+    (OUT / '.nojekyll').write_text('', encoding='utf-8')
+
+
+def main():
+    global VER
+    if OUT.exists():
+        shutil.rmtree(OUT)
+    OUT.mkdir()
+    h = hashlib.sha1()
+    for f in ('assets/site.css', 'assets/site.js', 'data/site.json'):
+        h.update((ROOT / f).read_bytes())
+    VER = h.hexdigest()[:8]
+    shutil.copytree(ROOT / 'assets', OUT / 'assets', ignore=shutil.ignore_patterns('sw.js'))
+    shutil.copytree(ROOT / 'admin', OUT / 'admin')
+    if (ROOT / 'files').is_dir():
+        shutil.copytree(ROOT / 'files', OUT / 'files')
+    make_images()
+    build_index(); build_news(); build_gallery(); build_calendar(); build_staff(); build_resources(); build_404()
+    build_extras()
+    print(f'Sitio generado en {OUT} · {len(SITEMAP)} páginas · {len(IMG_OK)} fotos en uso · versión {VER}')
+
+
+if __name__ == '__main__':
+    main()
