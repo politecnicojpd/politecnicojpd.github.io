@@ -88,9 +88,9 @@ input:focus,select:focus,textarea:focus{outline:3px solid #f2c94c;outline-offset
     <p class="muted">Los cambios se guardan directamente en el repositorio de GitHub del portal y la web se actualiza sola en uno o dos minutos.</p>
     <p><b>Para entrar necesitas una llave de acceso de GitHub</b> (se crea una sola vez):</p>
     <ol>
-      <li>Abre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Crear llave de acceso en GitHub</a> con la cuenta dueña del portal (o una cuenta invitada como colaboradora).</li>
+      <li>Abre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Crear llave de acceso en GitHub</a> con una cuenta que sea miembro de la organización politecnicojpd. En <b>Resource owner</b> elige <b>politecnicojpd</b>.</li>
       <li>En <b>Token name</b> escribe «Portal JPD». En <b>Expiration</b> elige la duración que prefieras.</li>
-      <li>En <b>Repository access</b> marca <b>Only select repositories</b> y elige <b>politecnico-jpd</b>.</li>
+      <li>En <b>Repository access</b> marca <b>Only select repositories</b> y elige <b>politecnicojpd.github.io</b>.</li>
       <li>En <b>Permissions › Repository permissions</b>, busca <b>Contents</b> y elige <b>Read and write</b>.</li>
       <li>Pulsa <b>Generate token</b>, copia la llave y pégala aquí abajo.</li>
     </ol>
@@ -118,7 +118,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid #f2c94c;outline-offset
 <script>
 (function(){
 'use strict';
-var OWNER='jonatanaacevedo-cloud', REPO='politecnico-jpd', BRANCH='main', DATA='data/site.json';
+var OWNER='politecnicojpd', REPO='politecnicojpd.github.io', BRANCH='main', DATA='data/site.json';
 var API='https://api.github.com/repos/'+OWNER+'/'+REPO+'/contents/';
 var TOKEN='', D=null, SHA='', ORIG='', cur='news', editing=null, pendingPrev={};
 var $=function(s,r){return (r||document).querySelector(s)};
@@ -193,7 +193,7 @@ function start(tok,remember){
     drawSide();show(cur);
   }).catch(function(e){
     $('#enter').disabled=false;
-    var m=e.status===401?'La llave no es válida o ya venció.':e.status===404?'La llave no tiene acceso al repositorio politecnico-jpd. Revisa que lo hayas elegido en «Only select repositories» y que Contents sea «Read and write».':'No se pudo conectar con GitHub: '+e.message;
+    var m=e.status===401?'La llave no es válida o ya venció.':e.status===404?'La llave no tiene acceso al repositorio politecnicojpd.github.io. Revisa que lo hayas elegido en «Only select repositories» y que Contents sea «Read and write».':'No se pudo conectar con GitHub: '+e.message;
     $('#loginErr').textContent=m;$('#loginErr').hidden=false;
     try{localStorage.removeItem('jpd-admin-token');sessionStorage.removeItem('jpd-admin-token')}catch(er){}
     $('#login').hidden=false;
