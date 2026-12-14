@@ -1,0 +1,1015 @@
+{
+ "site": {
+  "name": "Politécnico Juan Pablo Duarte y Díez",
+  "sub": "Quisqueya · San Pedro de Macorís",
+  "tagline": "Somos un centro educativo comprometido con brindar una formación de calidad, con valores patrios y competencias para la vida y el trabajo.",
+  "motto": "Vivir sin patria es lo mismo que vivir sin honor.",
+  "mottoBy": "Juan Pablo Duarte",
+  "district": "05-08",
+  "modality": "Técnico-Profesional",
+  "sector": "Público",
+  "history": "El Politécnico Juan Pablo Duarte y Díez es un centro educativo público del municipio de Quisqueya, en la provincia San Pedro de Macorís, perteneciente al Distrito Educativo 05-08 de la Regional 05 del Ministerio de Educación. Antes conocido como Liceo Juan Pablo Duarte, hoy forma parte de la modalidad Técnico-Profesional.\nLleva el nombre del Padre de la Patria y asume su ideario como guía: estudio, servicio y amor por la República Dominicana. Combinamos la formación general del Nivel Secundario con formación técnica, proyectos STEAM, orientación y actividades que fortalecen los valores y la convivencia.",
+  "mission": "Formar jóvenes íntegros y competentes, con una educación técnico-profesional de calidad que les permita insertarse en el trabajo, continuar estudios superiores y aportar al desarrollo de su comunidad.",
+  "vision": "Ser un politécnico de referencia en Quisqueya y la Regional 05 por la calidad de sus egresados, la innovación pedagógica y su compromiso con los valores patrios.",
+  "values": [
+   "Amor a la patria",
+   "Responsabilidad",
+   "Respeto",
+   "Honestidad",
+   "Solidaridad",
+   "Excelencia"
+  ],
+  "director": "Lilia Altagracia Romero",
+  "directorRole": "Directora",
+  "directorMsg": "Bienvenidos a nuestra casa de estudios. Cada día trabajamos junto a docentes, familias y estudiantes para que nuestros jóvenes salgan preparados para la vida, el trabajo y el servicio a su comunidad.",
+  "progIntro": "Nivel Secundario en la modalidad Técnico-Profesional: primer ciclo de formación general y segundo ciclo con bachillerato técnico.",
+  "address": "San Carlos c/25 #76, Quisqueya, San Pedro de Macorís, República Dominicana",
+  "mapUrl": "https://www.google.com/maps/search/?api=1&query=Polit%C3%A9cnico+Juan+Pablo+Duarte+y+D%C3%ADez+Quisqueya+San+Pedro+de+Macor%C3%ADs",
+  "phone": "829-578-5477",
+  "whatsapp": "",
+  "email": "ce17184.ljpdyd@educacion.edu.do",
+  "hours": "Lunes a viernes · entrada a las 7:45 a. m.",
+  "facebook": "https://www.facebook.com/profile.php?id=61555785201992",
+  "regional": "Regional 05 · San Pedro de Macorís",
+  "logo": "65f3182b08927a720f32dc2162625cbe",
+  "directorImg": "3ffd28f0e34d169daecbe6676ffe1ebf",
+  "teamImg": "e1f2786e374854bd541fbc28fd5880d1",
+  "teamCap": "Equipo docente y administrativo del Politécnico Juan Pablo Duarte y Díez.",
+  "slogan": "Formando técnicos competentes para transformar el futuro",
+  "highlight": "Bachillerato Técnico",
+  "highlightSub": "Instalaciones Eléctricas desde 2026-2027",
+  "heroImgs": [
+   {
+    "img": "8b0fdead740cf7e857af42d3b344d7bc",
+    "cap": "Acto en el patio del centro"
+   },
+   {
+    "img": "b1e14b6523e90e1afc1232e975b8a4c9",
+    "cap": "Batallón de Marcha, presentación nacional"
+   },
+   {
+    "img": "f5d1f7ac3f8daaf754ae4f57c5d371c9",
+    "cap": "Día Internacional de la Paz"
+   },
+   {
+    "img": "106dd81171f6a78f91f891397421b3da",
+    "cap": "«Bosque Inteligente», 1.er lugar distrital STEAM"
+   },
+   {
+    "img": "a9c429dde22311ac9164967788f907de",
+    "cap": "Reconocimiento a estudiantes"
+   }
+  ],
+  "alert": {
+   "text": "",
+   "url": "",
+   "until": ""
+  },
+  "theme": {},
+  "hide": {},
+  "publicUrl": "https://jonatanaacevedo-cloud.github.io/politecnico-jpd/",
+  "calUrl": "https://ministeriodeeducacion.gob.do/media/05d94e27834e69638914e5a1755bbb9965f30385calendario-escolar-2026-2027pdf.pdf",
+  "quick": [
+   {
+    "label": "Inscripciones",
+    "sub": "Pasos y documentos",
+    "href": "#admisiones"
+   },
+   {
+    "label": "Calendario escolar",
+    "sub": "Fechas 2026-2027",
+    "href": "#calendario"
+   },
+   {
+    "label": "Documentos",
+    "sub": "Circulares y formularios",
+    "href": "#documentos"
+   },
+   {
+    "label": "Noticias",
+    "sub": "Lo último del centro",
+    "href": "#noticias"
+   },
+   {
+    "label": "Contacto",
+    "sub": "Teléfono, correo y mapa",
+    "href": "#contacto"
+   }
+  ]
+ },
+ "programs": [
+  {
+   "id": "p1",
+   "name": "Primer ciclo de Secundaria",
+   "level": "1.º a 3.º de Secundaria",
+   "desc": "Formación general en Lengua Española, Matemática, Ciencias Sociales, Ciencias de la Naturaleza, Inglés, Educación Física y Artística, con acompañamiento de orientación y psicología.",
+   "skills": [
+    "Formación general",
+    "Orientación y psicología",
+    "Educación en valores"
+   ],
+   "img": "d6e5807a8943a940d580a69400ceb2f0"
+  },
+  {
+   "id": "p2",
+   "name": "Bachillerato Técnico en Instalaciones Eléctricas",
+   "level": "Segundo ciclo técnico · desde 2026-2027",
+   "desc": "Prepara para diseñar, instalar y mantener instalaciones eléctricas con seguridad. Inscripción en 4.º grado, con cupo limitado.",
+   "skills": [
+    "Instalaciones residenciales",
+    "Lectura de planos",
+    "Seguridad eléctrica",
+    "Medición y diagnóstico"
+   ],
+   "img": "af0b5d6a674fb501deed4294f80b9b52"
+  },
+  {
+   "id": "p3",
+   "name": "Salida optativa",
+   "level": "Segundo ciclo · 4.º a 6.º",
+   "desc": "Para los estudiantes que no ingresan al programa técnico: continúan su bachillerato con la salida optativa definida en la planificación del centro.",
+   "skills": [
+    "Formación académica",
+    "Proyectos"
+   ],
+   "img": "c7c94ef9cc2f321127dab2685f38bd88"
+  },
+  {
+   "id": "p4",
+   "name": "Tecnologías Digitales y STEAM",
+   "level": "Formación transversal",
+   "desc": "Competencias digitales, robótica y proyectos STEAM con los que nuestros estudiantes han ganado ferias distritales y regionales.",
+   "skills": [
+    "Ciudadanía digital",
+    "Robótica y Arduino",
+    "Ferias STEAM"
+   ],
+   "img": "106dd81171f6a78f91f891397421b3da"
+  }
+ ],
+ "news": [
+  {
+   "id": "felicitaciones-directora",
+   "title": "Felicitaciones a nuestra directora, Lilia Romero",
+   "date": "2026-12-07",
+   "cat": "Institucional",
+   "summary": "Reconocimiento a su compromiso y dedicación con toda la comunidad educativa.",
+   "body": "Muchas felicidades a Lilia Romero por su compromiso y dedicación con toda la comunidad educativa del Politécnico Juan Pablo Duarte y Díez.",
+   "source": "https://www.facebook.com/profile.php?id=61555785201992",
+   "photos": [
+    "ae66b81f7866648f0402181ba538bd21",
+    "e2e7b6fb435dada452a3818dae98dcd3"
+   ]
+  },
+  {
+   "id": "familia-que-inspira",
+   "title": "«Familia que Inspira»: actividad por el Día de la Familia",
+   "date": "2026-11-25",
+   "cat": "Comunidad",
+   "summary": "Padres y tutores dedicaron mensajes de amor, motivación y esperanza a sus hijos.",
+   "body": "En el Politécnico Juan Pablo Duarte y Díez celebramos el valor de la familia con una hermosa y emotiva actividad titulada \"Familia que Inspira\", en la que los padres tuvieron la oportunidad de dedicar palabras, mensajes de amor, motivación y esperanza a sus hijos.\nA través de estos mensajes, las familias compartieron sentimientos que fortalecen los vínculos afectivos, transmiten confianza y recuerdan a nuestros estudiantes que siempre cuentan con el apoyo, el amor y la guía de sus seres queridos.\nPorque detrás de cada estudiante hay una familia que sueña, acompaña, orienta e inspira. Agradecemos a todos los padres y tutores por formar parte de esta iniciativa y por reafirmar que la educación es una tarea compartida entre la escuela y la familia.",
+   "source": "https://www.facebook.com/profile.php?id=61555785201992",
+   "photos": [
+    "4c8dd9ead7c9ef1920ff29f5e969bed9"
+   ]
+  },
+  {
+   "id": "no-violencia-mujer",
+   "title": "Día Internacional de la Eliminación de la Violencia contra la Mujer",
+   "date": "2026-11-25",
+   "cat": "Valores",
+   "summary": "Nuestros estudiantes alzaron su voz por el respeto y la igualdad en el izamiento de bandera.",
+   "body": "En el Politécnico Juan Pablo Duarte y Díez conmemoramos esta importante fecha con una presentación especial realizada por nuestros estudiantes durante el acto de izamiento de bandera.\nA través de sus mensajes y reflexiones, nuestros jóvenes alzaron sus voces para promover el respeto, la igualdad, la dignidad y el derecho de todas las mujeres y niñas a vivir libres de violencia.\nEsta actividad nos invita a educar para la paz, rechazar cualquier manifestación de violencia y construir espacios seguros donde prevalezcan el respeto y la equidad. Felicitamos a nuestros estudiantes y docentes por su participación y compromiso con esta causa.",
+   "source": "https://www.facebook.com/profile.php?id=61555785201992",
+   "photos": [
+    "ec05355f878f31c5ec212dff986a1dc9",
+    "aee7d6ec0cfef5348388cc91de8953f1"
+   ]
+  },
+  {
+   "id": "valores-justicia-participacion",
+   "title": "Valores del mes: Justicia y Participación",
+   "date": "2026-11-25",
+   "cat": "Valores",
+   "summary": "Presentación estudiantil durante el izamiento de bandera.",
+   "body": "Durante el acto de izamiento de bandera, nuestros estudiantes realizaron una significativa presentación sobre los valores de Justicia y Participación, con mensajes que nos invitan a actuar con equidad, respetar los derechos de los demás y ser protagonistas activos en nuestra comunidad.\nLa justicia nos enseña a dar a cada quien lo que le corresponde y la participación nos motiva a involucrarnos, aportar ideas y trabajar juntos por el bien común. ¡Construimos una mejor sociedad cuando vivimos los valores cada día!",
+   "source": "https://www.facebook.com/profile.php?id=61555785201992",
+   "photos": [
+    "cc8c273902893ccf551d94d30c7b751d",
+    "70de478805e323083b668444d52ccc16"
+   ]
+  },
+  {
+   "id": "maestria-tecnologia-educativa",
+   "title": "Tres docentes culminan su Maestría en Tecnología Educativa",
+   "date": "2026-11-19",
+   "cat": "Logros",
+   "summary": "María Sarmiento, Pamela Beltré y Jhonatan Gálvez se gradúan en la Universidad Central del Este.",
+   "body": "Felicitamos a los maestros María Sarmiento, Pamela Beltré y Jhonatan Gálvez por haber culminado exitosamente su Maestría en Tecnología Educativa en la Universidad Central del Este (UCE).\nEste logro es fruto de su esfuerzo, perseverancia y compromiso con la formación continua y la innovación educativa. Su crecimiento profesional es un orgullo y una motivación para toda nuestra comunidad educativa.",
+   "source": "https://www.facebook.com/profile.php?id=61555785201992",
+   "photos": [
+    "9eac4c4c359f575e7a4489ab688d3a7e",
+    "b4432270664c7d61861512b6e5ba77b4"
+   ]
+  },
+  {
+   "id": "feria-regional-steam",
+   "title": "Tercer lugar en la Feria Regional 05 STEAM 2026",
+   "date": "2026-10-29",
+   "cat": "Logros",
+   "summary": "Nuestros estudiantes, guiados por la maestra Bianca Paola Castro, subieron al podio regional.",
+   "body": "El Politécnico Juan Pablo Duarte y Díez reconoce con orgullo a nuestros estudiantes por obtener el 3.er lugar en la Tercera Versión de la Feria Regional 05 STEAM 2026.\nFelicitamos también a su maestra guía Bianca Paola Castro y a los dinamizadores TIC por su desempeño, dedicación, creatividad y compromiso con la innovación educativa.",
+   "source": "https://www.facebook.com/profile.php?id=61555785201992",
+   "photos": [
+    "fcf6eeabbe0094519de529c9a19dc3a1",
+    "6dfa87b3fdb7fc75393592b5cc5abfd7",
+    "91750e9194ebb2b7b5b80e4d26a87657"
+   ]
+  },
+  {
+   "id": "bosque-inteligente",
+   "title": "Primer lugar en la Feria STEAM Distrital con «Bosque Inteligente»",
+   "date": "2026-10-15",
+   "cat": "Logros",
+   "summary": "El proyecto «Guardianes contra Incendios» detecta a tiempo el riesgo de incendios forestales.",
+   "body": "El Politécnico Juan Pablo Duarte y Díez obtuvo el primer lugar en la Feria STEAM Distrital, celebrada el 14 de octubre, con el proyecto \"Bosque Inteligente: Guardianes contra Incendios\".\nLa propuesta busca contribuir a la detección temprana del riesgo de incendios forestales mediante sensores ambientales y sistemas de alerta, para proteger nuestros bosques, la biodiversidad y el medioambiente.\nGracias a este logro, nuestro centro representó al distrito educativo en la etapa regional. ¡La ciencia y la tecnología al servicio de la vida!",
+   "source": "https://www.facebook.com/profile.php?id=61555785201992",
+   "photos": [
+    "106dd81171f6a78f91f891397421b3da",
+    "9e4ee4422193e4f27dbcdd70083ac0ed",
+    "d9c0ab698ee5d8fafd6a009a59b021a3",
+    "c00537bd2c5bffa2342c1775273f5898",
+    "c8903bd2052c6e3f5489924c06c10e21",
+    "273ed0799f2a098bc966ebfde8e513d2",
+    "9fa572a185f8b5b3b2102575d59c8c57",
+    "36874c74ddc93107a972840af6449d01",
+    "6eab331c84ac2da1603e2a1adc5070e7",
+    "9c00efe53f6007f2fc8e845bcc2f3fe5",
+    "f00926a9217bf8d578f4362f6ecb9aee"
+   ]
+  },
+  {
+   "id": "mi-proyecto-de-vida",
+   "title": "«Mi Proyecto de Vida»: Irielis Andújar gana el primer lugar distrital",
+   "date": "2026-10-15",
+   "cat": "Logros",
+   "summary": "Nuestras estudiantes compartieron sus sueños por el Día Internacional de la Niña.",
+   "body": "En honor al Día Internacional de la Niña, el centro realizó la actividad \"Mi Proyecto de Vida\", organizada por las orientadoras, con un jurado de representantes del Distrito Educativo y una maestra del centro. Las niñas compartieron sus sueños, metas y aspiraciones con talento y seguridad.\nLuego, varias estudiantes nos representaron en la presentación distrital. Irielis Andújar, de 5.º grado, ganó el primer lugar y avanzó a la etapa regional.\nAgradecemos a las orientadoras del centro por su dedicación y acompañamiento. ¡Cada niña tiene una voz y el poder de construir su propio futuro!",
+   "source": "https://www.facebook.com/profile.php?id=61555785201992",
+   "photos": [
+    "c81b0d8f6dd7f164112b6be8420e3416",
+    "69e640d0d12a47662f7611713c24ee60",
+    "27b523a9c264febef23e0bb6a698add9",
+    "435a3e83c1caba89c0ebe53a7dd665e1",
+    "886634cfe75f7da7eeb5d4f34fa39c0b",
+    "fd783ddcadfb24acd0d5f81f44908313",
+    "fab416365b20188a1a57116a10899f55",
+    "c08ccbd393a72737379dc46060d1c1b0",
+    "37ba15d0573e8c8fdf87ffcab670953c",
+    "fe20ff6ce65a57ff189be3a429c5bfc5",
+    "cf8d092f4b7948dff0708123564f84e8",
+    "d258369e5c7ba39d15adce588a26a2bf"
+   ]
+  },
+  {
+   "id": "comite-estudiantil",
+   "title": "Elección y presentación del Comité Estudiantil",
+   "date": "2026-10-15",
+   "cat": "Institucional",
+   "summary": "Un ejercicio de liderazgo y participación democrática.",
+   "body": "El martes 13 de octubre, el Politécnico Juan Pablo Duarte y Díez realizó la elección y presentación de su Comité Estudiantil, promoviendo el liderazgo, la participación democrática y el compromiso de nuestros estudiantes con la comunidad educativa.\nFelicitamos a quienes asumen esta responsabilidad y les deseamos muchos éxitos representando a sus compañeros.",
+   "source": "https://www.facebook.com/profile.php?id=61555785201992",
+   "photos": [
+    "047a1108bb561b1729e6b7f44440e504",
+    "d5664797949087fcf015af3455a42219",
+    "d848d093b8997071765b3f8efba1721d"
+   ]
+  },
+  {
+   "id": "cancion-escolar",
+   "title": "Celebramos el Mes de la Canción Escolar",
+   "date": "2026-10-15",
+   "cat": "Actividades",
+   "summary": "Nuestros estudiantes mostraron su talento musical.",
+   "body": "El Politécnico Juan Pablo Duarte y Díez celebró con entusiasmo el Mes de la Canción Escolar, un espacio de alegría, creatividad y expresión artística donde nuestros estudiantes demostraron sus talentos musicales.\nEsta actividad fortalece la formación integral, promoviendo el arte, la cultura y la convivencia. Agradecemos a los docentes y colaboradores que la hicieron posible.",
+   "source": "https://www.facebook.com/profile.php?id=61555785201992",
+   "photos": [
+    "472bbddaf218338425e77a998afc1333",
+    "722695eaa1c18f3381d5fd5fdb624541",
+    "bbb5cb6cdc9668fcddb0e8532e71e074",
+    "11dc2e836f3d644d8c97aa8f936b1fd1",
+    "b19bab3b03703c267a8046ce4b842785",
+    "6ed846d2b10ebf6432ca558e5c1b8c50",
+    "2597bd22f026828fd3fceb7b2b2bb7a1"
+   ]
+  },
+  {
+   "id": "encuentro-entre-culturas",
+   "title": "Encuentro entre Culturas",
+   "date": "2026-10-13",
+   "cat": "Actividades",
+   "summary": "Presentaciones, dramatizaciones y bandereos sobre las tradiciones de distintos países.",
+   "body": "El martes 13 de octubre, nuestros estudiantes celebraron el Día del Encuentro entre Culturas con presentaciones artísticas, dramatizaciones, bandereos y pancartas que resaltaron las tradiciones, la gastronomía y las costumbres de diferentes países.\nAgradecemos a las docentes de Educación Artística por su dedicación y creatividad, y a nuestros estudiantes por su entusiasmo.",
+   "source": "https://www.facebook.com/profile.php?id=61555785201992",
+   "photos": [
+    "2a09c53c23e95641e66784878c84e469",
+    "f8fba00e2c91d1c8b09a4ce923a7ca0a",
+    "e24645c78ff55d3750924a72e506c94c",
+    "60b0408767fd6a10e39e42ee495c0f89",
+    "c2f1490e3db89ecfc9a55e1a7a43c55d"
+   ]
+  },
+  {
+   "id": "educando-para-la-paz",
+   "title": "«Educando para la Paz» con el Primer Ciclo",
+   "date": "2026-09-29",
+   "cat": "Actividades",
+   "summary": "Las psicólogas del centro trabajaron empatía, respeto y resolución pacífica de conflictos.",
+   "body": "Las psicólogas del centro realizaron la actividad \"Educando para la Paz\" con los estudiantes del Primer Ciclo de Secundaria, un espacio de reflexión, aprendizaje y participación.\nLos estudiantes trabajaron el respeto, la empatía, la comunicación asertiva, la resolución pacífica de conflictos y el valor de las diferencias. Agradecemos al equipo de orientación y psicología por acompañar a nuestros jóvenes en su formación integral.",
+   "source": "https://www.facebook.com/profile.php?id=61555785201992",
+   "photos": [
+    "d6e5807a8943a940d580a69400ceb2f0",
+    "00bd459ba60b53ebba7f4150d5c77ea6",
+    "a00f35e0e9a201f20d13947577755ba8",
+    "a2eccd7d6ec77848eea66744720dc125",
+    "985307e069d7e786bf17e9a7c0dbafb6",
+    "7ffd0619f5b32b2d0f5b0abf25db5d34",
+    "115915921ca2136bdc8245dd7a0ff43a"
+   ]
+  },
+  {
+   "id": "derechos-de-los-ninos",
+   "title": "Celebramos los Derechos de los Niños",
+   "date": "2026-09-29",
+   "cat": "Valores",
+   "summary": "Reflexión durante el acto de izamiento de bandera.",
+   "body": "Conmemoramos el Día de los Derechos de los Niños durante nuestro acto de izamiento de bandera, resaltando la importancia de conocer, respetar y proteger los derechos fundamentales de la niñez.\nCada niño, niña y adolescente tiene derecho a recibir educación, amor, protección, respeto y oportunidades para desarrollarse plenamente.",
+   "source": "https://www.facebook.com/profile.php?id=61555785201992",
+   "photos": [
+    "e6d411ed8397603b214a49aea67318c1",
+    "b94bc52d578d312d41495eca1ce25116",
+    "eadfaa5967388aa71f7b03db7bb69922",
+    "6919aca94b72824500e466219ab8d97d",
+    "3e6096d5cbbc319a9a1991eba083be59"
+   ]
+  },
+  {
+   "id": "dia-de-la-paz",
+   "title": "Sembramos paz desde nuestra escuela",
+   "date": "2026-09-21",
+   "cat": "Valores",
+   "summary": "Acróstico, danza y lectura por el Día Internacional de la Paz.",
+   "body": "En nuestro acto de izamiento de bandera celebramos el Día Internacional de la Paz con la participación entusiasta de nuestros estudiantes: un acróstico de la paz, una danza alusiva y una lectura bíblica.\nPorque la paz se construye cada día con nuestras palabras, acciones y valores. ¡Juntos hacemos de nuestra escuela un espacio de paz!",
+   "source": "https://www.facebook.com/profile.php?id=61555785201992",
+   "photos": [
+    "f5d1f7ac3f8daaf754ae4f57c5d371c9",
+    "c7c94ef9cc2f321127dab2685f38bd88",
+    "4861225bb69e2d4d5a9dd655d18851d0",
+    "f42e5a4d0e82e20333fdfb423dd18e3e",
+    "636fc2dac21c993998fab6b44d4ef2e2",
+    "89a0bbd46cb9ab92b6b2e19233d99a40",
+    "ec0c3a79a61a900e153ba237688d82ef",
+    "c730cc45ecc2a8a1109ff31605d7da3b",
+    "0a03aae1d2d0db9bb177ea0ed12c0568"
+   ]
+  },
+  {
+   "id": "normas-de-convivencia",
+   "title": "Recordatorio institucional sobre las normas de convivencia",
+   "date": "2026-09-13",
+   "cat": "Avisos",
+   "summary": "Desde el 14 de septiembre se aplican rigurosamente las normas del centro.",
+   "body": "El equipo de gestión y una representación de la APMAE realizó un recorrido por todos los cursos para reforzar las normas y pautas de convivencia del centro.\nSolicitamos a las familias su colaboración para velar por su cumplimiento. A partir del lunes 14 de septiembre se aplican rigurosamente las normas establecidas; ante su incumplimiento se adoptarán las medidas disciplinarias correspondientes.",
+   "source": "https://www.facebook.com/profile.php?id=61555785201992",
+   "photos": [
+    "58a4f5c0007d72933296d1dd65fd2f55",
+    "05d064dcd023243d5d09658d9c93898e",
+    "71f63018d47528aa06ac22b5b11b3c26",
+    "90c2253e08cc78eb4967a21013d5356b",
+    "aaf0d9dfdcd402849766f2d1d7b51bae",
+    "42e08a5341582c8cdb2e3a4ba8eb7dbd"
+   ]
+  },
+  {
+   "id": "small-parking-buenas-practicas",
+   "title": "Primer lugar regional en Buenas Prácticas Pedagógicas Innovadoras",
+   "date": "2026-09-03",
+   "cat": "Logros",
+   "summary": "El docente Julio Daniel Polanco ganó con el proyecto «Small Parking» y avanza a la etapa nacional.",
+   "body": "El Área de Tecnología del Distrito Educativo 05-08 obtuvo el primer lugar del Nivel Secundario, etapa regional, en el reconocimiento a las Buenas Prácticas Pedagógicas Innovadoras 2026.\nFelicitamos especialmente al docente Julio Daniel Polanco (Dairon) por su trabajo con el proyecto \"Small Parking\", que demuestra cómo la tecnología puede ayudar a innovar y resolver problemas. También a los dinamizadores TIC, coordinadores, docentes y técnicos distritales por su apoyo.\n¡Nos vamos para la Nacional!",
+   "source": "https://www.facebook.com/profile.php?id=61555785201992",
+   "photos": [
+    "611231975a0615fac2cee1479a233280",
+    "2d8d220cd2f96def7e91834f4eab5d05",
+    "1fb9f7c72d801db3937aff6262f81c85",
+    "082068c6c22999e8b3bc67fe2f811eb0",
+    "b1f64a9d938579168cc7672548daf989",
+    "745b1c49a38774635dc7d2716e2c0077"
+   ]
+  },
+  {
+   "id": "inicio-ano-escolar",
+   "title": "Inicio del año escolar 2026-2027",
+   "date": "2026-08-31",
+   "cat": "Avisos",
+   "summary": "Convocamos a la comunidad educativa el lunes 31 de agosto a las 7:45 a. m.",
+   "body": "A la comunidad educativa del Politécnico Juan Pablo Duarte y Díez: nos complace convocarles al inicio del año escolar 2026-2027 el lunes 31 de agosto de 2026. La jornada inicia a las 7:45 a. m.",
+   "source": "https://www.facebook.com/profile.php?id=61555785201992",
+   "photos": [
+    "51b8ed1110b96a6cff8e62b61486d9a1"
+   ]
+  },
+  {
+   "id": "dia-del-maestro",
+   "title": "Feliz Día del Maestro",
+   "date": "2026-06-30",
+   "cat": "Institucional",
+   "summary": "Gracias a nuestros docentes por su entrega y amor por la enseñanza.",
+   "body": "Queridos maestros del Politécnico Juan Pablo Duarte y Díez: hoy celebramos su entrega, creatividad y amor por la enseñanza. Ustedes siembran conocimientos, confianza y valores en cada aula; en sus manos se forman sueños y se encienden oportunidades.\n¡Gracias por hacer posible una educación con sentido y futuro!",
+   "source": "https://www.facebook.com/profile.php?id=61555785201992",
+   "photos": [
+    "e1f2786e374854bd541fbc28fd5880d1",
+    "2dfb6e519c11a76e33ee9bfd2cdcb976",
+    "c1c56f95949230ed2acf7cf1847117c9",
+    "36cf9299ad2518eb1e7a93d6c4706bf8",
+    "8b0fdead740cf7e857af42d3b344d7bc",
+    "db46b7c491bead0da8897389394102aa",
+    "af0b5d6a674fb501deed4294f80b9b52",
+    "ab922e7b863d11d6b2a997e16c11f352",
+    "b881b28ba718d04a5b2db63e8bd88d6a",
+    "e56f4892f8d124f1e9eda9427103680e",
+    "372f217df55c1b0ba7980b906b4bdcc0"
+   ]
+  },
+  {
+   "id": "bachillerato-instalaciones-electricas",
+   "title": "Nuevo Bachillerato Técnico en Instalaciones Eléctricas",
+   "date": "2026-06-22",
+   "cat": "Avisos",
+   "summary": "Desde el año escolar 2026-2027, con inscripción en 4.º grado y cupo limitado.",
+   "body": "Para el año escolar 2026-2027 ofrecemos el Bachillerato Técnico en Instalaciones Eléctricas dentro de nuestro programa Politécnico.\nInscripciones: se realizan el día de la entrega de notas. Los estudiantes de 4.º grado interesados deben presentarse ese día para completar la inscripción.\nCupos: limitados. Las plazas se otorgan por orden de inscripción hasta agotar disponibilidad.\nAlternativa: los estudiantes que no logren inscribirse en el programa técnico continúan con la salida optativa correspondiente. Para más información, dirígete al centro.",
+   "source": "https://www.facebook.com/profile.php?id=61555785201992",
+   "photos": [
+    "52e9b7246ab3fff16c77a5a51233e052"
+   ]
+  },
+  {
+   "id": "batallon-de-marcha",
+   "title": "Nuestro Batallón de Marcha se presenta a nivel nacional",
+   "date": "2026-06-19",
+   "cat": "Actividades",
+   "summary": "El batallón escolar representó al centro en una presentación nacional.",
+   "body": "Presentación del Batallón de Marcha escolar del Politécnico Juan Pablo Duarte y Díez a nivel nacional.",
+   "source": "https://www.facebook.com/profile.php?id=61555785201992",
+   "photos": [
+    "b1e14b6523e90e1afc1232e975b8a4c9",
+    "4a4497e6465a0e52f1fb083d783c7503",
+    "2fd92ea94dd03ce3ac9c46b69fa07370",
+    "a3640d63a4c2470164e3961b608101cf",
+    "792a44d5948f0a4067cc9685f6ec1468",
+    "3bbe3f4e4dc8cbc03355ed3102c1d03b",
+    "842d18db0276acef396be8519a544634",
+    "22492e1738c299fc8c6d52c05dd5b864",
+    "660198b54d0affd4c0513c6bdb485eca",
+    "30dd204e5dbc2e20f8f0cbeae3ca99ee"
+   ]
+  },
+  {
+   "id": "izamiento-trimestre-patrio-2024",
+   "title": "Primer Izamiento de Bandera del cierre del trimestre patrio",
+   "date": "2024-03-08",
+   "cat": "Actividades",
+   "summary": "Color, sabor y alegría para cerrar el trimestre patrio 2024.",
+   "body": "Nuestro Liceo Juan Pablo Duarte se llenó de color, sabor y alegría al celebrar el 1.er Izamiento de Bandera, cerrando el trimestre patrio 2024.",
+   "source": "https://www.facebook.com/profile.php?id=61555785201992",
+   "photos": []
+  }
+ ],
+ "events": [
+  {
+   "id": "e1",
+   "title": "Natalicio de Juan Pablo Duarte",
+   "date": "2027-01-26",
+   "time": "",
+   "place": "Acto en honor a nuestro patrono"
+  },
+  {
+   "id": "e2",
+   "title": "Día de la Independencia Nacional",
+   "date": "2027-02-27",
+   "time": "",
+   "place": "Acto cívico del centro"
+  },
+  {
+   "id": "e3",
+   "title": "Aniversario del fallecimiento de Duarte",
+   "date": "2027-07-15",
+   "time": "",
+   "place": "Jornada de reflexión patria"
+  }
+ ],
+ "albums": [
+  {
+   "id": "certificados-junio",
+   "title": "Entrega de certificados a estudiantes",
+   "date": "2026-06-13",
+   "photos": [
+    "a9c429dde22311ac9164967788f907de",
+    "793d9b04c761b13ba3527a0b7fa50eb3",
+    "d403d43a5943d471a5f012ae76af1ab6",
+    "265ece64177748e3dac64078d4eeefc6",
+    "39c7f0b78c2edb94128f7c2f3f394fb7",
+    "59d2f1c14a1e303c9ca78924b31e1844",
+    "df880458dc1503b75200fa9981868d24",
+    "0ce5065842da3174f27d708d82e9585e"
+   ]
+  }
+ ],
+ "docs": [],
+ "faq": [
+  {
+   "id": "q1",
+   "q": "¿A qué hora inicia la jornada?",
+   "a": "La entrada es a las 7:45 a. m., de lunes a viernes."
+  },
+  {
+   "id": "q2",
+   "q": "¿Cómo inscribo a mi hijo en el Bachillerato Técnico en Instalaciones Eléctricas?",
+   "a": "Los estudiantes de 4.º grado se inscriben el día de la entrega de notas, en el centro. Los cupos son limitados y se asignan por orden de inscripción. Quienes no logren cupo continúan con la salida optativa."
+  },
+  {
+   "id": "q3",
+   "q": "¿Dónde está ubicado el centro?",
+   "a": "En San Carlos c/25 #76, Quisqueya, San Pedro de Macorís. En la sección Contacto está el enlace para abrir la ubicación en el mapa."
+  },
+  {
+   "id": "q4",
+   "q": "¿Cómo me comunico con el centro?",
+   "a": "Por teléfono al 829-578-5477, por correo a ce17184.ljpdyd@educacion.edu.do o por mensaje en nuestra página de Facebook."
+  },
+  {
+   "id": "q5",
+   "q": "¿Dónde veo los avisos y actividades?",
+   "a": "En la sección Noticias de este sitio y en nuestra página de Facebook. Los avisos urgentes aparecen en la franja roja de la parte superior."
+  }
+ ],
+ "staff": [
+  {
+   "id": "s00",
+   "name": "Lilia Altagracia Romero Natera",
+   "role": "Directora",
+   "group": "gestion",
+   "img": "3ffd28f0e34d169daecbe6676ffe1ebf"
+  },
+  {
+   "id": "s01",
+   "name": "Hector Rafael Santana Jabalera",
+   "role": "Coordinador",
+   "group": "gestion",
+   "img": ""
+  },
+  {
+   "id": "s02",
+   "name": "Ruth Marleny Linares Polanco",
+   "role": "Coordinadora",
+   "group": "gestion",
+   "img": ""
+  },
+  {
+   "id": "s26",
+   "name": "Mirna Zapata Jabalera",
+   "role": "Coordinadora",
+   "group": "gestion",
+   "img": ""
+  },
+  {
+   "id": "s03",
+   "name": "Maria Massiel Daguendó Mota",
+   "role": "Orientadora",
+   "group": "apoyo",
+   "img": ""
+  },
+  {
+   "id": "s04",
+   "name": "Shavely Perez",
+   "role": "Orientadora",
+   "group": "apoyo",
+   "img": ""
+  },
+  {
+   "id": "s05",
+   "name": "Niurca Altagracia Aleman",
+   "role": "Bibliotecaria",
+   "group": "apoyo",
+   "img": ""
+  },
+  {
+   "id": "s06",
+   "name": "Keiti Carrasco Urbaez",
+   "role": "Dinamizadora TIC",
+   "group": "apoyo",
+   "img": ""
+  },
+  {
+   "id": "s07",
+   "name": "Jonatan Acevedo Martes",
+   "role": "Dinamizador TIC",
+   "group": "apoyo",
+   "img": ""
+  },
+  {
+   "id": "s08",
+   "name": "Ileana Pamela Beltre Santana",
+   "role": "Lengua Española",
+   "group": "docente",
+   "img": ""
+  },
+  {
+   "id": "s09",
+   "name": "Llesary Hernandez Ogando",
+   "role": "Matemática",
+   "group": "docente",
+   "img": ""
+  },
+  {
+   "id": "s10",
+   "name": "Cleivy Lines Mejia Sosa",
+   "role": "Ciencias de la Naturaleza",
+   "group": "docente",
+   "img": ""
+  },
+  {
+   "id": "s11",
+   "name": "Orquídea De Jesús",
+   "role": "Lengua Española",
+   "group": "docente",
+   "img": ""
+  },
+  {
+   "id": "s12",
+   "name": "Eridalia Guerrero",
+   "role": "Matemática",
+   "group": "docente",
+   "img": ""
+  },
+  {
+   "id": "s13",
+   "name": "Diana Carolina Santana",
+   "role": "Lengua Española",
+   "group": "docente",
+   "img": ""
+  },
+  {
+   "id": "s14",
+   "name": "Julio Daniel Polanco Araujo",
+   "role": "Ciencias de la Naturaleza",
+   "group": "docente",
+   "img": ""
+  },
+  {
+   "id": "s15",
+   "name": "Emilio José Montilla Vásquez",
+   "role": "Educación Física",
+   "group": "docente",
+   "img": ""
+  },
+  {
+   "id": "s16",
+   "name": "María Aurelina Sarmiento Castro",
+   "role": "Francés",
+   "group": "docente",
+   "img": ""
+  },
+  {
+   "id": "s17",
+   "name": "Jinett Esperanza Pineda Tavarez",
+   "role": "Ciencias Sociales",
+   "group": "docente",
+   "img": ""
+  },
+  {
+   "id": "s18",
+   "name": "Orani Cruz Del Rosario",
+   "role": "Lengua Española",
+   "group": "docente",
+   "img": ""
+  },
+  {
+   "id": "s19",
+   "name": "Luis Fernando Nuñez Figueroa",
+   "role": "Educación Física",
+   "group": "docente",
+   "img": ""
+  },
+  {
+   "id": "s20",
+   "name": "Reny Danely Rincon Zapata",
+   "role": "Matemática",
+   "group": "docente",
+   "img": ""
+  },
+  {
+   "id": "s21",
+   "name": "Keiti Carrasco Urbaez",
+   "role": "Ciencias de la Naturaleza",
+   "group": "docente",
+   "img": ""
+  },
+  {
+   "id": "s22",
+   "name": "Gilberto Rosado Olmos",
+   "role": "Ciencias Sociales",
+   "group": "docente",
+   "img": ""
+  },
+  {
+   "id": "s23",
+   "name": "Indhira Josefina Carrion Soriano",
+   "role": "Ciencias de la Naturaleza",
+   "group": "docente",
+   "img": ""
+  },
+  {
+   "id": "s24",
+   "name": "Dirkis Anyelina Guduan de la Cruz",
+   "role": "Lengua Española",
+   "group": "docente",
+   "img": ""
+  },
+  {
+   "id": "s25",
+   "name": "Brenda Guadalupe Mogena Carrion",
+   "role": "Ciencias de la Naturaleza",
+   "group": "docente",
+   "img": ""
+  },
+  {
+   "id": "s27",
+   "name": "Miguela Ubiera Rosario",
+   "role": "Matemática",
+   "group": "docente",
+   "img": ""
+  },
+  {
+   "id": "s28",
+   "name": "Yafreysi Carolina Rincon Sabino",
+   "role": "Ciencias Sociales",
+   "group": "docente",
+   "img": ""
+  },
+  {
+   "id": "s29",
+   "name": "Angela Maria Zapata Jabalera",
+   "role": "Formación Integral Humana y Religiosa",
+   "group": "docente",
+   "img": ""
+  },
+  {
+   "id": "s30",
+   "name": "Jhonnatan Galvez Vasquez",
+   "role": "Lengua Española",
+   "group": "docente",
+   "img": ""
+  },
+  {
+   "id": "s31",
+   "name": "Leidy Massiel Aquino Mota",
+   "role": "Educación Artística",
+   "group": "docente",
+   "img": ""
+  },
+  {
+   "id": "s32",
+   "name": "Yudelka Reyes Garcia",
+   "role": "Educación Artística",
+   "group": "docente",
+   "img": ""
+  },
+  {
+   "id": "s33",
+   "name": "Samuel David Castro Jimenez",
+   "role": "Docente",
+   "group": "docente",
+   "img": ""
+  },
+  {
+   "id": "s34",
+   "name": "Luz Nataly Sosa Santana",
+   "role": "Inglés",
+   "group": "docente",
+   "img": ""
+  },
+  {
+   "id": "s35",
+   "name": "Bianca Paola Castro Mills",
+   "role": "Inglés",
+   "group": "docente",
+   "img": ""
+  },
+  {
+   "id": "s36",
+   "name": "Juan Miguel Salas Soriano",
+   "role": "Francés",
+   "group": "docente",
+   "img": ""
+  },
+  {
+   "id": "s37",
+   "name": "Liliana Massiel Caraballo Ortega",
+   "role": "Inglés",
+   "group": "docente",
+   "img": ""
+  },
+  {
+   "id": "s38",
+   "name": "Marcia Desiree Santana Febles",
+   "role": "Matemática",
+   "group": "docente",
+   "img": ""
+  },
+  {
+   "id": "s39",
+   "name": "Wendy Marlen Ogando Flores",
+   "role": "Ciencias de la Naturaleza",
+   "group": "docente",
+   "img": ""
+  },
+  {
+   "id": "s40",
+   "name": "Karina Ortiz Nina",
+   "role": "Ciencias de la Naturaleza",
+   "group": "docente",
+   "img": ""
+  }
+ ],
+ "honors": [],
+ "admissions": {
+  "note": "Para el Bachillerato Técnico, los estudiantes de 4.º grado se inscriben el día de la entrega de notas. Los cupos son limitados y se asignan por orden de inscripción.",
+  "steps": [
+   "Visita la secretaría del centro con el estudiante y su padre, madre o tutor.",
+   "Entrega los documentos requeridos y completa la ficha de inscripción.",
+   "Recibe la confirmación del curso y la orientación sobre la especialidad."
+  ],
+  "docs": [
+   "Acta de nacimiento",
+   "Certificado o récord de notas del último grado",
+   "Dos fotos 2x2",
+   "Copia de la cédula del padre, madre o tutor",
+   "Tarjeta de vacunación"
+  ]
+ },
+ "links": [
+  {
+   "label": "Ministerio de Educación (MINERD)",
+   "url": "https://www.ministeriodeeducacion.gob.do/"
+  },
+  {
+   "label": "Portal Educando",
+   "url": "https://educando.edu.do/"
+  },
+  {
+   "label": "Facebook del centro",
+   "url": "https://www.facebook.com/profile.php?id=61555785201992"
+  }
+ ],
+ "calendar": [
+  {
+   "id": "m1",
+   "title": "Inicio del año escolar",
+   "date": "2026-08-24",
+   "end": "",
+   "kind": "clases"
+  },
+  {
+   "id": "m2",
+   "title": "Nuestra Señora de las Mercedes",
+   "date": "2026-09-24",
+   "end": "",
+   "kind": "feriado"
+  },
+  {
+   "id": "m3",
+   "title": "Entrega de calificaciones · 1.er período",
+   "date": "2026-10-30",
+   "end": "",
+   "kind": "calificaciones"
+  },
+  {
+   "id": "m4",
+   "title": "Día de la Constitución",
+   "date": "2026-11-09",
+   "end": "",
+   "kind": "feriado"
+  },
+  {
+   "id": "m5",
+   "title": "Receso navideño",
+   "date": "2026-12-18",
+   "end": "2027-01-06",
+   "kind": "receso"
+  },
+  {
+   "id": "m6",
+   "title": "Reinicio de clases",
+   "date": "2027-01-07",
+   "end": "",
+   "kind": "clases"
+  },
+  {
+   "id": "m7",
+   "title": "Nuestra Señora de la Altagracia",
+   "date": "2027-01-21",
+   "end": "",
+   "kind": "feriado"
+  },
+  {
+   "id": "m8",
+   "title": "Natalicio de Duarte (feriado trasladado)",
+   "date": "2027-01-25",
+   "end": "",
+   "kind": "feriado"
+  },
+  {
+   "id": "m9",
+   "title": "Entrega de calificaciones · 2.º período",
+   "date": "2027-01-29",
+   "end": "",
+   "kind": "calificaciones"
+  },
+  {
+   "id": "m10",
+   "title": "Viernes Santo",
+   "date": "2027-03-26",
+   "end": "",
+   "kind": "feriado"
+  },
+  {
+   "id": "m11",
+   "title": "Entrega de calificaciones · 3.er período",
+   "date": "2027-03-31",
+   "end": "",
+   "kind": "calificaciones"
+  },
+  {
+   "id": "m12",
+   "title": "Día del Trabajo (feriado trasladado)",
+   "date": "2027-05-03",
+   "end": "",
+   "kind": "feriado"
+  },
+  {
+   "id": "m13",
+   "title": "Corpus Christi",
+   "date": "2027-05-27",
+   "end": "",
+   "kind": "feriado"
+  },
+  {
+   "id": "m14",
+   "title": "Entrega de calificaciones · 4.º período (1.º a 5.º)",
+   "date": "2027-06-01",
+   "end": "",
+   "kind": "calificaciones"
+  },
+  {
+   "id": "m15",
+   "title": "Entrega de calificaciones finales",
+   "date": "2027-06-08",
+   "end": "",
+   "kind": "calificaciones"
+  },
+  {
+   "id": "m16",
+   "title": "Evaluación completiva",
+   "date": "2027-06-08",
+   "end": "2027-06-11",
+   "kind": "evaluacion"
+  },
+  {
+   "id": "m17",
+   "title": "Evaluación extraordinaria",
+   "date": "2027-06-14",
+   "end": "2027-06-18",
+   "kind": "evaluacion"
+  },
+  {
+   "id": "m18",
+   "title": "Último día de clases",
+   "date": "2027-06-18",
+   "end": "",
+   "kind": "clases"
+  },
+  {
+   "id": "m19",
+   "title": "Pruebas Nacionales · 1.ª convocatoria (6.º)",
+   "date": "2027-06-22",
+   "end": "2027-06-25",
+   "kind": "evaluacion"
+  }
+ ],
+ "testimonials": [],
+ "config": {
+  "base": "/politecnico-jpd/",
+  "url": "https://jonatanaacevedo-cloud.github.io/politecnico-jpd"
+ }
+}
