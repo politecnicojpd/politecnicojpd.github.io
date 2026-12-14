@@ -135,6 +135,8 @@ def make_images():
             c.paste(lg, ((size - lg.width) // 2, (size - lg.height) // 2))
             c.save(OUT / f'icon-{size}.png')
         c = src.copy(); c.thumbnail((64, 64)); c.save(OUT / 'favicon.png')
+        sq = Image.new('RGB', (600, 600), (255, 255, 255)); lg = src.copy(); lg.thumbnail((560, 560), Image.LANCZOS)
+        sq.paste(lg, ((600 - lg.width) // 2, (600 - lg.height) // 2)); sq.save(OUT / 'logo.png')
 
 
 # ---------- datos derivados ----------
@@ -236,8 +238,8 @@ def alert_html():
     return f'<div class="alertbar" role="status"><div class="wrap">{e(a["text"])}{link}</div></div>'
 
 
-def page(path, title, body, *, cur='', desc='', image='', kind='website', extra_head='', crumbs=None):
-    full = title if title == S['name'] else f'{title} · {S["name"]}'
+def page(path, title, body, *, cur='', desc='', image='', kind='website', extra_head='', crumbs=None, full_title=''):
+    full = full_title or (title if title == S['name'] else f'{title} · {S["name"]}')
     desc = desc or S.get('tagline', '')
     image = image or (img((S.get('heroImgs') or [{}])[0].get('img')) if S.get('heroImgs') else LOGO)
     img_abs = (URL + image[len(BASE) - 1:]) if (URL and image.startswith(BASE)) else image
@@ -476,14 +478,24 @@ def build_index():
     <p class="more"><a class="btn" href="{e(S.get("mapUrl", "#"))}" rel="noopener" target="_blank">Cómo llegar</a></p></div>
   <div class="map"><iframe title="Mapa de ubicación del centro" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q={e(mapq)}&amp;output=embed"></iframe></div>
 </div></section>'''
-    ld = {"@context": "https://schema.org", "@type": "HighSchool", "name": S['name'], "url": absu(''),
-          "logo": (URL + LOGO[len(BASE) - 1:]) if URL else LOGO, "telephone": S.get('phone'), "email": S.get('email'),
-          "address": {"@type": "PostalAddress", "streetAddress": "San Carlos c/25 #76", "addressLocality": "Quisqueya",
-                      "addressRegion": "San Pedro de Macorís", "addressCountry": "DO"},
-          "sameAs": [S['facebook']] if S.get('facebook') else []}
-    extra = f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>'
+    site_abs = absu('')
+    ld_org = {"@context": "https://schema.org", "@type": ["HighSchool", "EducationalOrganization"], "@id": site_abs + "#centro",
+              "name": S['name'],
+              "alternateName": ["Politécnico Juan Pablo Duarte", "Politécnico Juan Pablo Duarte y Diez", "Politécnico JPD",
+                                "Liceo Juan Pablo Duarte", "Politécnico Duarte Quisqueya"],
+              "url": site_abs, "logo": absu('logo.png'), "image": absu('logo.png'),
+              "description": S.get('tagline', ''), "slogan": S.get('slogan', ''),
+              "telephone": S.get('phone'), "email": S.get('email'),
+              "address": {"@type": "PostalAddress", "streetAddress": "San Carlos c/25 #76", "addressLocality": "Quisqueya",
+                          "addressRegion": "San Pedro de Macorís", "addressCountry": "DO"},
+              "areaServed": "Quisqueya, San Pedro de Macorís", "sameAs": [S['facebook']] if S.get('facebook') else []}
+    ld_site = {"@context": "https://schema.org", "@type": "WebSite", "name": S['name'],
+               "alternateName": ["Politécnico Juan Pablo Duarte", "Politécnico JPD"], "url": site_abs,
+               "inLanguage": "es-DO", "publisher": {"@id": site_abs + "#centro"}}
+    extra = ''.join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in (ld_org, ld_site))
     body = hero + facts + quick + welcome + about + logros + oferta + news + gal + two + faqs + contact
-    page('', S['name'], body, cur='', extra_head=extra)
+    page('', S['name'], body, cur='', extra_head=extra, full_title=f'{S["name"]} | Quisqueya, San Pedro de Macorís',
+         desc=f'Sitio oficial del {S["name"]}, centro educativo público de Quisqueya, San Pedro de Macorís (Distrito 05-08, MINERD). Bachillerato técnico, noticias, calendario escolar, inscripciones y contacto.')
 
 
 def build_news():
@@ -669,6 +681,8 @@ def main():
     shutil.copytree(ROOT / 'admin', OUT / 'admin')
     if (ROOT / 'files').is_dir():
         shutil.copytree(ROOT / 'files', OUT / 'files')
+    for f in ROOT.glob('google*.html'):
+        shutil.copy2(f, OUT / f.name)
     make_images()
     build_index(); build_news(); build_gallery(); build_calendar(); build_staff(); build_resources(); build_404()
     build_extras()
