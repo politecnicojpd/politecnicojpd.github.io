@@ -67,7 +67,7 @@
   },
   "theme": {},
   "hide": {},
-  "publicUrl": "https://jonatanaacevedo-cloud.github.io/politecnico-jpd/",
+  "publicUrl": "https://politecnicojpd.github.io/",
   "calUrl": "https://ministeriodeeducacion.gob.do/media/05d94e27834e69638914e5a1755bbb9965f30385calendario-escolar-2026-2027pdf.pdf",
   "quick": [
    {
@@ -1009,7 +1009,7 @@
  ],
  "testimonials": [],
  "config": {
-  "base": "/politecnico-jpd/",
-  "url": "https://jonatanaacevedo-cloud.github.io/politecnico-jpd"
+  "base": "/",
+  "url": "https://politecnicojpd.github.io"
  }
 }
