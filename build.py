@@ -13,6 +13,7 @@ OUT = ROOT / '_site'
 D = json.loads((ROOT / 'data' / 'site.json').read_text(encoding='utf-8'))
 S = D['site']
 CFG = D.get('config', {})
+SITE_NAME = D.get('config', {}).get('siteName', 'Politécnico JPD Quisqueya')  # nombre que Google muestra encima del resultado
 BASE = os.environ.get('BASE', CFG.get('base', '/'))
 if not BASE.endswith('/'):
     BASE += '/'
@@ -134,7 +135,15 @@ def make_images():
             lg = src.copy(); lg.thumbnail((int(size * .9), int(size * .9)))
             c.paste(lg, ((size - lg.width) // 2, (size - lg.height) // 2))
             c.save(OUT / f'icon-{size}.png')
-        c = src.copy(); c.thumbnail((64, 64)); c.save(OUT / 'favicon.png')
+        def square(size, pad=0.04):
+            c = Image.new('RGB', (size, size), (255, 255, 255))
+            lg = src.copy(); lg.thumbnail((int(size * (1 - pad * 2)), int(size * (1 - pad * 2))), Image.LANCZOS)
+            c.paste(lg, ((size - lg.width) // 2, (size - lg.height) // 2))
+            return c
+        for size in (48, 96, 144):
+            square(size).save(OUT / f'favicon-{size}.png')
+        square(96).save(OUT / 'favicon.png')
+        square(256).save(OUT / 'favicon.ico', sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])
         sq = Image.new('RGB', (600, 600), (255, 255, 255)); lg = src.copy(); lg.thumbnail((560, 560), Image.LANCZOS)
         sq.paste(lg, ((600 - lg.width) // 2, (600 - lg.height) // 2)); sq.save(OUT / 'logo.png')
 
@@ -260,7 +269,9 @@ def page(path, title, body, *, cur='', desc='', image='', kind='website', extra_
 <meta name="description" content="{e(desc[:300])}">
 <link rel="canonical" href="{e(canon)}">
 <meta name="theme-color" content="#0b2a5c">
-<meta property="og:site_name" content="{e(S["name"])}">
+<meta property="og:site_name" content="{e(SITE_NAME)}">
+<meta name="application-name" content="{e(SITE_NAME)}">
+<meta name="apple-mobile-web-app-title" content="{e(SITE_NAME)}">
 <meta property="og:locale" content="es_DO">
 <meta property="og:type" content="{kind}">
 <meta property="og:title" content="{e(title)}">
@@ -268,7 +279,10 @@ def page(path, title, body, *, cur='', desc='', image='', kind='website', extra_
 <meta property="og:url" content="{e(canon)}">
 <meta property="og:image" content="{e(img_abs)}">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/png" href="{u("favicon.png")}">
+<link rel="icon" href="{u("favicon.ico")}" sizes="any">
+<link rel="icon" type="image/png" sizes="48x48" href="{u("favicon-48.png")}">
+<link rel="icon" type="image/png" sizes="96x96" href="{u("favicon-96.png")}">
+<link rel="icon" type="image/png" sizes="144x144" href="{u("favicon-144.png")}">
 <link rel="apple-touch-icon" href="{u("icon-192.png")}">
 <link rel="manifest" href="{u("manifest.webmanifest")}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -481,7 +495,7 @@ def build_index():
     site_abs = absu('')
     ld_org = {"@context": "https://schema.org", "@type": ["HighSchool", "EducationalOrganization"], "@id": site_abs + "#centro",
               "name": S['name'],
-              "alternateName": ["Politécnico Juan Pablo Duarte", "Politécnico Juan Pablo Duarte y Diez", "Politécnico JPD",
+              "alternateName": [SITE_NAME, "Politécnico Juan Pablo Duarte", "Politécnico Juan Pablo Duarte y Diez", "Politécnico JPD",
                                 "Liceo Juan Pablo Duarte", "Politécnico Duarte Quisqueya"],
               "url": site_abs, "logo": absu('logo.png'), "image": absu('logo.png'),
               "description": S.get('tagline', ''), "slogan": S.get('slogan', ''),
@@ -489,12 +503,12 @@ def build_index():
               "address": {"@type": "PostalAddress", "streetAddress": "San Carlos c/25 #76", "addressLocality": "Quisqueya",
                           "addressRegion": "San Pedro de Macorís", "addressCountry": "DO"},
               "areaServed": "Quisqueya, San Pedro de Macorís", "sameAs": [S['facebook']] if S.get('facebook') else []}
-    ld_site = {"@context": "https://schema.org", "@type": "WebSite", "name": S['name'],
-               "alternateName": ["Politécnico Juan Pablo Duarte", "Politécnico JPD"], "url": site_abs,
+    ld_site = {"@context": "https://schema.org", "@type": "WebSite", "name": SITE_NAME,
+               "alternateName": [S['name'], "Politécnico Juan Pablo Duarte", "Politécnico JPD"], "url": site_abs,
                "inLanguage": "es-DO", "publisher": {"@id": site_abs + "#centro"}}
     extra = ''.join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in (ld_org, ld_site))
     body = hero + facts + quick + welcome + about + logros + oferta + news + gal + two + faqs + contact
-    page('', S['name'], body, cur='', extra_head=extra, full_title=f'{S["name"]} | Quisqueya, San Pedro de Macorís',
+    page('', S['name'], body, cur='', extra_head=extra, full_title=f'{S["name"]} | {SITE_NAME}',
          desc=f'Sitio oficial del {S["name"]}, centro educativo público de Quisqueya, San Pedro de Macorís (Distrito 05-08, MINERD). Bachillerato técnico, noticias, calendario escolar, inscripciones y contacto.')
 
 
@@ -652,7 +666,7 @@ def build_extras():
     idx += [{'t': q['q'], 's': q['a'], 'u': u('') + '#preguntas', 'k': 'Pregunta frecuente', 'd': ''} for q in D.get('faq', [])]
     idx += [{'t': p['name'], 's': p.get('desc', ''), 'u': u('') + '#oferta', 'k': 'Oferta académica', 'd': ''} for p in D.get('programs', [])]
     (OUT / 'search.json').write_text(json.dumps(idx, ensure_ascii=False), encoding='utf-8')
-    man = {"name": S['name'], "short_name": "Politécnico JPD", "lang": "es-DO", "start_url": BASE, "scope": BASE,
+    man = {"name": S['name'], "short_name": "JPD Quisqueya", "lang": "es-DO", "start_url": BASE, "scope": BASE,
            "display": "standalone", "background_color": "#ffffff", "theme_color": "#0b2a5c",
            "description": S.get('tagline', ''),
            "icons": [{"src": u("icon-192.png"), "sizes": "192x192", "type": "image/png"},
