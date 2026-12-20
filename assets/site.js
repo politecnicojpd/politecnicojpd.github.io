@@ -211,6 +211,61 @@
     if (h) { var el = document.getElementById('recurso-' + h[1]); if (el) { el.classList.add('hl'); setTimeout(function () { el.classList.remove('hl'); }, 3000); } }
   }
 
+  /* efeméride del día: cambia sola a medianoche (hora de República Dominicana) */
+  var efem = $('#efemeride');
+  if (efem) {
+    var hoyRD = function () {
+      try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santo_Domingo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
+      catch (e) { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+    };
+    var syncEfem = function () {
+      var hoy = hoyRD();
+      if (efem.getAttribute('data-date') === hoy) return;
+      fetch(BASE + 'efemerides.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (feed) {
+        var it = feed[hoy];
+        efem.setAttribute('data-date', hoy);
+        if (it) { efem.innerHTML = it.html; efem.hidden = false; } else { efem.hidden = true; efem.innerHTML = ''; }
+      }).catch(function () {});
+    };
+    syncEfem();
+    setInterval(syncEfem, 10 * 60 * 1000);
+  }
+
+  /* compartir la imagen de la efeméride */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-share-img]'); if (!b) return;
+    var img = new URL(b.getAttribute('data-share-img'), location.href).href;
+    var url = new URL(b.getAttribute('data-share-url') || location.href, location.href).href;
+    var title = b.getAttribute('data-share-title') || document.title;
+    var text = 'Efeméride del día: ' + title + ' — Politécnico Juan Pablo Duarte y Díez';
+    var fallback = function () { window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank', 'noopener'); };
+    if (navigator.share && navigator.canShare) {
+      fetch(img).then(function (r) { return r.blob(); }).then(function (bl) {
+        var f = new File([bl], 'efemeride.jpg', { type: 'image/jpeg' });
+        if (navigator.canShare({ files: [f] })) return navigator.share({ files: [f], title: title, text: text + ' ' + url });
+        return navigator.share({ title: title, text: text, url: url });
+      }).catch(function (er) { if (!er || er.name !== 'AbortError') fallback(); });
+    } else fallback();
+  });
+
+  /* filtros del calendario de efemérides */
+  var efList = $('[data-ef-list]');
+  if (efList) {
+    var bar = efList.parentNode.querySelector('.chips-f');
+    bar.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-ef]'); if (!b) return;
+      var k = b.getAttribute('data-ef');
+      $$('button', bar).forEach(function (x) { x.setAttribute('aria-pressed', x === b); });
+      $$('.ef-row', efList).forEach(function (row) {
+        var show = !k || (' ' + row.getAttribute('data-ks') + ' ').indexOf(' ' + k + ' ') > -1;
+        row.hidden = !show;
+        $$('li[data-k]', row).forEach(function (li) { li.hidden = !!k && li.getAttribute('data-k') !== k; });
+      });
+      $$('.ef-month', efList).forEach(function (m) { m.hidden = !$$('.ef-row', m).some(function (r) { return !r.hidden; }); });
+    });
+    var t = $('.ef-row.is-today', efList); if (t && location.hash !== '#todas') t.scrollIntoView({ block: 'center' });
+  }
+
   /* instalar como app y funcionamiento sin conexión */
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     window.addEventListener('load', function () { navigator.serviceWorker.register(BASE + 'sw.js').catch(function () {}); });
