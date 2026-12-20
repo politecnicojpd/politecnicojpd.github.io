@@ -1,0 +1,1274 @@
+{
+ "fuente": "Calendario escolar 2026-2027, Ministerio de Educación de la República Dominicana (MINERD)",
+ "fuenteUrl": "https://www.ministeriodeeducacion.gob.do/media/05d94e27834e69638914e5a1755bbb9965f30385calendario-escolar-2026-2027pdf.pdf",
+ "fijas": [
+  {
+   "md": "08-01",
+   "t": "Inicio de transmisiones de La Voz Dominicana (1952)",
+   "k": "sociedad",
+   "d": "Aniversario del inicio de las transmisiones de La Voz Dominicana, en 1952, un hito en la historia de la radio y la televisión del país."
+  },
+  {
+   "md": "08-02",
+   "t": "Juan Pablo Duarte parte al primer exilio (1843)",
+   "k": "patria",
+   "d": "Perseguido por las autoridades haitianas por su lucha independentista, Juan Pablo Duarte salió del país hacia el exilio el 2 de agosto de 1843."
+  },
+  {
+   "md": "08-05",
+   "t": "Fundación de la ciudad de Santo Domingo (1498)",
+   "k": "patria",
+   "d": "Bartolomé Colón fundó la ciudad de Santo Domingo, considerada la primera ciudad europea de América."
+  },
+  {
+   "md": "08-16",
+   "t": "Restauración de la República (1863)",
+   "k": "patria",
+   "d": "Con el Grito de Capotillo comenzó la Guerra de la Restauración, que devolvió al pueblo dominicano su soberanía tras la anexión a España."
+  },
+  {
+   "md": "08-17",
+   "t": "Primera interpretación pública del Himno Nacional (1883)",
+   "k": "patria",
+   "d": "El Himno Nacional, con música de José Reyes y letra de Emilio Prud'Homme, se interpretó por primera vez en público en 1883."
+  },
+  {
+   "md": "08-23",
+   "t": "Día Internacional del Hashtag",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "08-29",
+   "t": "Día Mundial del Videojuego",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "09-08",
+   "t": "Natalicio de Gregorio Luperón (1839)",
+   "k": "personaje",
+   "d": "Nació en Puerto Plata el general Gregorio Luperón, figura principal de la Guerra de la Restauración y defensor de la soberanía nacional."
+  },
+  {
+   "md": "09-08",
+   "t": "Día Internacional de la Alfabetización",
+   "k": "educacion",
+   "d": "Jornada que recuerda que saber leer y escribir es un derecho y la base de todos los aprendizajes."
+  },
+  {
+   "md": "09-08",
+   "t": "Día Mundial de la Fisioterapia",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "09-09",
+   "t": "Día Mundial de la Agricultura",
+   "k": "ambiente",
+   "d": ""
+  },
+  {
+   "md": "09-11",
+   "t": "Día Nacional de los Trabajadores de Emergencias",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "09-16",
+   "t": "Día Internacional de la Preservación de la Capa de Ozono",
+   "k": "ambiente",
+   "d": ""
+  },
+  {
+   "md": "09-21",
+   "t": "Día Internacional de la Paz",
+   "k": "sociedad",
+   "d": "Jornada dedicada a promover la convivencia pacífica, el diálogo y el respeto entre personas y naciones."
+  },
+  {
+   "md": "09-22",
+   "t": "Día de la Prevención de Desastres y Atención a las Emergencias",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "09-23",
+   "t": "Día Internacional de las Lenguas de Señas",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "09-24",
+   "t": "Día de Nuestra Señora de las Mercedes",
+   "k": "religiosa",
+   "d": "Festividad de la Virgen de las Mercedes, patrona de la República Dominicana. Día feriado."
+  },
+  {
+   "md": "09-25",
+   "t": "Día Mundial de los Farmacéuticos",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "09-26",
+   "t": "Día Nacional para la Prevención del Embarazo en Adolescentes",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "09-26",
+   "t": "Día Mundial de la Salud Ambiental",
+   "k": "ambiente",
+   "d": ""
+  },
+  {
+   "md": "09-27",
+   "t": "Día del Cacique Enriquillo",
+   "k": "patria",
+   "d": "Se honra al cacique taíno Enriquillo, símbolo de la resistencia indígena por su rebelión en la sierra de Bahoruco."
+  },
+  {
+   "md": "09-27",
+   "t": "Día Nacional de la Biblia",
+   "k": "religiosa",
+   "d": ""
+  },
+  {
+   "md": "09-27",
+   "t": "Día del Biólogo",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "09-27",
+   "t": "Día Mundial del Turismo",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "09-28",
+   "t": "Día Internacional del Derecho a Saber",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "09-29",
+   "t": "Día de los Derechos de la Niñez",
+   "k": "educacion",
+   "d": "Jornada para recordar que niños, niñas y adolescentes tienen derecho a la educación, la protección y una vida digna."
+  },
+  {
+   "md": "09-29",
+   "t": "Día Mundial de las Personas Sordas",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "09-30",
+   "t": "Día Internacional del Traductor o Intérprete",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "10-01",
+   "t": "Día Internacional del Envejeciente",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "10-01",
+   "t": "Día Nacional del Mercadólogo",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "10-05",
+   "t": "Día Mundial de los Docentes",
+   "k": "educacion",
+   "d": "Reconocimiento a la labor de maestras y maestros, protagonistas de la educación de cada generación."
+  },
+  {
+   "md": "10-06",
+   "t": "Día Mundial de la Parálisis Cerebral",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "10-08",
+   "t": "Día Nacional del Bombero",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "10-08",
+   "t": "Día Mundial de la Dislexia",
+   "k": "educacion",
+   "d": ""
+  },
+  {
+   "md": "10-09",
+   "t": "Día de los Clubes Escolares",
+   "k": "educacion",
+   "d": "Se celebra la participación estudiantil organizada en los clubes escolares, espacios para el liderazgo y la convivencia."
+  },
+  {
+   "md": "10-10",
+   "t": "Día Internacional de la Salud Mental",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "10-11",
+   "t": "Día Internacional de la Niña",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "10-12",
+   "t": "Día del Descubrimiento de América y Encuentro entre Culturas",
+   "k": "patria",
+   "d": "Se recuerda la llegada de Cristóbal Colón a América en 1492 y el encuentro entre las culturas indígena, europea y africana."
+  },
+  {
+   "md": "10-13",
+   "t": "Día Internacional de la Reducción de Riesgos de Desastres",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "10-14",
+   "t": "Día Mundial de la Costurera",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "10-15",
+   "t": "Día Internacional del Bastón Blanco",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "10-16",
+   "t": "Día Mundial de la Alimentación",
+   "k": "ambiente",
+   "d": ""
+  },
+  {
+   "md": "10-16",
+   "t": "Día del Técnico de Farmacia",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "10-18",
+   "t": "Día Mundial de la Protección de la Naturaleza",
+   "k": "ambiente",
+   "d": ""
+  },
+  {
+   "md": "10-21",
+   "t": "Natalicio de Salomé Ureña (1850)",
+   "k": "personaje",
+   "d": "Nació la poeta y educadora Salomé Ureña, fundadora del Instituto de Señoritas, pionera de la educación de la mujer dominicana."
+  },
+  {
+   "md": "10-21",
+   "t": "Día del Poeta",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "10-24",
+   "t": "Día de las Naciones Unidas",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "10-24",
+   "t": "Día Internacional de las Bibliotecas Escolares",
+   "k": "educacion",
+   "d": ""
+  },
+  {
+   "md": "10-28",
+   "t": "Fundación de la Universidad Autónoma de Santo Domingo (1538)",
+   "k": "educacion",
+   "d": "Aniversario de la fundación de la UASD, considerada la primera universidad del Nuevo Mundo."
+  },
+  {
+   "md": "10-31",
+   "t": "Día del Ahorro Escolar",
+   "k": "educacion",
+   "d": ""
+  },
+  {
+   "md": "11-01",
+   "t": "Día de Todos los Santos",
+   "k": "religiosa",
+   "d": ""
+  },
+  {
+   "md": "11-01",
+   "t": "Día de los Difuntos",
+   "k": "religiosa",
+   "d": ""
+  },
+  {
+   "md": "11-06",
+   "t": "Día de la Constitución",
+   "k": "patria",
+   "d": "En 1844 se proclamó en San Cristóbal la primera Constitución de la República Dominicana, base de nuestra organización como Estado."
+  },
+  {
+   "md": "11-06",
+   "t": "Aniversario de la Primera Asamblea Constituyente de 1844",
+   "k": "patria",
+   "d": ""
+  },
+  {
+   "md": "11-07",
+   "t": "Día del Deporte",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "11-08",
+   "t": "Natalicio de Florinda Soriano, «Mamá Tingó» (1921)",
+   "k": "personaje",
+   "d": "Nació Florinda Soriano, «Mamá Tingó», líder campesina que dio su vida defendiendo el derecho a la tierra."
+  },
+  {
+   "md": "11-08",
+   "t": "Día Internacional de la Educación STEAM",
+   "k": "educacion",
+   "d": "Jornada dedicada a la ciencia, la tecnología, la ingeniería, las artes y las matemáticas en la escuela."
+  },
+  {
+   "md": "11-09",
+   "t": "Día Internacional del Inventor",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "11-10",
+   "t": "Natalicio de Evangelina Rodríguez (1880)",
+   "k": "personaje",
+   "d": "Nació Evangelina Rodríguez, primera mujer médica de la República Dominicana y defensora de la salud de las madres y la niñez."
+  },
+  {
+   "md": "11-10",
+   "t": "Día Mundial de la Ciencia para la Paz y el Desarrollo",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "11-15",
+   "t": "Natalicio del músico José Reyes (1835)",
+   "k": "personaje",
+   "d": "Nació José Reyes, compositor de la música del Himno Nacional."
+  },
+  {
+   "md": "11-15",
+   "t": "Día Escolar de la Cultura de la Calidad",
+   "k": "educacion",
+   "d": ""
+  },
+  {
+   "md": "11-17",
+   "t": "Día Mundial de la Construcción",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "11-18",
+   "t": "Nacimiento de Máximo Gómez (1836)",
+   "k": "personaje",
+   "d": "Nació en Baní Máximo Gómez, el «Generalísimo» que dirigió las fuerzas de la independencia de Cuba."
+  },
+  {
+   "md": "11-19",
+   "t": "Día Internacional del Aire Puro",
+   "k": "ambiente",
+   "d": ""
+  },
+  {
+   "md": "11-20",
+   "t": "Día Universal del Niño",
+   "k": "educacion",
+   "d": "Aniversario de la Convención sobre los Derechos del Niño, adoptada por las Naciones Unidas en 1989."
+  },
+  {
+   "md": "11-21",
+   "t": "Día Mundial de la Pesca",
+   "k": "ambiente",
+   "d": ""
+  },
+  {
+   "md": "11-21",
+   "t": "Día Mundial de la Televisión",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "11-22",
+   "t": "Día Internacional del Músico",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "11-23",
+   "t": "Día Internacional de Fibonacci",
+   "k": "educacion",
+   "d": ""
+  },
+  {
+   "md": "11-25",
+   "t": "Asesinato de las Hermanas Mirabal (1960)",
+   "k": "patria",
+   "d": "Patria, Minerva y María Teresa Mirabal fueron asesinadas por la dictadura de Trujillo. Hoy es también el Día Internacional de la Eliminación de la Violencia contra la Mujer."
+  },
+  {
+   "md": "12-01",
+   "t": "Natalicio del Padre Billini (1837)",
+   "k": "personaje",
+   "d": "Nació el sacerdote y educador Francisco Xavier Billini, fundador del Colegio San Luis Gonzaga y de obras de asistencia social."
+  },
+  {
+   "md": "12-01",
+   "t": "Día Internacional de la Prevención del VIH-SIDA",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "12-03",
+   "t": "Día Internacional de las Personas con Discapacidad",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "12-03",
+   "t": "Día Mundial del No Uso del Plaguicida",
+   "k": "ambiente",
+   "d": ""
+  },
+  {
+   "md": "12-05",
+   "t": "Llegada de Colón a la isla de La Española (1492)",
+   "k": "patria",
+   "d": ""
+  },
+  {
+   "md": "12-05",
+   "t": "Día Mundial del Suelo",
+   "k": "ambiente",
+   "d": ""
+  },
+  {
+   "md": "12-06",
+   "t": "Natalicio de Concepción Bona (1824)",
+   "k": "personaje",
+   "d": "Nació Concepción Bona, una de las mujeres que confeccionaron la primera bandera dominicana."
+  },
+  {
+   "md": "12-07",
+   "t": "Natalicio de la profesora Ercilia Pepín (1886)",
+   "k": "personaje",
+   "d": "Nació en Santiago Ercilia Pepín, educadora y defensora de los derechos de la mujer y de la soberanía nacional."
+  },
+  {
+   "md": "12-09",
+   "t": "Día Internacional de la Prevención de la Corrupción",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "12-09",
+   "t": "Día Mundial de la Informática",
+   "k": "educacion",
+   "d": ""
+  },
+  {
+   "md": "12-10",
+   "t": "Día Internacional de los Derechos Humanos",
+   "k": "sociedad",
+   "d": "Aniversario de la Declaración Universal de los Derechos Humanos, proclamada en 1948."
+  },
+  {
+   "md": "12-13",
+   "t": "Día de las Personas con Discapacidad Visual",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "12-15",
+   "t": "Día de la Gastronomía Dominicana",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "12-17",
+   "t": "Día Nacional del Artista Plástico",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "12-20",
+   "t": "Día del Dominicano que Reside en el Exterior",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "12-25",
+   "t": "Día de la Navidad",
+   "k": "religiosa",
+   "d": "Celebración del nacimiento de Jesús. Día feriado."
+  },
+  {
+   "md": "01-01",
+   "t": "Año Nuevo",
+   "k": "sociedad",
+   "d": "Inicio del nuevo año. Día feriado."
+  },
+  {
+   "md": "01-04",
+   "t": "Día Mundial del Braille",
+   "k": "educacion",
+   "d": ""
+  },
+  {
+   "md": "01-06",
+   "t": "Día de Reyes",
+   "k": "religiosa",
+   "d": ""
+  },
+  {
+   "md": "01-07",
+   "t": "Día del Poder Judicial",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "01-07",
+   "t": "Natalicio del poeta Domingo Moreno Jimenes (1894)",
+   "k": "personaje",
+   "d": ""
+  },
+  {
+   "md": "01-11",
+   "t": "Natalicio de Eugenio María de Hostos (1839)",
+   "k": "educacion",
+   "d": "Nació el educador puertorriqueño Eugenio María de Hostos, impulsor de la Escuela Normal y reformador de la educación dominicana. Día Nacional de la Educación."
+  },
+  {
+   "md": "01-12",
+   "t": "Día de la Resistencia Heroica (1972)",
+   "k": "patria",
+   "d": ""
+  },
+  {
+   "md": "01-13",
+   "t": "Día Nacional de la Alfabetización",
+   "k": "educacion",
+   "d": ""
+  },
+  {
+   "md": "01-18",
+   "t": "Día Nacional del Migrante",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "01-21",
+   "t": "Día de Nuestra Señora de la Altagracia",
+   "k": "religiosa",
+   "d": "Festividad de la Virgen de la Altagracia, protectora del pueblo dominicano. Día feriado."
+  },
+  {
+   "md": "01-24",
+   "t": "Día Internacional de la Educación",
+   "k": "educacion",
+   "d": "Las Naciones Unidas dedican este día a la educación como derecho humano y motor del desarrollo."
+  },
+  {
+   "md": "01-25",
+   "t": "Día del Servidor Público",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "01-26",
+   "t": "Natalicio de Juan Pablo Duarte (1813)",
+   "k": "patria",
+   "d": "Nació en Santo Domingo Juan Pablo Duarte, fundador de La Trinitaria y Padre de la Patria. Inicia el Mes de la Patria. ¡Nuestro patrono lleva su nombre!"
+  },
+  {
+   "md": "01-26",
+   "t": "Día Mundial de la Educación Ambiental",
+   "k": "ambiente",
+   "d": ""
+  },
+  {
+   "md": "01-28",
+   "t": "Día Internacional de la Protección de Datos Personales",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "01-31",
+   "t": "Día Nacional de la Juventud",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "02-02",
+   "t": "Día Mundial de los Humedales",
+   "k": "ambiente",
+   "d": ""
+  },
+  {
+   "md": "02-03",
+   "t": "Natalicio del ensayista José Ramón López (1866)",
+   "k": "personaje",
+   "d": ""
+  },
+  {
+   "md": "02-04",
+   "t": "Día Mundial del Mecánico",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "02-09",
+   "t": "Natalicio de Ulises Francisco Espaillat (1823)",
+   "k": "personaje",
+   "d": "Nació Ulises Francisco Espaillat, patriota de la Restauración y presidente de la República, recordado por su integridad."
+  },
+  {
+   "md": "02-09",
+   "t": "Día Internacional del Internet Seguro",
+   "k": "educacion",
+   "d": ""
+  },
+  {
+   "md": "02-10",
+   "t": "Día Nacional del Folklore",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "02-11",
+   "t": "Día Internacional de la Mujer y la Niña en la Ciencia",
+   "k": "educacion",
+   "d": ""
+  },
+  {
+   "md": "02-12",
+   "t": "Fundación del Conservatorio Nacional de Música (1942)",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "02-13",
+   "t": "Día Mundial de la Radio",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "02-14",
+   "t": "Día del Amor y la Amistad",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "02-18",
+   "t": "Día del Estudiante",
+   "k": "educacion",
+   "d": "Un día para reconocer a nuestros estudiantes, protagonistas de la vida del centro."
+  },
+  {
+   "md": "02-18",
+   "t": "Día Internacional del Síndrome de Asperger",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "02-21",
+   "t": "Día Internacional de la Lengua Materna",
+   "k": "educacion",
+   "d": ""
+  },
+  {
+   "md": "02-25",
+   "t": "Natalicio de Matías Ramón Mella (1816)",
+   "k": "patria",
+   "d": "Nació el patricio Matías Ramón Mella, quien disparó el trabucazo en la Puerta de la Misericordia la noche del 27 de febrero de 1844."
+  },
+  {
+   "md": "02-26",
+   "t": "Llegada de los restos de Juan Pablo Duarte desde Venezuela (1884)",
+   "k": "patria",
+   "d": "Los restos de Duarte, fallecido en Caracas en 1876, llegaron a la patria por la que luchó."
+  },
+  {
+   "md": "02-27",
+   "t": "Día de la Independencia Nacional (1844)",
+   "k": "patria",
+   "d": "En la Puerta del Conde se proclamó la independencia y se izó por primera vez la bandera dominicana. Día de la Bandera. Día feriado."
+  },
+  {
+   "md": "03-01",
+   "t": "Día Internacional de la Cero Discriminación",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "03-03",
+   "t": "Día de las Asociaciones de Padres, Madres y Tutores de la Escuela",
+   "k": "educacion",
+   "d": ""
+  },
+  {
+   "md": "03-03",
+   "t": "Día Mundial de la Naturaleza",
+   "k": "ambiente",
+   "d": ""
+  },
+  {
+   "md": "03-04",
+   "t": "Día Mundial de la Ingeniería para el Desarrollo Sostenible",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "03-06",
+   "t": "Natalicio de José Francisco Peña Gómez (1937)",
+   "k": "personaje",
+   "d": ""
+  },
+  {
+   "md": "03-07",
+   "t": "Natalicio del poeta Manuel del Cabral",
+   "k": "personaje",
+   "d": ""
+  },
+  {
+   "md": "03-08",
+   "t": "Día Internacional de la Mujer",
+   "k": "sociedad",
+   "d": "Jornada para reconocer los aportes de las mujeres y promover la igualdad de derechos y oportunidades."
+  },
+  {
+   "md": "03-09",
+   "t": "Natalicio de Francisco del Rosario Sánchez (1817)",
+   "k": "patria",
+   "d": "Nació el patricio Francisco del Rosario Sánchez, quien proclamó la independencia en la Puerta del Conde el 27 de febrero de 1844."
+  },
+  {
+   "md": "03-09",
+   "t": "Día Internacional de la Lectura en Voz Alta",
+   "k": "educacion",
+   "d": ""
+  },
+  {
+   "md": "03-11",
+   "t": "Día de los Bomberos Municipales",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "03-14",
+   "t": "Día Internacional de las Matemáticas",
+   "k": "educacion",
+   "d": "También conocido como Día de Pi (3,14). Una invitación a descubrir las matemáticas en la vida diaria."
+  },
+  {
+   "md": "03-19",
+   "t": "Batalla del 19 de Marzo (Azua, 1844)",
+   "k": "patria",
+   "d": "Primera gran batalla en defensa de la independencia recién proclamada."
+  },
+  {
+   "md": "03-19",
+   "t": "Día Internacional del Aprendizaje Digital (Informática Educativa)",
+   "k": "educacion",
+   "d": ""
+  },
+  {
+   "md": "03-19",
+   "t": "Día del Artesano y Carpintero",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "03-20",
+   "t": "Día Internacional de la Francofonía",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "03-21",
+   "t": "Día Mundial de la Poesía",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "03-21",
+   "t": "Día Mundial del Síndrome de Down",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "03-21",
+   "t": "Día Forestal Mundial",
+   "k": "ambiente",
+   "d": ""
+  },
+  {
+   "md": "03-21",
+   "t": "Día Internacional del Títere y la Marioneta",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "03-22",
+   "t": "Día Mundial del Agua",
+   "k": "ambiente",
+   "d": "Una jornada para valorar y cuidar el agua, recurso esencial para la vida."
+  },
+  {
+   "md": "03-23",
+   "t": "Día Internacional de la Rehabilitación",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "03-25",
+   "t": "Día del Niño por Nacer",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "03-26",
+   "t": "Día Mundial del Clima",
+   "k": "ambiente",
+   "d": ""
+  },
+  {
+   "md": "03-27",
+   "t": "Día Internacional del Teatro",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "03-30",
+   "t": "Batalla del 30 de Marzo (Santiago, 1844)",
+   "k": "patria",
+   "d": "En Santiago, las fuerzas dominicanas defendieron con éxito la independencia nacional."
+  },
+  {
+   "md": "04-01",
+   "t": "Día Internacional del Técnico Eléctrico y Electrónico",
+   "k": "educacion",
+   "d": ""
+  },
+  {
+   "md": "04-02",
+   "t": "Día Mundial de Concienciación sobre el Autismo",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "04-06",
+   "t": "Día Nacional del Psicólogo",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "04-06",
+   "t": "Día Internacional del Deporte para el Desarrollo y la Paz",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "04-07",
+   "t": "Día Mundial de la Salud",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "04-09",
+   "t": "Natalicio de la educadora Camila Henríquez Ureña (1894)",
+   "k": "personaje",
+   "d": "Nació Camila Henríquez Ureña, educadora, ensayista y defensora de los derechos de la mujer."
+  },
+  {
+   "md": "04-09",
+   "t": "Día Nacional de la Descentralización Educativa",
+   "k": "educacion",
+   "d": ""
+  },
+  {
+   "md": "04-10",
+   "t": "Día Mundial de la Ciencia y la Tecnología",
+   "k": "educacion",
+   "d": ""
+  },
+  {
+   "md": "04-13",
+   "t": "Fundación de la Asociación Dominicana de Profesores (1970)",
+   "k": "educacion",
+   "d": ""
+  },
+  {
+   "md": "04-14",
+   "t": "Día del Panamericanismo",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "04-15",
+   "t": "Natalicio de la escritora Abigail Mejía (1895)",
+   "k": "personaje",
+   "d": ""
+  },
+  {
+   "md": "04-15",
+   "t": "Día Mundial del Arte",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "04-18",
+   "t": "Día Nacional del Locutor",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "04-21",
+   "t": "Día Mundial de la Creatividad y la Innovación",
+   "k": "educacion",
+   "d": ""
+  },
+  {
+   "md": "04-22",
+   "t": "Día Internacional de la Madre Tierra",
+   "k": "ambiente",
+   "d": "Una invitación a proteger el planeta y vivir en armonía con la naturaleza."
+  },
+  {
+   "md": "04-22",
+   "t": "Día Internacional de las Niñas en las TIC",
+   "k": "educacion",
+   "d": ""
+  },
+  {
+   "md": "04-23",
+   "t": "Día Mundial del Libro y del Derecho de Autor",
+   "k": "educacion",
+   "d": "Celebración de la lectura, los libros y quienes los escriben."
+  },
+  {
+   "md": "04-24",
+   "t": "Aniversario de la Revolución de Abril (1965)",
+   "k": "patria",
+   "d": "Inicio del movimiento constitucionalista de 1965, que buscaba restablecer la Constitución de 1963."
+  },
+  {
+   "md": "04-24",
+   "t": "Día de los Ayuntamientos",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "04-25",
+   "t": "Día Mundial de la Veterinaria",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "04-27",
+   "t": "Día Internacional del Diseño Gráfico",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "04-28",
+   "t": "Segunda ocupación militar de los Estados Unidos (1965)",
+   "k": "patria",
+   "d": ""
+  },
+  {
+   "md": "04-29",
+   "t": "Día de la Ética Ciudadana",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "04-29",
+   "t": "Día Internacional de la Danza",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "05-01",
+   "t": "Día Internacional del Trabajo",
+   "k": "sociedad",
+   "d": "Reconocimiento a las trabajadoras y los trabajadores. Día feriado."
+  },
+  {
+   "md": "05-02",
+   "t": "Día Internacional contra el Acoso Escolar",
+   "k": "educacion",
+   "d": "Una jornada para decir no al acoso y promover una convivencia escolar sana y respetuosa."
+  },
+  {
+   "md": "05-05",
+   "t": "Día del Árbol",
+   "k": "ambiente",
+   "d": ""
+  },
+  {
+   "md": "05-08",
+   "t": "Día Mundial de la Cruz Roja",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "05-12",
+   "t": "Día Escolar de las Matemáticas",
+   "k": "educacion",
+   "d": ""
+  },
+  {
+   "md": "05-12",
+   "t": "Día Internacional de la Enfermería",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "05-15",
+   "t": "Día del Agricultor",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "05-15",
+   "t": "Día Internacional de las Familias",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "05-16",
+   "t": "Día Nacional de las Sufragistas",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "05-16",
+   "t": "Día Internacional de la Convivencia en Paz",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "05-17",
+   "t": "Día Mundial del Reciclaje",
+   "k": "ambiente",
+   "d": ""
+  },
+  {
+   "md": "05-17",
+   "t": "Día Mundial de las Telecomunicaciones y del Internet",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "05-18",
+   "t": "Día Internacional de los Museos",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "05-21",
+   "t": "Día Mundial de la Diversidad Cultural para el Diálogo y el Desarrollo",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "05-21",
+   "t": "Día Internacional del Scratch",
+   "k": "educacion",
+   "d": ""
+  },
+  {
+   "md": "05-22",
+   "t": "Día Internacional de la Diversidad Biológica",
+   "k": "ambiente",
+   "d": ""
+  },
+  {
+   "md": "05-28",
+   "t": "Día Internacional de la Salud y Dignidad Menstrual",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "05-30",
+   "t": "Día de la Libertad (1961)",
+   "k": "patria",
+   "d": "Aniversario del ajusticiamiento del dictador Rafael Leónidas Trujillo, que puso fin a 31 años de dictadura."
+  },
+  {
+   "md": "06-01",
+   "t": "Inicio de la temporada ciclónica",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "06-03",
+   "t": "Natalicio del Poeta Nacional Pedro Mir (1913)",
+   "k": "personaje",
+   "d": "Nació Pedro Mir, Poeta Nacional, autor de «Hay un país en el mundo»."
+  },
+  {
+   "md": "06-05",
+   "t": "Día Mundial del Medio Ambiente",
+   "k": "ambiente",
+   "d": "Una jornada para tomar conciencia y actuar por el cuidado del medio ambiente."
+  },
+  {
+   "md": "06-08",
+   "t": "Día Mundial de los Océanos",
+   "k": "ambiente",
+   "d": ""
+  },
+  {
+   "md": "06-12",
+   "t": "Día Mundial contra el Trabajo Infantil",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "06-14",
+   "t": "Gesta de Constanza, Maimón y Estero Hondo (1959)",
+   "k": "patria",
+   "d": "Expedicionarios llegaron por aire y por mar para luchar contra la dictadura de Trujillo. Día de la Raza Inmortal."
+  },
+  {
+   "md": "06-16",
+   "t": "Natalicio de María Trinidad Sánchez",
+   "k": "patria",
+   "d": "Nació María Trinidad Sánchez, heroína de la independencia y una de las mujeres que confeccionaron la primera bandera."
+  },
+  {
+   "md": "06-16",
+   "t": "Día Internacional de la Biotecnología",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "06-17",
+   "t": "Día Mundial contra la Desertificación y la Sequía",
+   "k": "ambiente",
+   "d": ""
+  },
+  {
+   "md": "06-18",
+   "t": "Día de la Gastronomía Sostenible",
+   "k": "ambiente",
+   "d": ""
+  },
+  {
+   "md": "06-20",
+   "t": "Día del Orientador y la Orientadora Escolar",
+   "k": "educacion",
+   "d": ""
+  },
+  {
+   "md": "06-21",
+   "t": "Día Internacional de la Educación no Sexista",
+   "k": "educacion",
+   "d": ""
+  },
+  {
+   "md": "06-24",
+   "t": "Día Internacional del Socorrista",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "06-26",
+   "t": "Día Mundial de la Refrigeración",
+   "k": "internacional",
+   "d": ""
+  },
+  {
+   "md": "06-27",
+   "t": "Día Internacional de las Personas con Sordoceguera",
+   "k": "sociedad",
+   "d": ""
+  },
+  {
+   "md": "06-29",
+   "t": "Natalicio de Pedro Henríquez Ureña (1884)",
+   "k": "personaje",
+   "d": "Nació el humanista Pedro Henríquez Ureña, uno de los grandes pensadores y maestros de América."
+  },
+  {
+   "md": "06-30",
+   "t": "Día del Maestro y la Maestra",
+   "k": "educacion",
+   "d": "Homenaje a las maestras y los maestros dominicanos. Coincide con el natalicio del profesor Juan Bosch (1909)."
+  },
+  {
+   "md": "06-30",
+   "t": "Natalicio del profesor Juan Bosch (1909)",
+   "k": "personaje",
+   "d": ""
+  },
+  {
+   "md": "07-15",
+   "t": "Fallecimiento de Juan Pablo Duarte (1876)",
+   "k": "patria",
+   "d": "El Padre de la Patria murió en el exilio, en Caracas, Venezuela."
+  },
+  {
+   "md": "07-16",
+   "t": "Fundación de La Trinitaria (1838)",
+   "k": "patria",
+   "d": "Juan Pablo Duarte y un grupo de jóvenes fundaron La Trinitaria, la sociedad secreta que organizó la lucha por la independencia."
+  }
+ ],
+ "moviles": [
+  {
+   "rule": "last-wed-10",
+   "t": "Día de la Evaluación",
+   "k": "educacion",
+   "d": "Se celebra el último miércoles de octubre para valorar la evaluación como parte del aprendizaje."
+  },
+  {
+   "rule": "easter-2",
+   "t": "Viernes Santo",
+   "k": "religiosa",
+   "d": "Día feriado de la Semana Santa."
+  },
+  {
+   "rule": "easter+60",
+   "t": "Corpus Christi",
+   "k": "religiosa",
+   "d": "Festividad religiosa. Día feriado."
+  },
+  {
+   "rule": "last-sun-05",
+   "t": "Día de las Madres",
+   "k": "sociedad",
+   "d": "Un homenaje a todas las madres dominicanas, que se celebra el último domingo de mayo."
+  },
+  {
+   "rule": "last-sun-07",
+   "t": "Día de los Padres",
+   "k": "sociedad",
+   "d": "Homenaje a los padres dominicanos, que se celebra el último domingo de julio."
+  }
+ ]
+}
