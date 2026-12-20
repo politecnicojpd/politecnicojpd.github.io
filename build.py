@@ -18,7 +18,15 @@ BASE = os.environ.get('BASE', CFG.get('base', '/'))
 if not BASE.endswith('/'):
     BASE += '/'
 URL = os.environ.get('SITE_URL', CFG.get('url', '')).rstrip('/')
-TODAY = datetime.date.today()
+try:
+    from zoneinfo import ZoneInfo
+    TODAY = datetime.datetime.now(ZoneInfo('America/Santo_Domingo')).date()  # hora de la República Dominicana
+except Exception:
+    TODAY = datetime.date.today()
+if os.environ.get('HOY'):  # para probar otra fecha: HOY=2027-02-27 python3 build.py
+    TODAY = datetime.date.fromisoformat(os.environ['HOY'])
+import efemerides as EFM
+EF = EFM.Efemerides(TODAY)
 MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
        'septiembre', 'octubre', 'noviembre', 'diciembre']
 MESC = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
@@ -335,7 +343,7 @@ def page(path, title, body, *, cur='', desc='', image='', kind='website', extra_
       {f'<li>{ic("mail")}<a href="mailto:{e(S["email"])}">{e(S["email"])}</a></li>' if S.get("email") else ''}
       <li>{ic("clock")}<span>{e(S.get("hours", ""))}</span></li>
     </ul></div>
-    <div><h2>Accesos rápidos</h2><ul>{quick}<li><a href="{u("equipo/")}">Nuestro equipo</a></li></ul></div>
+    <div><h2>Accesos rápidos</h2><ul>{quick}<li><a href="{u("efemerides/")}">Efemérides</a></li><li><a href="{u("equipo/")}">Nuestro equipo</a></li></ul></div>
     <div><h2>Enlaces de interés</h2><ul>{ext}</ul></div>
   </div>
   <div class="foot-bar"><div class="wrap">
@@ -507,7 +515,8 @@ def build_index():
                "alternateName": [S['name'], "Politécnico Juan Pablo Duarte", "Politécnico JPD"], "url": site_abs,
                "inLanguage": "es-DO", "publisher": {"@id": site_abs + "#centro"}}
     extra = ''.join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in (ld_org, ld_site))
-    body = hero + facts + quick + welcome + about + logros + oferta + news + gal + two + faqs + contact
+    efem = EFM.home_section(EF, u, ic)
+    body = hero + facts + quick + efem + welcome + about + logros + oferta + news + gal + two + faqs + contact
     page('', S['name'], body, cur='', extra_head=extra, full_title=f'{S["name"]} | Quisqueya, San Pedro de Macorís',
          desc=f'Sitio oficial del {S["name"]}, centro educativo público de Quisqueya, San Pedro de Macorís (Distrito 05-08, MINERD). Bachillerato técnico, noticias, calendario escolar, inscripciones y contacto.')
 
@@ -587,6 +596,7 @@ def build_calendar():
             for it in its) + '</ul>'
     legend = ''.join(f'<span class="lg-i k-{k}">{v}</span>' for k, v in list(KIND.items())[:5]) + '<span class="lg-i k-evento">Actividad del centro</span>'
     pdf = f'<a class="btn ghost-d" href="{e(S["calUrl"])}" rel="noopener" target="_blank">{ic("doc")} Calendario oficial del MINERD (PDF)</a>' if S.get('calUrl') else ''
+    pdf = f'<span class="head-acts"><a class="btn" href="{u("efemerides/")}">{ic("cal")} Efemérides</a>{pdf}</span>'
     body = f'''<section class="band page-top"><div class="wrap">
   <div class="sec-head"><div><p class="kicker">Año escolar</p><h1>Calendario escolar</h1><p class="lead">Fechas del año escolar y actividades del centro.</p></div>{pdf}</div>
   <div class="calwrap">
@@ -665,6 +675,8 @@ def build_extras():
     idx += [{'t': s['name'], 's': s.get('role', ''), 'u': u('equipo/'), 'k': 'Equipo', 'd': ''} for s in STAFF]
     idx += [{'t': q['q'], 's': q['a'], 'u': u('') + '#preguntas', 'k': 'Pregunta frecuente', 'd': ''} for q in D.get('faq', [])]
     idx += [{'t': p['name'], 's': p.get('desc', ''), 'u': u('') + '#oferta', 'k': 'Oferta académica', 'd': ''} for p in D.get('programs', [])]
+    for d, its in EF.window(back=0, ahead=366):
+        idx += [{'t': x['t'], 's': x.get('d', ''), 'u': u(f'efemerides/{d.strftime("%m-%d")}/'), 'k': 'Efeméride', 'd': fdate(d.isoformat())} for x in its]
     (OUT / 'search.json').write_text(json.dumps(idx, ensure_ascii=False), encoding='utf-8')
     man = {"name": S['name'], "short_name": "JPD Quisqueya", "lang": "es-DO", "start_url": BASE, "scope": BASE,
            "display": "standalone", "background_color": "#ffffff", "theme_color": "#0b2a5c",
@@ -688,7 +700,7 @@ def main():
         shutil.rmtree(OUT)
     OUT.mkdir()
     h = hashlib.sha1()
-    for f in ('assets/site.css', 'assets/site.js', 'assets/sw.js', 'data/site.json', 'build.py'):
+    for f in ('assets/site.css', 'assets/site.js', 'assets/sw.js', 'data/site.json', 'data/efemerides.json', 'build.py', 'efemerides.py'):
         h.update((ROOT / f).read_bytes())
     VER = h.hexdigest()[:8]
     shutil.copytree(ROOT / 'assets', OUT / 'assets', ignore=shutil.ignore_patterns('sw.js'))
@@ -699,6 +711,8 @@ def main():
         shutil.copy2(f, OUT / f.name)
     make_images()
     build_index(); build_news(); build_gallery(); build_calendar(); build_staff(); build_resources(); build_404()
+    logo = ROOT / 'img' / img_name(S.get('logo')) if img_name(S.get('logo')) and not img_name(S.get('logo')).startswith('http') else None
+    EFM.build_pages(EF, page, u, ic, OUT, logo, (URL.replace('https://', '') if URL else 'politecnicojpd.github.io'), absu)
     build_extras()
     print(f'Sitio generado en {OUT} · {len(SITEMAP)} páginas · {len(IMG_OK)} fotos en uso · versión {VER}')
 
