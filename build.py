@@ -688,7 +688,7 @@ def main():
         shutil.rmtree(OUT)
     OUT.mkdir()
     h = hashlib.sha1()
-    for f in ('assets/site.css', 'assets/site.js', 'data/site.json'):
+    for f in ('assets/site.css', 'assets/site.js', 'assets/sw.js', 'data/site.json', 'build.py'):
         h.update((ROOT / f).read_bytes())
     VER = h.hexdigest()[:8]
     shutil.copytree(ROOT / 'assets', OUT / 'assets', ignore=shutil.ignore_patterns('sw.js'))
