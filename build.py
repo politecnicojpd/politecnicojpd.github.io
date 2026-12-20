@@ -508,7 +508,7 @@ def build_index():
                "inLanguage": "es-DO", "publisher": {"@id": site_abs + "#centro"}}
     extra = ''.join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in (ld_org, ld_site))
     body = hero + facts + quick + welcome + about + logros + oferta + news + gal + two + faqs + contact
-    page('', S['name'], body, cur='', extra_head=extra, full_title=f'{S["name"]} | {SITE_NAME}',
+    page('', S['name'], body, cur='', extra_head=extra, full_title=f'{S["name"]} | Quisqueya, San Pedro de Macorís',
          desc=f'Sitio oficial del {S["name"]}, centro educativo público de Quisqueya, San Pedro de Macorís (Distrito 05-08, MINERD). Bachillerato técnico, noticias, calendario escolar, inscripciones y contacto.')
 
 
