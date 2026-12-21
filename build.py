@@ -509,7 +509,7 @@ def build_index():
   <div><b>{e(S.get("modality", ""))}</b><span>Modalidad educativa</span></div>
   <div><b>{e(S.get("highlight", ""))}</b><span>{e(S.get("highlightSub", ""))}</span></div>
   <div><b>Centro {e(S.get("sector", "")).lower()}</b><span>{e(S.get("regional", ""))}</span></div>
-  <div><b>Distrito {e(S.get("district", ""))}</b><span>Quisqueya, San Pedro de Macorís</span></div>
+  <div><b>Código {e(S.get("code", ""))}</b><span>Distrito {e(S.get("district", ""))} · Quisqueya, San Pedro de Macorís</span></div>
 </div></section>'''
     qicons = ['pen', 'cal', 'doc', 'news', 'phone']
     quick = '<section class="quick" aria-label="Accesos rápidos"><div class="wrap qgrid">' + ''.join(
@@ -526,7 +526,8 @@ def build_index():
   <div class="history">{head("Nuestra historia", "Quiénes <em>somos</em>")}{paras(S.get("history"))}
     <ul class="values" aria-label="Valores">{values}</ul></div>
   <div><figure class="teamfig"><img src="{img(S.get("teamImg"))}" alt="" loading="lazy"><figcaption>{e(S.get("teamCap", ""))}</figcaption></figure>
-    <div class="mv"><div><h3>Misión</h3><p>{e(S.get("mission", ""))}</p></div><div><h3>Visión</h3><p>{e(S.get("vision", ""))}</p></div></div>
+    <div class="mv"><div><h3>Misión</h3><p>{e(S.get("mission", ""))}</p></div><div><h3>Visión</h3><p>{e(S.get("vision", ""))}</p></div>{f'<div class="mv-wide"><h3>Filosofía</h3><p>{e(S["philosophy"])}</p></div>' if S.get("philosophy") else ''}</div>
+    {f'<div class="facil"><h3>Nuestras instalaciones</h3><ul>{"".join(f"<li>{e(x)}</li>" for x in S["facilities"])}</ul></div>' if S.get("facilities") else ''}
     <p class="more"><a class="link" href="{u("equipo/")}">Conoce a nuestro equipo {ic("arrow")}</a></p></div>
 </div></section>'''
     logros_n = [n for n in NEWS if n.get('cat') == 'Logros'][:4]
