@@ -747,18 +747,20 @@ def build_videos():
 def build_access():
     body = f'''<section class="band page-top access-page"><div class="wrap">
   <div class="sec-head"><div><p class="kicker">Plataforma JPD Digital</p><h1>Acceso <em>institucional</em></h1>
-  <p class="lead">Área privada para la comunidad educativa. Se ingresa con la cuenta institucional del Ministerio de Educación (correo @…edu.do).</p></div></div>
-  <div class="acc-grid">{access_cards()}</div>
-  <div class="acc-login" id="login">
-    <div><h2>Iniciar sesión</h2><p>Usa tu cuenta institucional. Cada persona verá solo la información que le corresponde.</p>
-    <button class="btn ms" type="button" disabled>{MS_LOGO}<span>Continuar con cuenta institucional</span></button>
-    <p class="note">{ic("lock")} El área privada se está habilitando. Mientras tanto, las calificaciones se consultan con el docente o en la secretaría del centro.</p></div>
-    <ul class="acc-feats"><li>{ic("shield")}<span><b>Seguro</b>Inicio de sesión de Microsoft con la cuenta del MINERD.</span></li>
-    <li>{ic("lock")}<span><b>Privado</b>Cada estudiante ve únicamente sus calificaciones.</span></li>
-    <li>{ic("doc")}<span><b>Conectado</b>Las notas se toman del Registro Digital que los docentes ya usan en OneDrive.</span></li></ul>
-  </div>
-</div></section>'''
-    page('acceso/', 'Acceso institucional', body, cur='acceso/', crumbs=[('Acceso institucional', '')], desc='Área privada del Politécnico Juan Pablo Duarte y Díez para estudiantes, docentes y personal.')
+  <p class="lead">Área privada para estudiantes, familias, docentes y personal del centro. Se entra con un enlace de acceso que llega al correo, sin contraseñas.</p></div></div>
+  <div id="jpd-app" class="jpd-app" data-url="{SUPABASE_URL}" data-key="{SUPABASE_KEY}" aria-live="polite"><p class="jp-load">Cargando…</p>
+    <noscript><p>Para entrar al área privada necesitas activar JavaScript en tu navegador.</p></noscript></div>
+  <ul class="acc-feats light"><li>{ic("shield")}<span><b>Seguro</b>Acceso por enlace enviado al correo; sin contraseñas que recordar.</span></li>
+  <li>{ic("lock")}<span><b>Privado</b>Cada estudiante y su familia ven únicamente sus calificaciones.</span></li>
+  <li>{ic("doc")}<span><b>Conectado</b>Las notas provienen del Registro Digital que los docentes trabajan en OneDrive.</span></li></ul>
+</div></section>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
+<script src="{u("assets/acceso.js")}?v={VER}" defer></script>'''
+    page('acceso/', 'Acceso institucional', body, cur='acceso/', crumbs=[('Acceso institucional', '')], desc='Área privada del Politécnico Juan Pablo Duarte y Díez para estudiantes, familias, docentes y personal.')
+
+
+SUPABASE_URL = 'https://raxytyzcvmwbwljgabdp.supabase.co'
+SUPABASE_KEY = 'sb_publishable_3QamKCij8hv3Fekn46_xzw_4zhKG4X-'   # clave pública: la seguridad la dan las reglas por fila
 
 
 MS_LOGO = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#f25022" d="M2 2h9.5v9.5H2z"/><path fill="#7fba00" d="M12.5 2H22v9.5h-9.5z"/><path fill="#00a4ef" d="M2 12.5h9.5V22H2z"/><path fill="#ffb900" d="M12.5 12.5H22V22h-9.5z"/></svg>'
@@ -810,7 +812,7 @@ def main():
         shutil.rmtree(OUT)
     OUT.mkdir()
     h = hashlib.sha1()
-    for f in ('assets/site.css', 'assets/site.js', 'assets/sw.js', 'data/site.json', 'data/efemerides.json', 'build.py', 'efemerides.py'):
+    for f in ('assets/site.css', 'assets/site.js', 'assets/sw.js', 'assets/acceso.js', 'data/site.json', 'data/efemerides.json', 'build.py', 'efemerides.py'):
         h.update((ROOT / f).read_bytes())
     VER = h.hexdigest()[:8]
     shutil.copytree(ROOT / 'assets', OUT / 'assets', ignore=shutil.ignore_patterns('sw.js'))
