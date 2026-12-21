@@ -8,16 +8,18 @@
   "district": "05-08",
   "modality": "Técnico-Profesional",
   "sector": "Público",
-  "history": "El Politécnico Juan Pablo Duarte y Díez es un centro educativo público del municipio de Quisqueya, en la provincia San Pedro de Macorís, perteneciente al Distrito Educativo 05-08 de la Regional 05 del Ministerio de Educación. Antes conocido como Liceo Juan Pablo Duarte, hoy forma parte de la modalidad Técnico-Profesional.\nLleva el nombre del Padre de la Patria y asume su ideario como guía: estudio, servicio y amor por la República Dominicana. Combinamos la formación general del Nivel Secundario con formación técnica, proyectos STEAM, orientación y actividades que fortalecen los valores y la convivencia.",
-  "mission": "Formar jóvenes íntegros y competentes, con una educación técnico-profesional de calidad que les permita insertarse en el trabajo, continuar estudios superiores y aportar al desarrollo de su comunidad.",
-  "vision": "Ser un politécnico de referencia en Quisqueya y la Regional 05 por la calidad de sus egresados, la innovación pedagógica y su compromiso con los valores patrios.",
+  "history": "El Politécnico Juan Pablo Duarte y Díez es un centro educativo público del municipio de Quisqueya, en la provincia San Pedro de Macorís, perteneciente al Distrito Educativo 05-08 de la Regional 05 del Ministerio de Educación (código SIGERD 17184). Antes conocido como Liceo Juan Pablo Duarte, nació para dar respuesta a la sobrepoblación estudiantil de los centros de la comunidad, que atendían a la vez los niveles Primario y Secundario.\nTras casi diez años de construcción y del esfuerzo sostenido de la comunidad educativa, el centro fue terminado e inaugurado el 24 de noviembre de 2023. En junio de 2026 fue elevado a la modalidad de politécnico, con el Bachillerato Técnico en Instalaciones Eléctricas de Baja y Media Tensión.\nLleva el nombre del Padre de la Patria y asume su ideario como guía: estudio, servicio y amor por la República Dominicana.",
+  "mission": "Brindar una educación de calidad que fomente el desarrollo integral de nuestros estudiantes, promoviendo los valores dominicanos, la excelencia académica y el compromiso con la comunidad, preparándolos para ser ciudadanos responsables y líderes del futuro.",
+  "vision": "Ser reconocidos como un referente de excelencia educativa a nivel nacional e internacional, formando líderes con sólidos valores éticos, comprometidos con el desarrollo sostenible de la sociedad dominicana.",
   "values": [
-   "Amor a la patria",
-   "Responsabilidad",
    "Respeto",
-   "Honestidad",
-   "Solidaridad",
-   "Excelencia"
+   "Amor",
+   "Equidad",
+   "Oportunidad",
+   "Responsabilidad",
+   "Calidad",
+   "Innovación",
+   "Solidaridad"
   ],
   "director": "Lilia Altagracia Romero",
   "directorRole": "Directora",
@@ -25,10 +27,10 @@
   "progIntro": "Nivel Secundario en la modalidad Técnico-Profesional: primer ciclo de formación general y segundo ciclo con bachillerato técnico.",
   "address": "San Carlos c/25 #76, Quisqueya, San Pedro de Macorís, República Dominicana",
   "mapUrl": "https://www.google.com/maps/search/?api=1&query=Polit%C3%A9cnico+Juan+Pablo+Duarte+y+D%C3%ADez+Quisqueya+San+Pedro+de+Macor%C3%ADs",
-  "phone": "829-578-5477",
+  "phone": "829-571-9110",
   "whatsapp": "",
   "email": "ce17184.ljpdyd@educacion.edu.do",
-  "hours": "Lunes a viernes · entrada a las 7:45 a. m.",
+  "hours": "Lunes a viernes · 7:45 a. m. a 4:00 p. m.",
   "facebook": "https://www.facebook.com/profile.php?id=61555785201992",
   "regional": "Regional 05 · San Pedro de Macorís",
   "logo": "65f3182b08927a720f32dc2162625cbe",
@@ -37,7 +39,7 @@
   "teamCap": "Equipo docente y administrativo del Politécnico Juan Pablo Duarte y Díez.",
   "slogan": "Formando técnicos competentes para transformar el futuro",
   "highlight": "Bachillerato Técnico",
-  "highlightSub": "Instalaciones Eléctricas desde 2026-2027",
+  "highlightSub": "Instalaciones Eléctricas de Baja y Media Tensión",
   "heroImgs": [
    {
     "img": "8b0fdead740cf7e857af42d3b344d7bc",
@@ -95,6 +97,24 @@
     "sub": "Teléfono, correo y mapa",
     "href": "#contacto"
    }
+  ],
+  "code": "17184",
+  "philosophy": "Nuestra filosofía educativa se fundamenta en el respeto a la diversidad, la promoción de los valores éticos y cívicos, la búsqueda de la excelencia académica y el desarrollo integral.",
+  "facilities": [
+   "27 aulas",
+   "2 laboratorios de Ciencias",
+   "Laboratorio de Informática",
+   "Enfermería",
+   "Comedor",
+   "Cancha doble",
+   "Área administrativa",
+   "Áreas verdes"
+  ],
+  "stats": [
+   "30 | Docentes",
+   "61 | Integrantes del personal",
+   "23 | Secciones",
+   "27 | Aulas"
   ]
  },
  "programs": [
@@ -112,8 +132,8 @@
   },
   {
    "id": "p2",
-   "name": "Bachillerato Técnico en Instalaciones Eléctricas",
-   "level": "Segundo ciclo técnico · desde 2026-2027",
+   "name": "Bachillerato Técnico en Instalaciones Eléctricas de Baja y Media Tensión",
+   "level": "Familia profesional Electricidad y Electrónica · ELEA-04_3 · desde 2026-2027",
    "desc": "Prepara para diseñar, instalar y mantener instalaciones eléctricas con seguridad. Inscripción en 4.º grado, con cupo limitado.",
    "skills": [
     "Instalaciones residenciales",
