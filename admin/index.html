@@ -84,22 +84,14 @@ input:focus,select:focus,textarea:focus{outline:3px solid #f2c94c;outline-offset
 
 <div class="wrap" id="app">
   <section class="card login" id="login">
-    <h1>Acceso de editores</h1>
-    <p class="muted">Los cambios se guardan directamente en el repositorio de GitHub del portal y la web se actualiza sola en uno o dos minutos.</p>
-    <p><b>Para entrar necesitas una llave de acceso de GitHub</b> (se crea una sola vez):</p>
-    <ol>
-      <li>Abre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Crear llave de acceso en GitHub</a> con una cuenta que sea miembro de la organización politecnicojpd. En <b>Resource owner</b> elige <b>politecnicojpd</b>.</li>
-      <li>En <b>Token name</b> escribe «Portal JPD». En <b>Expiration</b> elige la duración que prefieras.</li>
-      <li>En <b>Repository access</b> marca <b>Only select repositories</b> y elige <b>politecnicojpd.github.io</b>.</li>
-      <li>En <b>Permissions › Repository permissions</b>, busca <b>Contents</b> y elige <b>Read and write</b>.</li>
-      <li>Pulsa <b>Generate token</b>, copia la llave y pégala aquí abajo.</li>
-    </ol>
+    <h1>Acceso administrativo</h1>
+    <p class="muted">Área reservada para los administradores del portal. Si no eres administrador, vuelve a la <a href="../">página principal</a>.</p>
     <label for="tok">Llave de acceso</label>
     <input type="password" id="tok" autocomplete="off" placeholder="github_pat_…">
     <label style="font-weight:400"><input type="checkbox" id="remember" checked> Recordar en este dispositivo</label>
     <p class="err-box" id="loginErr" hidden></p>
     <p style="margin-top:16px"><button class="btn" id="enter">Entrar</button></p>
-    <p class="muted" style="font-size:14px">La llave solo se guarda en este navegador. No la compartas; si se pierde o se filtra, puedes borrarla en GitHub y crear otra.</p>
+    <p class="muted" style="font-size:14px">La llave solo se guarda en este navegador. No la compartas.</p>
   </section>
 
   <div class="layout" id="main" hidden>
@@ -184,7 +176,14 @@ var ORDER=['news','events','calendar','albums','docs','programs','staff','faq','
 /* ---------- inicio de sesión ---------- */
 function start(tok,remember){
   TOKEN=tok;$('#enter').disabled=true;$('#loginErr').hidden=true;
-  gh(DATA).then(function(j){
+  fetch('https://api.github.com/repos/'+OWNER+'/'+REPO+'?t='+Date.now(),{headers:{'Authorization':'Bearer '+TOKEN,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}}).then(function(r){
+    if(!r.ok){var er=new Error(r.statusText);er.status=r.status;throw er}
+    return r.json();
+  }).then(function(repo){
+    var p=repo.permissions||{};
+    if(!(p.admin||p.maintain||p.push)){var er=new Error('sin permiso');er.status=403;throw er}
+    return gh(DATA);
+  }).then(function(j){
     SHA=j.sha;ORIG=b64dec(j.content);D=JSON.parse(ORIG);
     ['news','events','calendar','albums','docs','programs','staff','faq','links'].forEach(function(k){D[k]=D[k]||[]});
     D.admissions=D.admissions||{steps:[],docs:[]};D.site.alert=D.site.alert||{text:'',url:'',until:''};
@@ -193,7 +192,7 @@ function start(tok,remember){
     drawSide();show(cur);
   }).catch(function(e){
     $('#enter').disabled=false;
-    var m=e.status===401?'La llave no es válida o ya venció.':e.status===404?'La llave no tiene acceso al repositorio politecnicojpd.github.io. Revisa que lo hayas elegido en «Only select repositories» y que Contents sea «Read and write».':'No se pudo conectar con GitHub: '+e.message;
+    var m=e.status===401?'La llave no es válida o ya venció.':(e.status===403||e.status===404)?'Acceso denegado: esta cuenta no es administradora del portal.':'No se pudo conectar con GitHub: '+e.message;
     $('#loginErr').textContent=m;$('#loginErr').hidden=false;
     try{localStorage.removeItem('jpd-admin-token');sessionStorage.removeItem('jpd-admin-token')}catch(er){}
     $('#login').hidden=false;
