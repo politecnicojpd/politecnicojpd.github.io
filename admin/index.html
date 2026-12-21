@@ -146,7 +146,10 @@ var SECTIONS={
     fields:[['title','Título del álbum','text',{req:1}],['date','Fecha','date'],['photos','Fotos','photos']]},
   docs:{label:'Recursos',list:'docs',sort:'date',title:'title',sub:function(x){return (x.cat||'')+(x.date?' · '+fdate(x.date):'')},
     add:function(){return{id:'r'+rid(),title:'',cat:'Circulares',date:today(),desc:'',url:'',file:''}},
-    fields:[['title','Título','text',{req:1}],['cat','Categoría','text',{help:'Por ejemplo: Circulares, Formularios, Guías, Videos.'}],['date','Fecha','date'],['desc','Descripción','textarea',{rows:3}],['url','Enlace','url',{help:'Video de YouTube, archivo o carpeta de Drive, Documento, Formulario, Canva, Genially o PDF. Se verá dentro del portal.'}],['file','O sube un archivo','file',{help:'PDF, Word, Excel o imagen de hasta 20 MB. Si subes un archivo, no necesitas enlace.'}]]},
+    fields:[['title','Título','text',{req:1}],['cat','Categoría','text',{help:'Por ejemplo: Circulares, Formularios, Guías, Videos.'}],['date','Fecha','date'],['desc','Descripción','textarea',{rows:3}],['url','Enlace','url',{help:'PDF, Word, Excel o PowerPoint en línea; archivo o carpeta de Google Drive; documento de OneDrive o SharePoint; Formulario, Canva, Genially o video. También puedes pegar el código de «Insertar». Se verá dentro del portal.'}],['file','O sube un archivo','file',{help:'PDF, Word, Excel o imagen de hasta 20 MB. Si subes un archivo, no necesitas enlace.'}]]},
+  videos:{label:'Videos',list:'videos',sort:'date',title:'title',sub:function(x){return fdate(x.date)+(x.url?' · '+x.url.replace(/^https?:\/\/(www\.)?/,'').split('/')[0]:'')},pic:function(x){return x.img},
+    add:function(){return{id:'v'+rid(),title:'',date:today(),url:'',desc:'',img:''}},
+    fields:[['title','Título','text',{req:1}],['date','Fecha','date'],['url','Enlace del video','textarea',{rows:2,req:1,help:'Pega el enlace de YouTube, Facebook, TikTok, Instagram, Vimeo, Google Drive u OneDrive. Si la plataforma ofrece «Insertar», también puedes pegar ese código completo. El video se reproduce dentro del portal.'}],['desc','Descripción breve','textarea',{rows:2}],['img','Portada (opcional)','photo',{help:'Los videos de YouTube toman su portada automáticamente.'}]]},
   programs:{label:'Oferta académica',list:'programs',title:'name',sub:function(x){return x.level||''},pic:function(x){return x.img},
     add:function(){return{id:'p'+rid(),name:'',level:'',desc:'',skills:[],img:''}},
     fields:[['name','Nombre','text',{req:1}],['level','Nivel o grados','text'],['desc','Descripción','textarea',{rows:4}],['skills','Etiquetas','tags',{help:'Separadas por comas.'}],['img','Foto','photo']]},
@@ -167,11 +170,11 @@ var SECTIONS={
     ['director','Directora o director','text'],['directorRole','Cargo','text'],['directorMsg','Mensaje de la dirección','textarea',{rows:4}],['directorImg','Foto de la dirección','photo'],
     ['history','Historia','textarea',{rows:6}],['mission','Misión','textarea',{rows:3}],['vision','Visión','textarea',{rows:3}],['values','Valores','tags',{help:'Separados por comas.'}],
     ['teamImg','Foto del equipo','photo'],['teamCap','Pie de la foto del equipo','text'],
-    ['highlight','Dato destacado','text'],['highlightSub','Detalle del dato destacado','text'],['progIntro','Introducción de la oferta académica','textarea',{rows:3}],
+    ['stats','Cifras del centro','lines',{help:'Una por línea con el formato «número | descripción», por ejemplo: 650 | Estudiantes. Si lo dejas vacío, se calculan del contenido del portal.'}],['highlight','Dato destacado','text'],['highlightSub','Detalle del dato destacado','text'],['progIntro','Introducción de la oferta académica','textarea',{rows:3}],
     ['address','Dirección','text'],['phone','Teléfono','text'],['email','Correo','text'],['hours','Horario','text'],['facebook','Página de Facebook','url'],['mapUrl','Enlace de Google Maps','url'],['calUrl','Calendario oficial del MINERD (PDF)','url'],
     ['motto','Frase del pie de página','text'],['mottoBy','Autor de la frase','text'],['modality','Modalidad','text'],['sector','Sector','text'],['regional','Regional','text'],['district','Distrito','text']]}
 };
-var ORDER=['news','events','calendar','albums','docs','programs','staff','faq','admissions','links','site'];
+var ORDER=['news','events','calendar','albums','videos','docs','programs','staff','faq','admissions','links','site'];
 
 /* ---------- inicio de sesión ---------- */
 function start(tok,remember){
@@ -185,7 +188,7 @@ function start(tok,remember){
     return gh(DATA);
   }).then(function(j){
     SHA=j.sha;ORIG=b64dec(j.content);D=JSON.parse(ORIG);
-    ['news','events','calendar','albums','docs','programs','staff','faq','links'].forEach(function(k){D[k]=D[k]||[]});
+    ['news','events','calendar','albums','videos','docs','programs','staff','faq','links'].forEach(function(k){D[k]=D[k]||[]});
     D.admissions=D.admissions||{steps:[],docs:[]};D.site.alert=D.site.alert||{text:'',url:'',until:''};
     if(remember){try{localStorage.setItem('jpd-admin-token',tok)}catch(e){}}else{try{sessionStorage.setItem('jpd-admin-token',tok)}catch(e){}}
     $('#login').hidden=true;$('#main').hidden=false;$('#bar').hidden=false;$('#logout').hidden=false;
