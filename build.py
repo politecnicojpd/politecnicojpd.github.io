@@ -223,6 +223,12 @@ ICONS = {
     'link': '<path d="M10.6 13.4a1 1 0 0 1 0-1.4l3.5-3.5a3 3 0 1 1 4.2 4.2l-2 2-1.4-1.4 2-2a1 1 0 1 0-1.4-1.4L12 13.4a1 1 0 0 1-1.4 0zm2.8-2.8a1 1 0 0 1 0 1.4l-3.5 3.5a3 3 0 0 1-4.2-4.2l2-2 1.4 1.4-2 2a1 1 0 1 0 1.4 1.4L12 10.6a1 1 0 0 1 1.4 0z"/>',
     'access': '<path d="M12 2a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm9 7h-6v13h-2v-6h-2v6H9V9H3V7h18z"/>',
     'play': '<path d="M8 5v14l11-7z"/>',
+    'lock': '<path d="M12 2a5 5 0 0 1 5 5v3h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h1V7a5 5 0 0 1 5-5zm0 2a3 3 0 0 0-3 3v3h6V7a3 3 0 0 0-3-3zm0 9a2 2 0 0 0-1 3.7V19h2v-2.3A2 2 0 0 0 12 13z"/>',
+    'grad': '<path d="M12 3 1 9l11 6 9-4.9V17h2V9zM5 13.2V17c0 1.7 3.1 4 7 4s7-2.3 7-4v-3.8l-7 3.8z"/>',
+    'brief': '<path d="M9 3h6a2 2 0 0 1 2 2v2h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3V5a2 2 0 0 1 2-2zm0 4h6V5H9zm-5 4v8h16v-8h-6v2h-4v-2z"/>',
+    'shield': '<path d="M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5zm-1.2 13.6-3.5-3.5 1.4-1.4 2.1 2.1 4.9-4.9 1.4 1.4z"/>',
+    'video': '<path d="M4 5h12a2 2 0 0 1 2 2v2.5l4-2.5v10l-4-2.5V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/>',
+    'up': '<path d="M12 4 4.6 11.4 6 12.8l5-5V20h2V7.8l5 5 1.4-1.4z"/>',
     'ext': '<path d="M14 3h7v7h-2V6.4l-9.3 9.3-1.4-1.4L17.6 5H14zM5 5h6v2H5v12h12v-6h2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/>',
 }
 
@@ -295,13 +301,14 @@ def page(path, title, body, *, cur='', desc='', image='', kind='website', extra_
 <link rel="manifest" href="{u("manifest.webmanifest")}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@600;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500;1,9..144,600&family=Libre+Franklin:wght@600;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{u("assets/site.css")}?v={VER}">
 <script>try{{var p=JSON.parse(localStorage.getItem('jpd-a11y')||'{{}}');if(p.big)document.documentElement.classList.add('big');if(p.hc)document.documentElement.classList.add('hc')}}catch(e){{}}</script>
 {extra_head}
 </head>
 <body data-base="{BASE}">
 <a class="skip" href="#contenido">Saltar al contenido</a>
+<div class="progress" aria-hidden="true"><span></span></div>
 {alert_html()}
 <div class="topbar"><div class="wrap">
   <span class="tb-l">Ministerio de Educación · {e(S.get("regional", ""))} · Distrito Educativo {e(S.get("district", ""))}</span>
@@ -324,6 +331,7 @@ def page(path, title, body, *, cur='', desc='', image='', kind='website', extra_
   </a>
   <nav class="nav" id="nav" aria-label="Principal">{nav_html(cur)}</nav>
   <button class="icon-btn" type="button" data-search aria-label="Buscar en el sitio">{ic("search")}</button>
+  <a class="btn-acc" href="{u("acceso/")}">{ic("lock")}<span>Acceso</span></a>
   <button class="icon-btn menu-btn" type="button" data-menu aria-controls="nav" aria-expanded="false" aria-label="Abrir menú">{ic("menu")}</button>
 </div></header>
 {crumb}
@@ -343,7 +351,7 @@ def page(path, title, body, *, cur='', desc='', image='', kind='website', extra_
       {f'<li>{ic("mail")}<a href="mailto:{e(S["email"])}">{e(S["email"])}</a></li>' if S.get("email") else ''}
       <li>{ic("clock")}<span>{e(S.get("hours", ""))}</span></li>
     </ul></div>
-    <div><h2>Accesos rápidos</h2><ul>{quick}<li><a href="{u("efemerides/")}">Efemérides</a></li><li><a href="{u("equipo/")}">Nuestro equipo</a></li></ul></div>
+    <div><h2>Accesos rápidos</h2><ul>{quick}<li><a href="{u("videos/")}">Videos</a></li><li><a href="{u("acceso/")}">Acceso institucional</a></li><li><a href="{u("efemerides/")}">Efemérides</a></li><li><a href="{u("equipo/")}">Nuestro equipo</a></li></ul></div>
     <div><h2>Enlaces de interés</h2><ul>{ext}</ul></div>
   </div>
   <div class="foot-bar"><div class="wrap">
@@ -369,6 +377,7 @@ def page(path, title, body, *, cur='', desc='', image='', kind='website', extra_
   <figure><img alt=""><figcaption></figcaption></figure>
   <button class="lb-next" type="button" aria-label="Foto siguiente">{ic("arrow")}</button>
 </div>
+<button class="totop" type="button" aria-label="Volver arriba" hidden>{ic("up")}</button>
 <script src="{u("assets/site.js")}?v={VER}" defer></script>
 </body>
 </html>'''
@@ -418,6 +427,67 @@ def agenda_list(items, limit=6):
         for it in items[:limit]) + '</ul>'
 
 
+VIDEOS = sorted(D.get('videos', []), key=lambda x: x.get('date', ''), reverse=True)
+
+
+def stats():
+    out = []
+    for line in S.get('stats', []) or []:
+        m = re.match(r'\s*(\d+)\s*\|\s*(.+)', line or '')
+        if m:
+            out.append((int(m.group(1)), m.group(2).strip()))
+    if out:
+        return out
+    fotos = len({ph for a in ALBUMS for ph in a.get('photos', [])})
+    logros = len([n for n in NEWS if n.get('cat') == 'Logros'])
+    return [(len(STAFF), 'Integrantes del equipo'), (len(D.get('programs', [])), 'Rutas de formación'),
+            (logros, 'Logros publicados'), (fotos, 'Fotos de nuestra comunidad')]
+
+
+def yt_id(url):
+    m = re.search(r'(?:youtube\.com/(?:watch\?(?:.*&)?v=|shorts/|embed/|live/)|youtu\.be/)([\w-]{6,})', url or '')
+    return m.group(1) if m else ''
+
+
+PLATFORM = [('youtu', 'YouTube'), ('facebook.com', 'Facebook'), ('fb.watch', 'Facebook'), ('tiktok.com', 'TikTok'), ('instagram.com', 'Instagram'),
+            ('vimeo.com', 'Vimeo'), ('drive.google', 'Google Drive'), ('sharepoint.com', 'OneDrive'), ('1drv.ms', 'OneDrive'), ('onedrive', 'OneDrive')]
+
+
+def platform(url):
+    for k, v in PLATFORM:
+        if k in (url or '').lower():
+            return v
+    return 'Video'
+
+
+def video_card(v):
+    url = v.get('url', '')
+    yid = yt_id(url)
+    poster = img(v['img'], True) if img_name(v.get('img')) else (f'https://i.ytimg.com/vi/{yid}/hqdefault.jpg' if yid else '')
+    pic = f'<img src="{e(poster)}" alt="" loading="lazy">' if poster else f'<span class="vph"><img src="{LOGO}" alt="" loading="lazy"></span>'
+    return f'''<article class="vcard" id="video-{e(v.get("id", ""))}"><div class="vthumb" data-play="{e(url)}" data-title="{e(v.get("title", ""))}">{pic}
+<button type="button" class="vplay" aria-label="Reproducir: {e(v.get("title", ""))}">{ic("play")}</button><span class="vsrc">{platform(url)}</span></div>
+<div class="vbd">{f'<time datetime="{e(v.get("date", ""))}">{fdate(v.get("date"))}</time>' if v.get("date") else ''}<h3>{e(v.get("title", ""))}</h3>{f'<p>{e(v["desc"])}</p>' if v.get("desc") else ''}</div></article>'''
+
+
+ACCESS = [('grad', 'Estudiantes', 'Consulta tus calificaciones, avisos y materiales de clase.'),
+          ('pen', 'Docentes', 'Registro de calificaciones, planificaciones y recursos del área.'),
+          ('brief', 'Personal administrativo', 'Gestión escolar, documentos internos y comunicaciones.'),
+          ('shield', 'Administración del portal', 'Usuarios, permisos, contenidos y configuración.')]
+
+
+def access_cards():
+    return ''.join(f'''<a class="acc-card" href="{u("acceso/")}#{slug(t)}"><span class="acc-ic">{ic(i)}</span><b>{e(t)}</b><small>{e(d)}</small><span class="acc-go">Ingresar {ic("arrow")}</span></a>''' for i, t, d in ACCESS)
+
+
+def access_section():
+    return f'''<section class="band access" id="plataforma"><div class="wrap">
+  <div class="acc-intro"><p class="kicker">Plataforma JPD Digital</p><h2>Tu espacio <em>institucional</em></h2>
+  <p class="lead">Estudiantes, docentes y personal acceden con su cuenta institucional del MINERD a los servicios internos del centro.</p></div>
+  <div class="acc-grid">{access_cards()}</div>
+</div></section>'''
+
+
 # ---------- páginas ----------
 def build_index():
     heros = [h for h in S.get('heroImgs', []) if img_name(h.get('img'))]
@@ -432,9 +502,10 @@ def build_index():
     <p class="tag">{e(S.get("tagline", ""))}</p>
     <div class="ctas"><a class="btn" href="#admisiones">Inscripciones</a><a class="btn ghost" href="#nosotros">Conoce el centro</a></div>
   </div></div></div>
+  <a class="hero-scroll" href="#inicio-datos" aria-label="Ir al contenido"><span></span></a>
   <div class="hero-cap"><span class="cap-t">{e(heros[0].get("cap", "") if heros else "")}</span><span class="dots">{dots}</span></div>
 </section>'''
-    facts = f'''<section class="facts" aria-label="Datos del centro"><div class="wrap">
+    facts = f'''<section class="facts" id="inicio-datos" aria-label="Datos del centro"><div class="wrap">
   <div><b>{e(S.get("modality", ""))}</b><span>Modalidad educativa</span></div>
   <div><b>{e(S.get("highlight", ""))}</b><span>{e(S.get("highlightSub", ""))}</span></div>
   <div><b>Centro {e(S.get("sector", "")).lower()}</b><span>{e(S.get("regional", ""))}</span></div>
@@ -452,7 +523,7 @@ def build_index():
 </div></section>'''
     values = ''.join(f'<li>{e(v)}</li>' for v in S.get('values', []))
     about = f'''<section class="band about" id="nosotros"><div class="wrap">
-  <div class="history">{head("Nuestra historia", "Quiénes somos")}{paras(S.get("history"))}
+  <div class="history">{head("Nuestra historia", "Quiénes <em>somos</em>")}{paras(S.get("history"))}
     <ul class="values" aria-label="Valores">{values}</ul></div>
   <div><figure class="teamfig"><img src="{img(S.get("teamImg"))}" alt="" loading="lazy"><figcaption>{e(S.get("teamCap", ""))}</figcaption></figure>
     <div class="mv"><div><h3>Misión</h3><p>{e(S.get("mission", ""))}</p></div><div><h3>Visión</h3><p>{e(S.get("vision", ""))}</p></div></div>
@@ -463,21 +534,21 @@ def build_index():
     if logros_n:
         cards = ''.join(f'''<a class="lg" href="{u("noticias/" + n["id"] + "/")}"><div class="ph"><img src="{img(photos(n.get("photos"))[0], True) if photos(n.get("photos")) else LOGO}" alt="" loading="lazy"></div>
 <h3>{e(n["title"])}</h3><p>{e(n.get("summary", ""))}</p><span class="d">{fdate(n.get("date"))}</span></a>''' for n in logros_n)
-        logros = f'''<section class="band logros" id="logros"><div class="wrap">{head("Orgullo duartiano", "Logros recientes", "Proyectos, premios y reconocimientos de nuestros estudiantes y docentes.", f'<a class="link light" href="{u("noticias/")}?cat=Logros">Ver todos los logros {ic("arrow")}</a>')}<div class="lgrid">{cards}</div></div></section>'''
+        logros = f'''<section class="band logros" id="logros"><div class="wrap">{head("Orgullo duartiano", "Logros <em>recientes</em>", "Proyectos, premios y reconocimientos de nuestros estudiantes y docentes.", f'<a class="link light" href="{u("noticias/")}?cat=Logros">Ver todos los logros {ic("arrow")}</a>')}<div class="lgrid">{cards}</div></div></section>'''
     progs = ''.join(f'''<article class="prog"><div class="ph"><img src="{img(p.get("img"), True) or LOGO}" alt="" loading="lazy"></div>
 <div class="bd"><p class="lvl">{e(p.get("level", ""))}</p><h3>{e(p["name"])}</h3><p>{e(p.get("desc", ""))}</p>
 <ul class="chips">{''.join(f"<li>{e(s)}</li>" for s in p.get("skills", []))}</ul></div></article>''' for p in D.get('programs', []))
-    oferta = f'''<section class="band" id="oferta"><div class="wrap">{head("Oferta académica", "Formación general y técnico-profesional", e(S.get("progIntro", "")))}<div class="pgrid">{progs}</div></div></section>'''
+    oferta = f'''<section class="band" id="oferta"><div class="wrap">{head("Oferta académica", "Formación general y <em>técnico-profesional</em>", e(S.get("progIntro", "")))}<div class="pgrid">{progs}</div></div></section>'''
     lat = NEWS[:7]
     ncards = ''.join(news_card(n, i == 0) for i, n in enumerate(lat))
-    news = f'''<section class="band tint" id="noticias"><div class="wrap">{head("Actualidad", "Noticias del centro", "", f'<a class="link" href="{u("noticias/")}">Todas las noticias {ic("arrow")}</a>')}<div class="ngrid">{ncards}</div></div></section>'''
+    news = f'''<section class="band tint" id="noticias"><div class="wrap">{head("Actualidad", "Noticias del <em>centro</em>", "", f'<a class="link" href="{u("noticias/")}">Todas las noticias {ic("arrow")}</a>')}<div class="ngrid">{ncards}</div></div></section>'''
     alb = ''.join(album_card(a, i == 0) for i, a in enumerate(ALBUMS[:7]))
-    gal = f'''<section class="band" id="galeria"><div class="wrap">{head("Galería", "Momentos de nuestra comunidad", "", f'<a class="link" href="{u("galeria/")}">Ver todos los álbumes {ic("arrow")}</a>')}<div class="agrid">{alb}</div></div></section>''' if ALBUMS else ''
+    gal = f'''<section class="band" id="galeria"><div class="wrap">{head("Galería", "Momentos de nuestra <em>comunidad</em>", "", f'<a class="link" href="{u("galeria/")}">Ver todos los álbumes {ic("arrow")}</a>')}<div class="agrid">{alb}</div></div></section>''' if ALBUMS else ''
     adm = D.get('admissions', {})
     steps = ''.join(f'<li>{e(s)}</li>' for s in adm.get('steps', []))
     docs = ''.join(f'<li>{e(s)}</li>' for s in adm.get('docs', []))
     two = f'''<section class="band two"><div class="wrap">
-  <div id="agenda">{head("Agenda", "Próximas fechas", "", f'<a class="link" href="{u("calendario/")}">Calendario completo {ic("arrow")}</a>')}{agenda_list(upcoming())}</div>
+  <div id="agenda">{head("Agenda", "Próximas <em>fechas</em>", "", f'<a class="link" href="{u("calendario/")}">Calendario completo {ic("arrow")}</a>')}{agenda_list(upcoming())}</div>
   <div id="admisiones">{head("Admisiones", "Inscripciones")}
     {f'<p class="notice">{e(adm["note"])}</p>' if adm.get("note") else ''}
     <ol class="steps">{steps}</ol>
@@ -485,10 +556,10 @@ def build_index():
     <p class="more"><a class="btn" href="#contacto">Contactar a secretaría</a></p></div>
 </div></section>'''
     faq = ''.join(f'<details><summary>{e(q["q"])}</summary><p>{e(q["a"])}</p></details>' for q in D.get('faq', []))
-    faqs = f'''<section class="band tint" id="preguntas"><div class="wrap narrow">{head("Familias y estudiantes", "Preguntas frecuentes")}<div class="faq">{faq}</div></div></section>''' if faq else ''
+    faqs = f'''<section class="band tint" id="preguntas"><div class="wrap narrow">{head("Familias y estudiantes", "Preguntas <em>frecuentes</em>")}<div class="faq">{faq}</div></div></section>''' if faq else ''
     mapq = re.sub(r'\s+', '+', S.get('name', '') + ' ' + 'Quisqueya San Pedro de Macorís')
     contact = f'''<section class="band contact" id="contacto"><div class="wrap">
-  <div>{head("Contacto", "Visítanos o escríbenos")}
+  <div>{head("Contacto", "Visítanos o <em>escríbenos</em>")}
     <ul class="clist">
       <li>{ic("pin")}<div><b>Dirección</b><span>{e(S.get("address", ""))}</span></div></li>
       {f'<li>{ic("phone")}<div><b>Teléfono</b><a href="tel:{e(re.sub(r"[^0-9+]", "", S["phone"]))}">{e(S["phone"])}</a></div></li>' if S.get("phone") else ''}
@@ -515,7 +586,13 @@ def build_index():
                "inLanguage": "es-DO", "publisher": {"@id": site_abs + "#centro"}}
     extra = ''.join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in (ld_org, ld_site))
     efem = EFM.home_section(EF, u, ic)
-    body = hero + facts + quick + efem + welcome + about + logros + oferta + news + gal + two + faqs + contact
+    ribbon_items = [p['name'] for p in D.get('programs', [])] + S.get('values', [])
+    ribbon_one = ''.join(f'<span>{e(t)}</span>' for t in ribbon_items)
+    ribbon = f'<div class="ribbon" aria-hidden="true"><div class="ribbon-track">{ribbon_one}{ribbon_one}</div></div>' if ribbon_items else ''
+    st = ''.join(f'<div class="stat"><b data-count="{n}">{n}</b><span>{e(lbl)}</span></div>' for n, lbl in stats())
+    statband = f'<section class="statband" aria-label="El centro en cifras"><div class="wrap">{st}</div></section>' if st else ''
+    vids = f'''<section class="band dark" id="videos"><div class="wrap">{head("Videos", "Míralo en <em>movimiento</em>", "Actividades, proyectos y momentos de nuestra comunidad educativa.", f'<a class="link light" href="{u("videos/")}">Todos los videos {ic("arrow")}</a>')}<div class="vgrid">{''.join(video_card(v) for v in VIDEOS[:3])}</div></div></section>''' if VIDEOS else ''
+    body = hero + facts + ribbon + quick + efem + welcome + about + statband + logros + oferta + news + vids + gal + access_section() + two + faqs + contact
     page('', S['name'], body, cur='', extra_head=extra, full_title=f'{S["name"]} | Quisqueya, San Pedro de Macorís',
          desc=f'Sitio oficial del {S["name"]}, centro educativo público de Quisqueya, San Pedro de Macorís (Distrito 05-08, MINERD). Bachillerato técnico, noticias, calendario escolar, inscripciones y contacto.')
 
@@ -654,6 +731,38 @@ def build_resources():
     page('recursos/', 'Recursos', body, cur='recursos/', crumbs=[('Recursos', '')])
 
 
+def build_videos():
+    if VIDEOS:
+        content = f'<div class="vgrid all">{"".join(video_card(v) for v in VIDEOS)}</div>'
+    else:
+        content = '<p class="empty">Pronto publicaremos aquí los videos de nuestras actividades.</p>'
+    body = f'''<section class="band page-top"><div class="wrap">
+  <div class="sec-head"><div><p class="kicker">Videos</p><h1>Míralo en <em>movimiento</em></h1><p class="lead">Videos de actividades, proyectos y reconocimientos, desde YouTube, Facebook, TikTok, Instagram, Google Drive u OneDrive, sin salir del portal.</p></div></div>
+  {content}
+</div></section>'''
+    page('videos/', 'Videos', body, cur='videos/', crumbs=[('Videos', '')])
+
+
+def build_access():
+    body = f'''<section class="band page-top access-page"><div class="wrap">
+  <div class="sec-head"><div><p class="kicker">Plataforma JPD Digital</p><h1>Acceso <em>institucional</em></h1>
+  <p class="lead">Área privada para la comunidad educativa. Se ingresa con la cuenta institucional del Ministerio de Educación (correo @…edu.do).</p></div></div>
+  <div class="acc-grid">{access_cards()}</div>
+  <div class="acc-login" id="login">
+    <div><h2>Iniciar sesión</h2><p>Usa tu cuenta institucional. Cada persona verá solo la información que le corresponde.</p>
+    <button class="btn ms" type="button" disabled>{MS_LOGO}<span>Continuar con cuenta institucional</span></button>
+    <p class="note">{ic("lock")} El área privada se está habilitando. Mientras tanto, las calificaciones se consultan con el docente o en la secretaría del centro.</p></div>
+    <ul class="acc-feats"><li>{ic("shield")}<span><b>Seguro</b>Inicio de sesión de Microsoft con la cuenta del MINERD.</span></li>
+    <li>{ic("lock")}<span><b>Privado</b>Cada estudiante ve únicamente sus calificaciones.</span></li>
+    <li>{ic("doc")}<span><b>Conectado</b>Las notas se toman del Registro Digital que los docentes ya usan en OneDrive.</span></li></ul>
+  </div>
+</div></section>'''
+    page('acceso/', 'Acceso institucional', body, cur='acceso/', crumbs=[('Acceso institucional', '')], desc='Área privada del Politécnico Juan Pablo Duarte y Díez para estudiantes, docentes y personal.')
+
+
+MS_LOGO = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="#f25022" d="M2 2h9.5v9.5H2z"/><path fill="#7fba00" d="M12.5 2H22v9.5h-9.5z"/><path fill="#00a4ef" d="M2 12.5h9.5V22H2z"/><path fill="#ffb900" d="M12.5 12.5H22V22h-9.5z"/></svg>'
+
+
 def build_404():
     body = f'''<section class="band page-top"><div class="wrap narrow center">
   <p class="kicker">Error 404</p><h1>No encontramos esa página</h1>
@@ -670,6 +779,7 @@ def build_extras():
     idx += [{'t': c['title'], 's': KIND.get(c.get('kind'), ''), 'u': u('calendario/'), 'k': 'Calendario', 'd': fdate(c.get('date'))} for c in D.get('calendar', [])]
     idx += [{'t': ev['title'], 's': ev.get('place', ''), 'u': u('calendario/'), 'k': 'Agenda', 'd': fdate(ev.get('date'))} for ev in D.get('events', [])]
     idx += [{'t': d['title'], 's': d.get('desc', ''), 'u': u(f'recursos/#recurso-{d["id"]}'), 'k': 'Recurso', 'd': fdate(d.get('date'))} for d in DOCS]
+    idx += [{'t': v['title'], 's': v.get('desc', ''), 'u': u(f'videos/#video-{v.get("id", "")}'), 'k': 'Video', 'd': fdate(v.get('date'))} for v in VIDEOS]
     idx += [{'t': a['title'], 's': f'{len(a["photos"])} fotos', 'u': u(f'galeria/{a["id"]}/'), 'k': 'Álbum', 'd': fdate(a.get('date'))} for a in ALBUMS]
     idx += [{'t': s['name'], 's': s.get('role', ''), 'u': u('equipo/'), 'k': 'Equipo', 'd': ''} for s in STAFF]
     idx += [{'t': q['q'], 's': q['a'], 'u': u('') + '#preguntas', 'k': 'Pregunta frecuente', 'd': ''} for q in D.get('faq', [])]
@@ -709,7 +819,7 @@ def main():
     for f in ROOT.glob('google*.html'):
         shutil.copy2(f, OUT / f.name)
     make_images()
-    build_index(); build_news(); build_gallery(); build_calendar(); build_staff(); build_resources(); build_404()
+    build_index(); build_news(); build_gallery(); build_calendar(); build_staff(); build_resources(); build_videos(); build_access(); build_404()
     logo = ROOT / 'img' / img_name(S.get('logo')) if img_name(S.get('logo')) and not img_name(S.get('logo')).startswith('http') else None
     EFM.build_pages(EF, page, u, ic, OUT, logo, (URL.replace('https://', '') if URL else 'politecnicojpd.github.io'), absu)
     build_extras()
