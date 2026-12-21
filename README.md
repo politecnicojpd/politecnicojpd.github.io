@@ -16,3 +16,9 @@ Sitio web oficial del centro (Quisqueya, San Pedro de Macorís · Distrito Educa
 
 Si el centro compra un dominio (por ejemplo `politecnicojpd.edu.do`), en `data/site.json` cambia
 `config.url` a la nueva dirección, y configura el dominio en **Settings › Pages**.
+
+## Llave de acceso para administradores
+El panel /admin/ no aparece en el sitio público. Solo entran cuentas con permiso de escritura en este repositorio.
+1. Con una cuenta de la organización, abre https://github.com/settings/personal-access-tokens/new y en Resource owner elige politecnicojpd.
+2. Repository access: Only select repositories › politecnicojpd.github.io.
+3. Permissions › Contents: Read and write. Genera la llave y pégala en /admin/.

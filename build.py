@@ -348,7 +348,6 @@ def page(path, title, body, *, cur='', desc='', image='', kind='website', extra_
   </div>
   <div class="foot-bar"><div class="wrap">
     <span>© {year} {e(S["name"])}. Todos los derechos reservados.</span>
-    <span><a href="{u("admin/")}" rel="nofollow">Acceso administrativo</a></span>
   </div></div>
 </footer>
 <nav class="tabbar" aria-label="Accesos del celular">
