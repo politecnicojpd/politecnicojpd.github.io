@@ -26,6 +26,30 @@
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function loadScript(src) { return new Promise(function (ok, ko) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); }); }
   function needXLSX() { return window.XLSX ? Promise.resolve() : loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'); }
+  function needZip() { return window.JSZip ? Promise.resolve() : loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'); }
+  /* «CUARTO A», «4to a», «4TO  A» → «4TO A» */
+  var GR = { PRIMERO: 1, SEGUNDO: 2, TERCERO: 3, CUARTO: 4, QUINTO: 5, SEXTO: 6 }, ORD = ['', '1RO', '2DO', '3RO', '4TO', '5TO', '6TO'];
+  function secCode(t) {
+    var m = norm(t).match(/^(?:(PRIMERO|SEGUNDO|TERCERO|CUARTO|QUINTO|SEXTO)|([1-6]) ?(?:RO|ERO|ER|DO|TO|O)?) ?([A-H])$/);
+    return m ? ORD[m[1] ? GR[m[1]] : +m[2]] + ' ' + m[3] : '';
+  }
+  /* Registro Digital en OneDrive: el portal solo abre el archivo original; OneDrive decide quién puede entrar. */
+  function getRegistros() {
+    return SB.from('config').select('clave,valor').in('clave', ['registros_base', 'registros_rutas']).then(function (r) {
+      var o = { base: '', rutas: {} };
+      (r.data || []).forEach(function (x) { if (x.clave === 'registros_base') o.base = okBase(x.valor); else if (x.valor && typeof x.valor === 'object') o.rutas = x.valor; });
+      return o;
+    });
+  }
+  function okBase(u) { u = String(u || '').trim().replace(/[?#].*$/, '').replace(/\/+$/, ''); return /^https:\/\/[a-z0-9-]+\.sharepoint\.com\/[^\s"<>]+$/i.test(u) ? u : ''; }
+  function regUrl(o, sec) { return o.base && o.rutas[sec] ? o.base + '/' + o.rutas[sec].split('/').map(encodeURIComponent).join('/') + '?web=1' : ''; }
+  function regButtons(o, secs) {
+    if (!o.base || !secs.length) return '';
+    var con = secs.filter(function (s) { return regUrl(o, s); });
+    return '<section class="jp-reg"><div><h3>Registro Digital</h3><p class="jp-small">Abre el Excel original en OneDrive con tu cuenta institucional. Es el mismo archivo que trabaja todo el equipo.</p></div><div class="jp-actions">' +
+      con.map(function (s) { return '<a class="btn" target="_blank" rel="noopener" href="' + esc(regUrl(o, s)) + '">Abrir registro ' + esc(s) + '</a>'; }).join('') +
+      (con.length < secs.length ? '<a class="btn ghost-d" target="_blank" rel="noopener" href="' + esc(o.base) + '">Abrir carpeta del Registro</a>' : '') + '</div></section>';
+  }
   function sendLink(email) {
     return SB.auth.signInWithOtp({ email: email, options: { emailRedirectTo: REDIRECT, shouldCreateUser: true } });
   }
@@ -83,8 +107,8 @@
     if (ac.length) h += '<div class="jp-scroll"><table class="jp-t"><thead><tr><th>Asignatura</th><th>P1</th><th>P2</th><th>P3</th><th>P4</th><th>Final</th></tr></thead><tbody>' +
       ac.map(function (g) { return '<tr><th scope="row">' + esc(g.asignatura) + '</th>' + cell(g.p1) + cell(g.p2) + cell(g.p3) + cell(g.p4) + cell(g.final) + '</tr>'; }).join('') + '</tbody></table></div>';
     if (mo.length) h += '<h4>Módulos formativos</h4><div class="jp-scroll"><table class="jp-t"><thead><tr><th>Módulo</th><th>Total</th><th>Avance</th></tr></thead><tbody>' +
-      mo.map(function (g) { return '<tr><th scope="row">' + esc(g.asignatura) + '</th>' + cell(g.final) + '<td><span class="jp-bar"><i style="width:' + Math.min(100, g.avance || 0) + '%"></i></span> ' + esc(g.avance == null ? '—' : g.avance + ' %') + '</td></tr>'; }).join('') + '</tbody></table></div>';
-    return h + '<p class="jp-small">Actualizado: ' + fecha(last) + '. Las calificaciones oficiales son las del Registro Digital del centro.</p></article>';
+      mo.map(function (g) { return '<tr><th scope="row">' + esc(g.asignatura) + '</th>' + cell(!g.final && !g.avance ? null : g.final) + '<td><span class="jp-bar"><i style="width:' + Math.min(100, g.avance || 0) + '%"></i></span> ' + esc(g.avance == null ? '—' : g.avance + ' %') + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    return h + '<p class="jp-small">Notas cargadas al portal: ' + fecha(last) + '. Las calificaciones oficiales son las del Registro Digital del centro.</p></article>';
   }
 
   /* ---------- vistas: estudiante y tutor ---------- */
@@ -99,14 +123,20 @@
 
   /* ---------- vistas: docentes, directivos, administrativos y admin ---------- */
   function viewSections() {
-    getStudents().then(function (sts) {
+    Promise.all([getStudents(), getRegistros(), SB.from('secciones_docente').select('seccion').eq('correo', ME.correo)]).then(function (rs) {
+      var sts = rs[0], reg = rs[1], mine = (rs[2].data || []).map(function (x) { return x.seccion; }).sort();
       CACHE.sts = sts;
       var secs = []; sts.forEach(function (s) { if (secs.indexOf(s.seccion) < 0) secs.push(s.seccion); });
-      if (!secs.length) { body('<p class="jp-empty">' + (ME.rol === 'docente' ? 'Todavía no tienes secciones asignadas. La administración las asigna desde el panel.' : 'Todavía no se han cargado estudiantes.') + '</p>'); return; }
-      var b = body('<div class="jp-bar-tools"><label>Sección <select id="jp-sec">' + secs.map(function (s) { return '<option>' + esc(s) + '</option>'; }).join('') + '</select></label>' +
+      if (!secs.length) {
+        if (ME.rol !== 'docente') { body('<p class="jp-empty">Todavía no se han cargado estudiantes. Se cargan desde «Estudiantes y notas» con los libros del Registro Digital.</p>'); return; }
+        body(regButtons(reg, mine) + '<p class="jp-empty">' + (mine.length ? 'Tus secciones asignadas (' + esc(mine.join(', ')) + ') todavía no tienen estudiantes cargados. Aparecerán cuando la administración suba el Registro Digital de esas secciones.' : 'Todavía no tienes secciones asignadas. La administración las asigna desde el panel.') + '</p>');
+        return;
+      }
+      var b = body((ME.rol === 'docente' ? regButtons(reg, mine) : '<div id="jp-regbox"></div>') + '<div class="jp-bar-tools"><label>Sección <select id="jp-sec">' + secs.map(function (s) { return '<option>' + esc(s) + '</option>'; }).join('') + '</select></label>' +
         '<label>Buscar <input id="jp-q" type="search" placeholder="Nombre del estudiante"></label></div><div class="jp-split"><ul id="jp-list" class="jp-list"></ul><div id="jp-det"><p class="jp-empty">Elige un estudiante para ver sus calificaciones.</p></div></div>');
       function list() {
-        var sec = $('#jp-sec').value, q = norm($('#jp-q').value);
+        var sec = $('#jp-sec').value, q = norm($('#jp-q').value), rb = $('#jp-regbox');
+        if (rb && rb.dataset.s !== sec) { rb.dataset.s = sec; rb.innerHTML = regButtons(reg, [sec]); }
         $('#jp-list').innerHTML = sts.filter(function (s) { return q ? norm(s.nombre).indexOf(q) > -1 : s.seccion === sec; }).map(function (s) {
           return '<li><button type="button" data-id="' + s.id + '"><b>' + esc(s.nombre) + '</b><small>' + esc(s.seccion) + (s.correo ? ' · ' + esc(s.correo) : '') + '</small></button></li>';
         }).join('') || '<li class="jp-empty">Sin resultados.</li>';
@@ -217,7 +247,7 @@
       var f = $('form', d), m = f.correo.value.trim().toLowerCase();
       if (!okMail(m)) { alert('Correo no válido'); return; }
       var row = { correo: m, nombre: f.nombre.value.trim(), rol: f.rol.value, area: f.area.value.trim() || null, habilitado: f.hab.checked };
-      var list = f.secs.value.split(',').map(function (s) { return s.trim().toUpperCase(); }).filter(Boolean);
+      var list = f.secs.value.split(',').map(function (s) { return secCode(s) || s.trim().toUpperCase().replace(/\s+/g, ' '); }).filter(function (s, i, a) { return s && a.indexOf(s) === i; });
       SB.from('perfiles').upsert(row).then(function (r) {
         if (r.error) throw r.error;
         return SB.from('secciones_docente').delete().eq('correo', m);
@@ -270,7 +300,10 @@
       for (var q = 0; q < Math.min(6, L.length) && !out.seccion; q++) { var c0 = String((L[q] && L[q][0]) || '').trim(); if (/^\d\s*\S{0,3}\s+[A-Z]$/i.test(c0)) out.seccion = c0.toUpperCase().replace(/\s+/g, ' '); }
       for (var r = 1; r < L.length; r++) { var row = L[r] || []; if (num(row[1]) != null && row[2] && String(row[2]).trim()) out.students.push({ numero: num(row[1]), nombre: String(row[2]).trim().replace(/\s+/g, ' ') }); }
     }
-    if (!out.seccion) out.seccion = fileName.replace(/\.xlsx?$/i, '').toUpperCase();
+    var fn = fileName.split('/').pop().replace(/\.xlsx?$/i, ''), byFile = secCode(fn), inside = secCode(out.seccion);
+    if (byFile && inside && byFile !== inside) out.aviso = 'El listado interno dice ' + inside + '; se usará el nombre del archivo.';
+    out.seccion = byFile || inside || out.seccion || fn.toUpperCase();
+    out.valida = !!(byFile || inside);
     wb.SheetNames.forEach(function (n) {
       var A = S(n), h0 = A[0] || [], h1 = A[1] || [];
       if (h0[1] && /NOMBRES/i.test(h0[1])) {                 // asignatura académica
@@ -298,55 +331,105 @@
   window.JPD_parseRegistro = parseRegistro;
 
   function saveRegistro(p, onStep) {
-    var rows = p.students.map(function (s) { return { seccion: p.seccion, numero: s.numero, nombre: s.nombre, actualizado_en: new Date().toISOString() }; });
+    var stamp = new Date().toISOString();
+    var rows = p.students.map(function (s) { return { seccion: p.seccion, numero: s.numero, nombre: s.nombre, actualizado_en: stamp }; });
     return SB.from('estudiantes').upsert(rows, { onConflict: 'seccion,nombre' }).select('id,nombre').then(function (r) {
       if (r.error) throw r.error;
       var id = {}; r.data.forEach(function (s) { id[norm(s.nombre)] = s.id; });
       var miss = 0, gs = p.grades.map(function (g) {
         var k = id[norm(g.nombre)]; if (!k) { miss++; return null; }
-        return { estudiante_id: k, asignatura: g.asignatura, tipo: g.tipo, p1: g.p1, p2: g.p2, p3: g.p3, p4: g.p4, final: g.final, avance: g.avance, actualizado_en: new Date().toISOString() };
+        return { estudiante_id: k, asignatura: g.asignatura, tipo: g.tipo, p1: g.p1, p2: g.p2, p3: g.p3, p4: g.p4, final: g.final, avance: g.avance, actualizado_en: stamp };
       }).filter(Boolean);
       var chunks = []; for (var i = 0; i < gs.length; i += 500) chunks.push(gs.slice(i, i + 500));
       return chunks.reduce(function (pr, c) { return pr.then(function () { onStep && onStep(); return SB.from('calificaciones').upsert(c, { onConflict: 'estudiante_id,asignatura' }).then(function (x) { if (x.error) throw x.error; }); }); }, Promise.resolve())
-        .then(function () { return { students: rows.length, grades: gs.length, miss: miss }; });
+        .then(function () {   // notas borradas en el Excel: se retiran también del portal (solo asignaturas presentes en el libro)
+          return p.subjects.length ? SB.from('calificaciones').delete().in('estudiante_id', r.data.map(function (s) { return s.id; })).in('asignatura', p.subjects).lt('actualizado_en', stamp).then(function (x) { if (x.error) throw x.error; }) : null;
+        })
+        .then(function () { return SB.from('estudiantes').select('nombre').eq('seccion', p.seccion).lt('actualizado_en', stamp); })
+        .then(function (x) { return { students: rows.length, grades: gs.length, miss: miss, gone: (x.data || []).map(function (s) { return s.nombre + ' (' + p.seccion + ')'; }) }; });
     });
   }
 
-  function viewStudentsAdmin() {
-    body('<div class="jp-actions"><button class="btn" type="button" id="r-imp">Cargar Registro Digital (.xlsx)</button><button class="btn ghost-d" type="button" id="r-link">Vincular correos de estudiantes</button></div>' +
-      '<p class="jp-small">Descarga desde OneDrive los libros del «Registro Digital 2026-2027» (uno por sección) y súbelos aquí; puedes elegir varios a la vez. El portal guarda solo los promedios por período, la calificación final y el avance de los módulos. Vuelve a cargarlos cuando los docentes actualicen las notas.</p>' +
-      '<div id="r-out"></div><h3 class="jp-h">Estudiantes cargados</h3><div id="r-list"></div>');
-    $('#r-imp').addEventListener('click', function () {
-      var btn = this;
-      pickFiles('.xlsx', true).then(function (fs) {
-        if (!fs.length) return;
-        busy(btn, true, 'Leyendo archivos…');
-        return Promise.all(fs.map(function (f) { return readSheetFile(f).then(function (wb) { return parseRegistro(wb, f.name); }); })).then(function (ps) {
-          $('#r-out').innerHTML = '<div class="jp-card"><h3>Vista previa</h3><div class="jp-scroll"><table class="jp-t"><thead><tr><th>Archivo</th><th>Sección</th><th>Estudiantes</th><th>Asignaturas y módulos</th><th>Notas encontradas</th></tr></thead><tbody>' +
-            ps.map(function (p) { return '<tr><td>' + esc(p.file) + '</td><td><b>' + esc(p.seccion) + '</b></td><td>' + p.students.length + '</td><td>' + p.subjects.length + '</td><td>' + p.grades.length + '</td></tr>'; }).join('') +
-            '</tbody></table></div><div class="jp-actions end"><button class="btn" type="button" id="r-save">Guardar en la plataforma</button></div></div>';
-          $('#r-save').addEventListener('click', function () {
-            var b2 = this, tot = { s: 0, g: 0, m: 0 }; busy(b2, true, 'Guardando…');
-            ps.reduce(function (pr, p, i) { return pr.then(function () { b2.textContent = 'Guardando ' + p.seccion + ' (' + (i + 1) + '/' + ps.length + ')…'; return saveRegistro(p).then(function (r) { tot.s += r.students; tot.g += r.grades; tot.m += r.miss; }); }); }, Promise.resolve())
-              .then(function () {
-                log('registro digital cargado', ps.map(function (p) { return p.seccion; }).join(', '));
-                $('#r-out').innerHTML = '<p class="jp-ok">Se guardaron ' + tot.s + ' estudiantes y ' + tot.g + ' calificaciones.' + (tot.m ? ' ' + tot.m + ' filas no coincidieron con el listado de la sección.' : '') + '</p>';
-                studentsList();
-              }).catch(function (e) { busy(b2, false); fail(e); });
+  /* Abre .xlsx sueltos o el ZIP de la carpeta descargado de OneDrive; devuelve [{name, path, buf()}] */
+  function expandFiles(fs) {
+    return fs.reduce(function (pr, f) {
+      return pr.then(function (out) {
+        if (!/\.zip$/i.test(f.name)) { if (/\.xlsx$/i.test(f.name)) out.push({ name: f.name, path: '', buf: function () { return f.arrayBuffer(); } }); return out; }
+        return needZip().then(function () { return JSZip.loadAsync(f); }).then(function (z) {
+          z.forEach(function (path, e) {
+            var n = path.split('/').pop();
+            if (e.dir || !/\.xlsx$/i.test(n) || /^~\$|^\./.test(n) || /__MACOSX/.test(path)) return;
+            var m = path.match(/(?:^|\/)((?:PRIMER|SEGUNDO) CICLO\/.*)$/i);
+            out.push({ name: n, path: m && path.indexOf('\ufffd') < 0 ? m[1] : '', buf: function () { return e.async('arraybuffer'); } });
           });
+          return out;
         });
-      }).catch(fail).then(function () { busy(btn, false); });
-    });
+      });
+    }, Promise.resolve([]));
+  }
+  function loadRegistros(fs, btn) {
+    if (!fs.length) return Promise.resolve();
+    busy(btn, true, 'Leyendo archivos…');
+    return Promise.all([needXLSX(), expandFiles(fs)]).then(function (rs) {
+      var files = rs[1], ps = [];
+      if (!files.length) throw new Error('No se encontraron libros de Excel (.xlsx) en lo que elegiste');
+      return files.reduce(function (pr, f, i) {
+        return pr.then(function () { btn.textContent = 'Leyendo ' + (i + 1) + ' de ' + files.length + '…'; return sleep(10); }).then(f.buf).then(function (buf) {
+          var p; try { p = parseRegistro(XLSX.read(buf, { type: 'array' }), f.name); } catch (e) { p = { file: f.name, seccion: '—', students: [], grades: [], subjects: [], aviso: 'No se pudo leer el archivo.' }; }
+          p.path = f.path; p.ok = !!(p.valida && p.students.length);
+          if (!p.ok && !p.aviso) p.aviso = p.students.length ? 'No se reconoce la sección.' : 'Sin listado de estudiantes.';
+          if (p.ok && ps.some(function (x) { return x.ok && x.seccion === p.seccion; })) { p.ok = false; p.aviso = 'Hay otro libro de la misma sección; este no se cargará.'; }
+          ps.push(p);
+        });
+      }, Promise.resolve()).then(function () { return ps; });
+    }).then(function (ps) {
+      var good = ps.filter(function (p) { return p.ok; });
+      ps.sort(function (a, b) { return a.seccion < b.seccion ? -1 : a.seccion > b.seccion ? 1 : 0; });
+      $('#r-out').innerHTML = '<div class="jp-card"><h3>Vista previa: ' + good.length + ' de ' + ps.length + ' libros listos para cargar</h3><div class="jp-scroll"><table class="jp-t"><thead><tr><th>Sección</th><th>Archivo</th><th>Estudiantes</th><th>Asignaturas y módulos</th><th>Notas</th><th>Observación</th></tr></thead><tbody>' +
+        ps.map(function (p) { return '<tr><th scope="row">' + esc(p.seccion) + '</th><td>' + esc(p.file) + '</td><td>' + p.students.length + '</td><td>' + p.subjects.length + '</td><td>' + p.grades.length + '</td><td' + (p.aviso ? ' class="low"' : '') + '>' + esc(p.aviso || 'Correcto') + '</td></tr>'; }).join('') +
+        '</tbody></table></div><div class="jp-actions end"><button class="btn" type="button" id="r-save"' + (good.length ? '' : ' disabled') + '>Guardar en la plataforma</button></div></div>';
+      $('#r-save').addEventListener('click', function () {
+        var b2 = this, tot = { s: 0, g: 0, m: 0, gone: [] }; busy(b2, true, 'Guardando…');
+        good.reduce(function (pr, p, i) { return pr.then(function () { b2.textContent = 'Guardando ' + p.seccion + ' (' + (i + 1) + '/' + good.length + ')…'; return saveRegistro(p).then(function (r) { tot.s += r.students; tot.g += r.grades; tot.m += r.miss; tot.gone = tot.gone.concat(r.gone); }); }); }, Promise.resolve())
+          .then(function () {
+            if (!good.some(function (p) { return p.path; })) return;
+            return getRegistros().then(function (o) {
+              good.forEach(function (p) { if (p.path) o.rutas[p.seccion] = p.path; });
+              return SB.from('config').upsert({ clave: 'registros_rutas', valor: o.rutas }).then(function (x) { if (x.error) throw x.error; });
+            });
+          })
+          .then(function () {
+            log('registro digital cargado', good.map(function (p) { return p.seccion; }).join(', '));
+            $('#r-out').innerHTML = '<p class="jp-ok">Se guardaron ' + good.length + ' secciones, ' + tot.s + ' estudiantes y ' + tot.g + ' calificaciones.' + (tot.m ? ' ' + tot.m + ' filas no coincidieron con el listado de la sección.' : '') + '</p>' +
+              (tot.gone.length ? '<details class="jp-card"><summary>Estudiantes que ya no aparecen en el listado del Excel (' + tot.gone.length + ')</summary><p class="jp-small">Se conservan en el portal con sus últimas notas.</p><p>' + tot.gone.map(esc).join('<br>') + '</p></details>' : '');
+            studentsList();
+          }).catch(function (e) { busy(b2, false); fail(e); });
+      });
+    }).catch(fail).then(function () { busy(btn, false); });
+  }
+
+  function viewStudentsAdmin() {
+    body('<div class="jp-drop" id="r-drop"><h3>Actualizar notas desde el Registro Digital</h3>' +
+      '<ol class="jp-steps"><li>Abre la carpeta en OneDrive y pulsa <b>Descargar</b>: obtendrás un archivo ZIP.</li><li>Arrastra el ZIP aquí, o elígelo con el botón. No hace falta descomprimirlo.</li><li>Revisa la vista previa y guarda.</li></ol>' +
+      '<div class="jp-actions"><a class="btn ghost-d" id="r-od" target="_blank" rel="noopener" hidden>Abrir carpeta en OneDrive</a><button class="btn" type="button" id="r-imp">Elegir ZIP o Excel</button><button class="btn ghost-d" type="button" id="r-link">Vincular correos de estudiantes</button></div>' +
+      '<p class="jp-small">El portal guarda solo los promedios por período, la calificación final y el avance de los módulos. Repite la carga cuando los docentes actualicen las notas.</p></div>' +
+      '<div id="r-out"></div><h3 class="jp-h">Estudiantes cargados</h3><div id="r-list"></div>');
+    var btn = $('#r-imp'), d = $('#r-drop');
+    btn.addEventListener('click', function () { pickFiles('.zip,.xlsx', true).then(function (fs) { return loadRegistros(fs, btn); }); });
+    ['dragover', 'dragenter'].forEach(function (n) { d.addEventListener(n, function (e) { e.preventDefault(); d.classList.add('over'); }); });
+    d.addEventListener('dragleave', function (e) { if (!d.contains(e.relatedTarget)) d.classList.remove('over'); });
+    d.addEventListener('drop', function (e) { e.preventDefault(); d.classList.remove('over'); if (!btn.disabled) loadRegistros(Array.prototype.slice.call(e.dataTransfer.files), btn); });
     $('#r-link').addEventListener('click', linkEmails);
+    getRegistros().then(function (o) { var a = $('#r-od'); if (a && o.base) { a.href = o.base; a.hidden = false; } });
     studentsList();
   }
   function studentsList() {
-    getStudents().then(function (sts) {
-      CACHE.sts = sts;
+    Promise.all([getStudents(), getRegistros()]).then(function (rs) {
+      var sts = rs[0], reg = rs[1]; CACHE.sts = sts;
       var by = {}; sts.forEach(function (s) { (by[s.seccion] = by[s.seccion] || []).push(s); });
       var keys = Object.keys(by);
-      $('#r-list').innerHTML = keys.length ? '<div class="jp-scroll"><table class="jp-t"><thead><tr><th>Sección</th><th>Estudiantes</th><th>Con correo vinculado</th></tr></thead><tbody>' +
-        keys.map(function (k) { return '<tr><th scope="row">' + esc(k) + '</th><td>' + by[k].length + '</td><td>' + by[k].filter(function (s) { return s.correo; }).length + '</td></tr>'; }).join('') + '</tbody></table></div>' :
+      $('#r-list').innerHTML = keys.length ? '<div class="jp-scroll"><table class="jp-t"><thead><tr><th>Sección</th><th>Estudiantes</th><th>Con correo vinculado</th><th>Registro Digital</th></tr></thead><tbody>' +
+        keys.map(function (k) { return '<tr><th scope="row">' + esc(k) + '</th><td>' + by[k].length + '</td><td>' + by[k].filter(function (s) { return s.correo; }).length + '</td><td>' + (regUrl(reg, k) ? '<a target="_blank" rel="noopener" href="' + esc(regUrl(reg, k)) + '">Abrir registro</a>' : '—') + '</td></tr>'; }).join('') + '</tbody></table></div>' :
         '<p class="jp-empty">Aún no se ha cargado ningún libro del Registro Digital.</p>';
     }).catch(fail);
   }
@@ -408,7 +491,14 @@
       body('<div class="jp-card"><h3>Solicitud de enlace desde la página de acceso</h3>' +
         '<label class="jp-check"><input type="checkbox" id="c-pub"' + (c.solicitud_publica === true ? ' checked' : '') + '> Permitir que los usuarios <b>habilitados</b> pidan su propio enlace escribiendo su correo en /acceso/</label>' +
         '<p class="jp-small">Desactivado: solo tú envías los enlaces desde «Usuarios» (los administradores siempre pueden pedir el suyo). Activado: cualquier usuario habilitado puede pedir un enlace nuevo cuando lo necesite.</p></div>' +
+        '<div class="jp-card"><h3>Carpeta del Registro Digital</h3><form id="c-reg"><label for="c-base">Dirección de la carpeta en OneDrive</label><input id="c-base" class="jp-in" type="url" value="' + esc(c.registros_base || '') + '"><div class="jp-actions"><button class="btn" type="submit">Guardar</button></div></form>' +
+        '<p class="jp-small">Los botones «Abrir registro» usan esta carpeta. Cada persona entra con su cuenta institucional y solo abre los archivos que OneDrive ya le permite. Secciones con enlace: ' + esc(Object.keys(c.registros_rutas || {}).sort().join(', ') || 'ninguna todavía; se crean al cargar el ZIP') + '.</p></div>' +
         '<div class="jp-card"><h3>Correo de envío</h3><p class="jp-small">Los enlaces se envían desde el servidor de correo configurado en Supabase (Authentication → Emails → SMTP Settings). Sin un servidor propio, Supabase solo permite unos pocos correos por hora.</p></div>');
+      $('#c-reg').addEventListener('submit', function (e) {
+        e.preventDefault(); var u = okBase($('#c-base').value);
+        if (!u) { toast('Pega la dirección de la carpeta en OneDrive (…sharepoint.com/…).', true); return; }
+        SB.from('config').upsert({ clave: 'registros_base', valor: u }).then(function (x) { if (x.error) throw x.error; log('carpeta del Registro Digital actualizada'); toast('Configuración guardada'); }).catch(fail);
+      });
       $('#c-pub').addEventListener('change', function () {
         var v = this.checked;
         SB.from('config').upsert({ clave: 'solicitud_publica', valor: v }).then(function (x) { if (x.error) throw x.error; log('solicitud pública ' + (v ? 'activada' : 'desactivada')); toast('Configuración guardada'); }).catch(fail);

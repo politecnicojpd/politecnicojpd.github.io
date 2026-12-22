@@ -668,6 +668,12 @@ h1 em,h2 em{font-style:italic;font-weight:500;color:var(--red)}
 .jp-sw input:checked+span{background:#1f8a4c}.jp-sw input:checked+span::after{transform:translateX(20px)}
 .jp-sw input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
 .jp-h{margin:26px 0 6px;font-size:22px}
+.jp-reg{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 24px;padding:18px 22px;margin:0 0 20px;border:1px solid var(--line);border-left:4px solid var(--red);border-radius:12px;background:var(--panel)}
+.jp-reg h3,.jp-drop h3{margin:0;font-size:20px}.jp-reg .jp-small{margin:4px 0 0}
+.jp-drop{border:2px dashed #b9c6e0;border-radius:14px;padding:22px 24px;margin:0 0 20px;background:var(--panel);transition:background .2s,border-color .2s}
+.jp-drop.over{border-color:var(--red);background:#eef2fa}
+.jp-steps{margin:10px 0 14px;padding-left:22px}.jp-steps li{margin:4px 0}
+.jp-in{display:block;width:100%;margin:6px 0 12px;padding:11px 13px;border:1px solid var(--line);border-radius:8px;font:inherit}
 .jp-modal{border:0;border-radius:14px;padding:26px;width:min(560px,94vw);box-shadow:0 30px 80px rgba(0,0,0,.35)}
 .jp-modal::backdrop{background:rgba(6,20,48,.55)}
 .jp-modal h3{margin:0 0 12px}.jp-modal label{margin-top:12px}
