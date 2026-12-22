@@ -378,7 +378,7 @@ def page(path, title, body, *, cur='', desc='', image='', kind='website', extra_
   <button class="lb-next" type="button" aria-label="Foto siguiente">{ic("arrow")}</button>
 </div>
 <button class="totop" type="button" aria-label="Volver arriba" hidden>{ic("up")}</button>
-<script src="{u("assets/site.js")}?v={VER}" defer></script>
+<script src="{u("assets/site.js")}?v={VER}" data-sb="{SUPABASE_URL}" data-k="{SUPABASE_KEY}" defer></script>
 </body>
 </html>'''
     dst = OUT / path / 'index.html' if not path.endswith('.html') else OUT / path
