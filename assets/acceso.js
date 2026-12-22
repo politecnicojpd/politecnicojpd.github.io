@@ -57,17 +57,27 @@
   /* ---------- inicio de sesión ---------- */
   function renderLogin(msg) {
     root.innerHTML = '<div class="jp-login"><div class="jp-login-card">' +
-      '<h2>Iniciar sesión</h2><p>Escribe tu correo institucional. Si tu acceso está habilitado, recibirás un <b>enlace de acceso</b> para entrar sin contraseña.</p>' +
-      '<form id="jp-f" novalidate><label for="jp-mail">Correo institucional</label><input id="jp-mail" type="email" autocomplete="email" placeholder="nombre.apellido@docente.edu.do" required>' +
-      '<button class="btn" type="submit">Recibir enlace de acceso</button></form>' +
+      '<h2>Iniciar sesión</h2>' +
+      '<form id="jp-f" novalidate><label for="jp-mail">Correo institucional</label><input id="jp-mail" type="email" autocomplete="username" placeholder="nombre.apellido@docente.edu.do" required>' +
+      '<label for="jp-pw" class="sp">Contraseña</label><span class="jp-pw"><input id="jp-pw" type="password" autocomplete="current-password"><button type="button" id="jp-eye" aria-pressed="false">Mostrar</button></span>' +
+      '<button class="btn" type="submit">Entrar</button></form><p class="jp-right"><button type="button" class="link" id="jp-rec">¿Olvidaste tu contraseña?</button></p>' +
       '<p class="jp-msg" role="status">' + (msg || '') + '</p>' +
+      '<div class="jp-or"><span>o</span></div><button class="btn ghost-d wide" type="button" id="jp-link">Entrar con un código o enlace al correo</button>' +
       '<p class="jp-ask">¿Primera vez aquí? <button type="button" class="link" id="jp-ask">Solicitar acceso</button></p>' +
-      '<p class="jp-small">La administración del centro aprueba cada acceso. Si no recibes el correo, revisa la carpeta de correo no deseado o consulta en la secretaría.</p>' +
       '</div></div>';
+    $('#jp-eye').addEventListener('click', function () { var i = $('#jp-pw'), v = i.type === 'password'; i.type = v ? 'text' : 'password'; this.textContent = v ? 'Ocultar' : 'Mostrar'; this.setAttribute('aria-pressed', v); });
+    $('#jp-rec').addEventListener('click', function () { recover($('#jp-mail').value.trim()); });
     $('#jp-ask').addEventListener('click', function () { requestForm($('#jp-mail').value.trim()); });
     $('#jp-f').addEventListener('submit', function (e) {
       e.preventDefault();
-      var m = $('#jp-mail').value.trim().toLowerCase(), b = $('#jp-f button'), out = $('.jp-msg');
+      var m = $('#jp-mail').value.trim().toLowerCase(), w = $('#jp-pw').value, b = $('#jp-f [type=submit]'), out = $('.jp-msg');
+      if (!okMail(m)) { out.textContent = 'Escribe un correo válido.'; $('#jp-mail').focus(); return; }
+      if (!w) { out.textContent = 'Escribe tu contraseña. Si aún no tienes una, entra con un código o enlace al correo.'; $('#jp-pw').focus(); return; }
+      busy(b, true, 'Entrando…'); out.textContent = '';
+      SB.auth.signInWithPassword({ email: m, password: w }).then(function (r) { if (r.error) throw r.error; }).catch(function (x) { busy(b, false); out.textContent = authMsg(x); });
+    });
+    $('#jp-link').addEventListener('click', function () {
+      var m = $('#jp-mail').value.trim().toLowerCase(), b = $('#jp-link'), out = $('.jp-msg');
       if (!okMail(m)) { out.textContent = 'Escribe un correo válido.'; return; }
       busy(b, true, 'Verificando…');
       SB.rpc('puede_solicitar', { p_correo: m }).then(function (r) {
@@ -75,19 +85,19 @@
         if (!r.data) { out.innerHTML = 'Tu acceso todavía no está disponible. Puedes <button type="button" class="link" id="jp-ask2">solicitarlo a la administración</button>.'; $('#jp-ask2').addEventListener('click', function () { requestForm(m); }); return; }
         return sendLink(m).then(function (r2) {
           if (r2.error) throw r2.error;
-          out.innerHTML = '<b>Listo.</b> Te enviamos un enlace de acceso a <b>' + esc(m) + '</b>. Ábrelo desde este mismo dispositivo.';
+          codeStep(m, false);
         });
-      }).catch(function (err) { out.textContent = 'No se pudo enviar el enlace: ' + (err.message || err) + '. Intenta más tarde.'; })
+      }).catch(function (err) { out.textContent = 'No se pudo enviar el correo. ' + authMsg(err); })
         .then(function () { busy(b, false); });
     });
   }
 
   function shell(title, sub, tabs) {
     var t = tabs ? '<nav class="jp-tabs" role="tablist">' + tabs.map(function (x) { return '<button type="button" role="tab" data-v="' + x[0] + '"' + (x[0] === VIEW ? ' aria-selected="true"' : '') + '>' + esc(x[1]) + '</button>'; }).join('') + '</nav>' : '';
-    root.innerHTML = '<div class="jp-app"><header class="jp-head"><div><p class="kicker">' + esc(ROLES[ME.rol] || '') + '</p><h2>' + esc(title) + '</h2><p class="jp-sub">' + esc(sub) + '</p></div>' +
-      '<div class="jp-head-act"><button class="jp-bell" type="button" id="jp-bell" aria-expanded="false" aria-controls="jp-pop" aria-label="Notificaciones">' + BELL + '<span class="jp-badge" hidden></span></button><button class="btn ghost-d" type="button" id="jp-out">Cerrar sesión</button><div class="jp-pop" id="jp-pop" role="region" aria-label="Notificaciones" hidden></div></div></header>' + t + '<div id="jp-body" class="jp-body"><p class="jp-load">Cargando…</p></div></div>';
+    root.innerHTML = '<div class="jp-app"><header class="jp-head"><button type="button" class="jp-me" id="jp-me" aria-label="Abrir mi perfil">' + ava(ME.correo, ME.nombre, 'lg') + '</button><div class="jp-hi"><p class="kicker">' + esc(ROLES[ME.rol] || '') + '</p><h2>' + esc(title) + '</h2><p class="jp-sub">' + esc(sub) + '</p></div>' +
+      '<div class="jp-head-act"><button class="jp-bell" type="button" id="jp-bell" aria-expanded="false" aria-controls="jp-pop" aria-label="Notificaciones">' + BELL + '<span class="jp-badge" hidden></span></button><button class="btn ghost-d" type="button" id="jp-out">Cerrar sesión</button><div class="jp-pop" id="jp-pop" role="region" aria-label="Notificaciones" hidden></div></div></header>' + t + '<div id="jp-nag" class="jp-nag" hidden></div><div id="jp-body" class="jp-body"><p class="jp-load">Cargando…</p></div></div>';
     $('#jp-out').addEventListener('click', function () { stopLive(); SB.auth.signOut().then(function () { location.hash = ''; renderLogin('Cerraste la sesión.'); }); });
-    wireBell();
+    wireBell(); $('#jp-me').addEventListener('click', function () { go('perfil'); });
     $$('.jp-tabs button').forEach(function (b) { b.addEventListener('click', function () { go(b.dataset.v); }); });
   }
   function body(html) { var b = $('#jp-body'); if (b) b.innerHTML = html; return b; }
@@ -173,12 +183,12 @@
         $('#u-tb').innerHTML = users.filter(function (u) {
           return (!q || norm(u.nombre + ' ' + u.correo).indexOf(q) > -1) && (!r || u.rol === r) && (!h || String(+u.habilitado) === h);
         }).map(function (u) {
-          return '<tr data-m="' + esc(u.correo) + '"><td><input type="checkbox" class="u-ck" aria-label="Seleccionar ' + esc(u.nombre) + '"></td><td><b>' + esc(u.nombre) + '</b></td><td>' + esc(u.correo) + '</td>' +
+          return '<tr data-m="' + esc(u.correo) + '"><td><input type="checkbox" class="u-ck" aria-label="Seleccionar ' + esc(u.nombre) + '"></td><td><span class="jp-who">' + ava(u.correo, u.nombre, 'sm') + '<b>' + esc(u.nombre) + '</b></span></td><td>' + esc(u.correo) + '<br><small>' + (u.tiene_clave ? 'Entra con contraseña' : u.clave_pendiente ? 'Contraseña por crear' : 'Entra con enlace') + '</small></td>' +
             '<td><select class="u-rol" aria-label="Rol">' + Object.keys(ROLES).map(function (k) { return '<option value="' + k + '"' + (u.rol === k ? ' selected' : '') + '>' + ROLES[k] + '</option>'; }).join('') + '</select></td>' +
             '<td>' + esc(u.area || '') + (secOf(u.correo) ? '<br><small>Secciones: ' + esc(secOf(u.correo)) + '</small>' : '') + '</td>' +
             '<td><label class="jp-sw"><input type="checkbox" class="u-hab"' + (u.habilitado ? ' checked' : '') + '><span></span></label></td>' +
             '<td>' + fecha(u.invitado_en) + '</td><td>' + fecha(u.ultimo_acceso) + '</td>' +
-            '<td class="jp-row-act"><button type="button" class="link u-one">Enviar enlace</button><button type="button" class="link u-edit">Editar</button><button type="button" class="link danger u-del">Quitar</button></td></tr>';
+            '<td class="jp-row-act"><button type="button" class="link u-one">Enviar enlace</button><button type="button" class="link u-edit">Editar</button><button type="button" class="link u-pass">Restablecer contraseña</button><button type="button" class="link danger u-del">Quitar</button></td></tr>';
         }).join('') || '<tr><td colspan="9" class="jp-empty">Sin usuarios con ese filtro.</td></tr>';
         count();
       }
@@ -215,6 +225,7 @@
       $('#u-tb').addEventListener('click', function (e) {
         var tr = e.target.closest('tr'); if (!tr) return; var m = tr.dataset.m, u = users.filter(function (x) { return x.correo === m; })[0];
         if (e.target.classList.contains('u-one')) sendMany([m], e.target);
+        if (e.target.classList.contains('u-pass')) resetPass(u);
         if (e.target.classList.contains('u-edit')) userForm(u, secOf(m));
         if (e.target.classList.contains('u-del') && confirm('¿Quitar a ' + u.nombre + ' de la plataforma? Perderá el acceso.')) {
           SB.from('perfiles').delete().eq('correo', m).then(function (r) { if (r.error) throw r.error; log('usuario quitado', m); users = users.filter(function (x) { return x.correo !== m; }); rows(); toast('Usuario quitado'); }).catch(fail);
@@ -246,10 +257,12 @@
       '<label>Rol<select name="rol">' + Object.keys(ROLES).map(function (k) { return '<option value="' + k + '"' + (u.rol === k ? ' selected' : '') + '>' + ROLES[k] + '</option>'; }).join('') + '</select></label>' +
       '<label>Área o cargo<input name="area" value="' + esc(u.area || '') + '"></label>' +
       '<label>Secciones que imparte (docentes, separadas por comas)<input name="secs" placeholder="4TO A, 4TO B" value="' + esc(secs) + '"></label>' +
+      '<label>Teléfono<input name="tel" type="tel" maxlength="20" value="' + esc(u.telefono || '') + '"></label>' +
+      (MINIS[u.correo] ? '<label class="jp-check"><input type="checkbox" name="sinfoto"> Quitar su foto de perfil</label>' : '') +
       '<label class="jp-check"><input type="checkbox" name="hab"' + (u.habilitado ? ' checked' : '') + '> Habilitado para entrar</label>', function (d) {
       var f = $('form', d), m = f.correo.value.trim().toLowerCase();
       if (!okMail(m)) { alert('Correo no válido'); return; }
-      var row = { correo: m, nombre: f.nombre.value.trim(), rol: f.rol.value, area: f.area.value.trim() || null, habilitado: f.hab.checked };
+      var row = { correo: m, nombre: f.nombre.value.trim(), rol: f.rol.value, area: f.area.value.trim() || null, telefono: f.tel.value.trim() || null, habilitado: f.hab.checked };
       var list = f.secs.value.split(',').map(function (s) { return secCode(s) || s.trim().toUpperCase().replace(/\s+/g, ' '); }).filter(function (s, i, a) { return s && a.indexOf(s) === i; });
       SB.from('perfiles').upsert(row).then(function (r) {
         if (r.error) throw r.error;
@@ -258,6 +271,8 @@
         return list.length ? SB.from('secciones_docente').insert(list.map(function (s) { return { correo: m, seccion: s }; })) : null;
       }).then(function (r) {
         if (r && r.error) throw r.error;
+        if (f.sinfoto && f.sinfoto.checked) return SB.from('perfil_fotos').delete().eq('correo', m).then(function (x) { if (x.error) throw x.error; delete MINIS[m]; log('foto de perfil quitada', m); });
+      }).then(function () {
         log(nuevo ? 'usuario agregado' : 'usuario editado', m); d.close(); toast('Guardado'); viewUsers();
       }).catch(fail);
     });
@@ -495,6 +510,8 @@
         '<label class="jp-check"><input type="checkbox" id="c-pub"' + (c.solicitud_publica === true ? ' checked' : '') + '> Permitir que los usuarios <b>habilitados</b> pidan su propio enlace escribiendo su correo en /acceso/</label>' +
         '<p class="jp-small">Desactivado: solo tú envías los enlaces desde «Usuarios» (los administradores siempre pueden pedir el suyo). Activado: cualquier usuario habilitado puede pedir un enlace nuevo cuando lo necesite.</p></div>' +
         '<div class="jp-card"><h3>Solicitudes de acceso</h3><label class="jp-check"><input type="checkbox" id="c-sol"' + (c.solicitudes_abiertas === false ? '' : ' checked') + '> Recibir solicitudes de personas que no están en el listado</label><p class="jp-small">Pedir acceso no concede nada: cada solicitud espera tu aprobación en la campanita.</p></div>' +
+        '<div class="jp-card"><h3>Recuperar contraseña</h3><label class="jp-check"><input type="checkbox" id="c-rec"' + (c.recuperacion_correo === false ? '' : ' checked') + '> Enviar el código al correo sin esperar mi aprobación</label><p class="jp-small">Solo para personas habilitadas a las que ya les enviaste un enlace. Si lo desactivas, cada caso llegará a tu campanita.</p>' +
+        '<form id="c-waf"><label for="c-wa">WhatsApp de ayuda</label><input id="c-wa" class="jp-in" type="tel" placeholder="809-000-0000" value="' + esc(c.whatsapp_ayuda || '') + '"><div class="jp-actions"><button class="btn" type="submit">Guardar</button></div></form><p class="jp-small">Aparece en «Recuperar contraseña» para cualquier visitante, así que usa un número del centro. Déjalo vacío para ocultar esa opción.</p></div>' +
         '<div class="jp-card"><h3>Carpeta del Registro Digital</h3><form id="c-reg"><label for="c-base">Dirección de la carpeta en OneDrive</label><input id="c-base" class="jp-in" type="url" value="' + esc(c.registros_base || '') + '"><div class="jp-actions"><button class="btn" type="submit">Guardar</button></div></form>' +
         '<p class="jp-small">Los botones «Abrir registro» usan esta carpeta. Cada persona entra con su cuenta institucional y solo abre los archivos que OneDrive ya le permite. Secciones con enlace: ' + esc(Object.keys(c.registros_rutas || {}).sort().join(', ') || 'ninguna todavía; se crean al cargar el ZIP') + '.</p></div>' +
         '<div class="jp-card"><h3>Correo de envío</h3><p class="jp-small">Los enlaces se envían desde el servidor de correo configurado en Supabase (Authentication → Emails → SMTP Settings). Sin un servidor propio, Supabase solo permite unos pocos correos por hora.</p></div>');
@@ -502,6 +519,12 @@
         e.preventDefault(); var u = okBase($('#c-base').value);
         if (!u) { toast('Pega la dirección de la carpeta en OneDrive (…sharepoint.com/…).', true); return; }
         SB.from('config').upsert({ clave: 'registros_base', valor: u }).then(function (x) { if (x.error) throw x.error; log('carpeta del Registro Digital actualizada'); toast('Configuración guardada'); }).catch(fail);
+      });
+      $('#c-rec').addEventListener('change', function () { var v = this.checked; SB.from('config').upsert({ clave: 'recuperacion_correo', valor: v }).then(function (x) { if (x.error) throw x.error; log('código de recuperación ' + (v ? 'automático' : 'con aprobación')); toast('Configuración guardada'); }).catch(fail); });
+      $('#c-waf').addEventListener('submit', function (e) {
+        e.preventDefault(); var n = $('#c-wa').value.replace(/\D/g, ''); if (/^8[024]9\d{7}$/.test(n)) n = '1' + n;
+        if (n && !/^\d{10,15}$/.test(n)) { toast('Escribe el número completo, con su código de área.', true); return; }
+        SB.from('config').upsert({ clave: 'whatsapp_ayuda', valor: n }).then(function (x) { if (x.error) throw x.error; log('WhatsApp de ayuda actualizado'); toast(n ? 'WhatsApp guardado' : 'Opción de WhatsApp oculta'); }).catch(fail);
       });
       $('#c-sol').addEventListener('change', function () {
         var v = this.checked;
@@ -558,8 +581,8 @@
   function paintPop() {
     var h = '';
     if (AV.n_solicitudes) h += '<h4>Solicitudes de acceso</h4>' + AV.solicitudes.map(function (s) {
-      return '<div class="jp-av"><b>' + esc(s.nombre) + '</b><small>' + esc(s.correo) + '</small><small>' + esc(ROLES[s.rol] || s.rol) + ' · ' + (s.en_listado ? 'está en tu listado' : 'no está en tu listado') + ' · ' + hace(s.creado_en) + '</small>' +
-        '<span class="jp-av-act"><button type="button" class="btn" data-ap="' + s.id + '">Aprobar</button><button type="button" class="btn ghost-d" data-re="' + s.id + '">Rechazar</button></span></div>';
+      return '<div class="jp-av"><b>' + esc(s.nombre) + '</b><small>' + esc(s.correo) + '</small><small>' + esc(ROLES[s.rol] || s.rol) + ' · ' + (s.tipo === 'clave' ? 'olvidó su contraseña' : s.en_listado ? 'está en tu listado' : 'no está en tu listado') + ' · ' + hace(s.creado_en) + '</small>' +
+        '<span class="jp-av-act"><button type="button" class="btn" data-ap="' + s.id + '">' + (s.tipo === 'clave' ? 'Enviar código' : 'Aprobar') + '</button><button type="button" class="btn ghost-d" data-re="' + s.id + '">Rechazar</button></span></div>';
     }).join('') + (AV.n_solicitudes > AV.solicitudes.length ? '<button type="button" class="link" data-go="solicitudes">Ver las ' + AV.n_solicitudes + ' solicitudes</button>' : '');
     if (AV.n_mensajes) h += '<h4>Mensajes</h4>' + AV.mensajes.map(function (m) { return '<button type="button" class="jp-av" data-go="mensajes" data-msg="' + m.id + '"><b>' + esc(m.asunto) + '</b><small>' + esc(m.de_nombre) + ' · ' + hace(m.creado_en) + '</small></button>'; }).join('');
     if (AV.chat.length) h += '<h4>Sala docente</h4>' + AV.chat.map(function (c) { return '<button type="button" class="jp-av" data-go="chat" data-con="' + esc(c.con) + '"><b>' + (c.con ? esc(c.nombre) : 'Sala general') + '</b><small>' + c.n + (c.n === 1 ? ' mensaje nuevo' : ' mensajes nuevos') + ' · ' + hace(c.ultimo) + '</small></button>'; }).join('');
@@ -614,7 +637,7 @@
       }, 'Rechazar');
       return;
     }
-    modal('<h3>Aprobar acceso</h3><p>' + esc(s.correo) + '</p>' + (s.en_listado
+    modal('<h3>' + (s.tipo === 'clave' ? 'Ayudar a recuperar la contraseña' : 'Aprobar acceso') + '</h3><p>' + esc(s.nombre) + ' · ' + esc(s.correo) + '</p>' + (s.tipo === 'clave' ? '<p class="jp-small">Recibirá un código y un enlace en ese correo para entrar y crear una contraseña nueva. Si ya no usa ese correo, confirma quién es y regístralo con el correo nuevo en «Usuarios».</p>' : s.en_listado
       ? '<p class="jp-small">Ya está en tu listado: conserva el nombre y el rol que le asignaste, y queda habilitado.</p>'
       : '<p class="jp-small">No está en tu listado. Confirma su identidad antes de aprobar; se agregará a «Usuarios».</p><label>Nombre completo<input name="nombre" required value="' + esc(s.nombre) + '"></label><label>Rol<select name="rol">' + roleOpts(ASK, s.rol) + '</select></label>') +
       '<label class="jp-check"><input type="checkbox" name="env" checked> Enviarle ahora el enlace de acceso</label>', function (d) {
@@ -630,7 +653,7 @@
           return SB.from('perfiles').update({ invitado_en: new Date().toISOString() }).eq('correo', s.correo);
         });
       }).then(function () { d.close(); after(); }).catch(function (e) { busy(b, false); d.close(); fail(e); after(); });
-    }, 'Aprobar');
+    }, s.tipo === 'clave' ? 'Enviar' : 'Aprobar');
   }
   function after() { poll(); if (VIEW === 'solicitudes') viewRequests(); if (VIEW === 'usuarios') viewUsers(); }
   function viewRequests() {
@@ -641,8 +664,8 @@
       var pen = all.filter(function (s) { return s.estado === 'pendiente'; }), res = all.filter(function (s) { return s.estado !== 'pendiente'; });
       var b = body('<h3 class="jp-h first">Por revisar</h3>' + (pen.length ? '<div class="jp-reqs">' + pen.map(function (s) {
         return '<article class="jp-req"><div><b>' + esc(s.nombre) + '</b><span>' + esc(s.correo) + '</span>' + (s.detalle ? '<p>' + esc(s.detalle) + '</p>' : '') + '<small>' + fecha(s.creado_en) + '</small></div>' +
-          '<div class="jp-tags"><span class="jp-pill">' + esc(ROLES[s.rol] || s.rol) + '</span><span class="jp-pill ' + (s.en_listado ? 'ok">En tu listado' : 'warn">No está en tu listado') + '</span></div>' +
-          '<div class="jp-actions"><button type="button" class="btn" data-ap="' + s.id + '">Aprobar</button><button type="button" class="btn ghost-d" data-re="' + s.id + '">Rechazar</button></div></article>';
+          '<div class="jp-tags"><span class="jp-pill">' + esc(ROLES[s.rol] || s.rol) + '</span><span class="jp-pill ' + (s.tipo === 'clave' ? 'warn">Olvidó su contraseña' : s.en_listado ? 'ok">En tu listado' : 'warn">No está en tu listado') + '</span></div>' +
+          '<div class="jp-actions"><button type="button" class="btn" data-ap="' + s.id + '">' + (s.tipo === 'clave' ? 'Enviar código' : 'Aprobar') + '</button><button type="button" class="btn ghost-d" data-re="' + s.id + '">Rechazar</button></div></article>';
       }).join('') + '</div>' : '<p class="jp-empty">No hay solicitudes pendientes. Cuando alguien pida acceso desde la página, aparecerá aquí y en la campanita.</p>') +
         (res.length ? '<h3 class="jp-h">Resueltas</h3><div class="jp-scroll"><table class="jp-t"><thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Decisión</th><th>Fecha</th></tr></thead><tbody>' + res.map(function (s) { return '<tr><td>' + esc(s.nombre) + '</td><td>' + esc(s.correo) + '</td><td>' + esc(ROLES[s.rol] || s.rol) + '</td><td>' + (s.estado === 'aprobada' ? 'Aprobada' : 'Rechazada') + '</td><td>' + fecha(s.resuelto_en) + '</td></tr>'; }).join('') + '</tbody></table></div>' : ''));
       $$('[data-ap],[data-re]', b).forEach(function (x) { x.addEventListener('click', function () { var id = +(x.dataset.ap || x.dataset.re); solve(pen.filter(function (s) { return s.id === id; })[0], !!x.dataset.ap); }); });
@@ -714,10 +737,11 @@
     var n = l.filter(function (p) { return estado(p) === 'on'; }).length;
     $('#ch-on').innerHTML = '<i class="st on"></i>' + (n ? n + (n === 1 ? ' colega en línea' : ' colegas en línea') : 'Solo tú en línea');
     ul.innerHTML = '<li><button type="button" data-c=""' + (CH.para ? '' : ' class="on"') + '><b>Sala general ' + dot('') + '</b><small>Todo el personal</small></button></li>' + l.map(function (p) {
-      return '<li><button type="button" data-c="' + esc(p.correo) + '"' + (CH.para === p.correo ? ' class="on"' : '') + '><b><i class="st ' + estado(p) + '"></i>' + esc(p.nombre) + ' ' + dot(p.correo) + '</b><small>' + estadoTxt(p) + ' · ' + esc(p.area || ROLES[p.rol]) + '</small></button></li>';
+      return '<li><button type="button" data-c="' + esc(p.correo) + '"' + (CH.para === p.correo ? ' class="on"' : '') + '>' + ava(p.correo, p.nombre, 'sm', estado(p)) + '<b>' + esc(p.nombre) + ' ' + dot(p.correo) + '</b><small>' + estadoTxt(p) + ' · ' + esc(p.area || ROLES[p.rol]) + '</small></button></li>';
     }).join('');
     var c = DIR.filter(function (p) { return p.correo === CH.para; })[0];
-    $('#ch-h').innerHTML = CH.para ? '<b>' + esc(c ? c.nombre : CH.para) + '</b><small>' + (c ? estadoTxt(c) + ' · ' : '') + 'Conversación privada entre ustedes dos</small>' : '<b>Sala general</b><small>La ven docentes, dirección y personal administrativo</small>';
+    $('#ch-h').innerHTML = CH.para ? (c ? '<button type="button" class="link" id="ch-ver">Ver perfil</button>' : '') + '<b>' + esc(c ? c.nombre : CH.para) + '</b><small>' + (c ? estadoTxt(c) + ' · ' : '') + 'Conversación privada entre ustedes dos</small>' : '<b>Sala general</b><small>La ven docentes, dirección y personal administrativo</small>';
+    if ($('#ch-ver')) $('#ch-ver').addEventListener('click', function () { verPerfil(CH.para); });
   }
   function thread() {
     var box = $('#ch-msgs'); if (!box) return Promise.resolve();
@@ -734,6 +758,168 @@
       if (first || end || (ms.length && ms[ms.length - 1].de === ME.correo)) box.scrollTop = box.scrollHeight;
       if (!document.hidden) return SB.rpc('marcar_leido', { p_clave: 'chat:' + para }).then(poll).then(people);
     }).catch(function (e) { console.warn(e); });
+  }
+
+  /* ---------- perfil, foto y contraseña ---------- */
+  var MINIS = {}, AMR = '';
+  function iniciales(n) { var p = String(n || '?').trim().split(/\s+/); return ((p[0] || '?')[0] + (p.length > 1 ? p[1][0] : '')).toUpperCase(); }
+  function ava(correo, nombre, cls, st) { return '<span class="jp-ava ' + (cls || '') + '" aria-hidden="true">' + (MINIS[correo] ? '<img src="' + esc(MINIS[correo]) + '" alt="">' : esc(iniciales(nombre))) + (st ? '<i class="st ' + st + '"></i>' : '') + '</span>'; }
+  function loadMinis() { return SB.from('perfil_fotos').select('correo,mini').limit(2000).then(function (r) { if (r.error) return; MINIS = {}; r.data.forEach(function (f) { MINIS[f.correo] = f.mini; }); paintAva(); }, function () {}); }
+  function paintAva() { var b = $('#jp-me'); if (b) b.innerHTML = ava(ME.correo, ME.nombre, 'lg'); if (VIEW === 'chat') people(); if (VIEW === 'usuarios') $$('#u-tb tr[data-m] .jp-ava').forEach(function (a) { var m = a.closest('tr').dataset.m; if (MINIS[m]) a.innerHTML = '<img src="' + esc(MINIS[m]) + '" alt="">'; }); }
+  function readAmr(s) { try { var p = JSON.parse(atob(s.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); return (p.amr || []).some(function (a) { return (a.method || a) === 'password'; }) ? 'password' : 'otp'; } catch (e) { return 'otp'; } }
+  function authMsg(e) {
+    var c = (e && e.code) || '', m = (e && e.message) || String(e);
+    if (c === 'invalid_credentials' || /invalid login/i.test(m)) return 'Correo o contraseña incorrectos. Si nunca creaste una contraseña, entra con el enlace o el código.';
+    if (c === 'same_password' || /different from the old/i.test(m)) return 'La contraseña nueva debe ser distinta de la anterior.';
+    if (c === 'weak_password' || /weak|at least/i.test(m)) return 'Esa contraseña es muy débil. Usa una más larga o menos común.';
+    if (c === 'otp_expired' || /expired|invalid.*token|token.*invalid/i.test(m)) return 'El código no es correcto o ya venció. Pide uno nuevo.';
+    if (/rate limit|security purposes|too many/i.test(m) || (e && e.status === 429)) return 'Se hicieron muchos intentos. Espera un minuto y vuelve a probar.';
+    if (/fetch|network/i.test(m)) return 'No hay conexión. Revisa tu internet e intenta de nuevo.';
+    return m;
+  }
+  var REGLAS = [['8 caracteres o más', function (v) { return v.length >= 8; }], ['Una letra', function (v) { return /[a-zñáéíóú]/i.test(v); }], ['Un número', function (v) { return /\d/.test(v); }]];
+  function passModal() {
+    var pide = ME.tiene_clave && AMR === 'password';
+    var dlg = modal('<h3>' + (ME.tiene_clave ? 'Cambiar contraseña' : 'Crear contraseña') + '</h3><p class="jp-small">Con tu correo y esta contraseña entrarás sin esperar un enlace. Nadie más puede verla, ni siquiera la administración.</p>' +
+      '<input type="email" name="u" autocomplete="username" value="' + esc(ME.correo) + '" hidden>' +
+      (pide ? '<label>Contraseña actual<input name="old" type="password" autocomplete="current-password" required></label>' : '') +
+      '<label>Contraseña nueva<input name="n1" type="password" autocomplete="new-password" required maxlength="72"></label><ul class="jp-rules">' + REGLAS.map(function (r) { return '<li>' + r[0] + '</li>'; }).join('') + '</ul>' +
+      '<label>Repite la contraseña nueva<input name="n2" type="password" autocomplete="new-password" required maxlength="72"></label>' +
+      '<label class="jp-check"><input type="checkbox" name="ver"> Mostrar las contraseñas</label><p class="jp-msg" role="alert"></p>', function (d) {
+      var f = $('form', d), b = $('[type=submit]', d), out = $('.jp-msg', d), v = f.n1.value;
+      if (REGLAS.some(function (r) { return !r[1](v); })) { out.textContent = 'La contraseña nueva todavía no cumple los tres requisitos.'; f.n1.focus(); return; }
+      if (v !== f.n2.value) { out.textContent = 'Las dos contraseñas nuevas no coinciden.'; f.n2.focus(); return; }
+      out.textContent = ''; busy(b, true, 'Guardando…');
+      (pide ? SB.auth.signInWithPassword({ email: ME.correo, password: f.old.value }) : Promise.resolve({})).then(function (r) {
+        if (r.error) throw r.error.code === 'invalid_credentials' ? { message: 'La contraseña actual no es correcta.' } : r.error;
+        return SB.auth.updateUser({ password: v });
+      }).then(function (r) { if (r.error) throw r.error; return rpc('marcar_clave'); }).then(function () {
+        ME.tiene_clave = true; ME.clave_pendiente = false; log('contraseña actualizada');
+        SB.auth.signOut({ scope: 'others' }).catch(function () {});
+        d.close(); toast('Contraseña guardada. Se cerró tu sesión en otros dispositivos.'); nagPaint(); if (VIEW === 'perfil') viewProfile();
+      }).catch(function (e) { busy(b, false); out.textContent = authMsg(e); });
+    }, 'Guardar contraseña');
+    var f = $('form', dlg);
+    f.n1.addEventListener('input', function () { $$('.jp-rules li', dlg).forEach(function (li, i) { li.classList.toggle('ok', REGLAS[i][1](f.n1.value)); }); });
+    f.ver.addEventListener('change', function () { ['old', 'n1', 'n2'].forEach(function (k) { if (f[k]) f[k].type = f.ver.checked ? 'text' : 'password'; }); });
+  }
+  function nagPaint() {
+    var n = $('#jp-nag'); if (!n) return; var off = ''; try { off = sessionStorage.getItem('jpd-nag'); } catch (e) {}
+    n.hidden = (ME.tiene_clave && !ME.clave_pendiente) || !!off || VIEW === 'perfil'; if (n.hidden) return;
+    n.innerHTML = '<span>' + (ME.tiene_clave ? 'Pediste recuperar tu contraseña. Crea una nueva para completar el cambio.' : 'Crea tu contraseña para entrar la próxima vez sin esperar un enlace.') + '</span><button type="button" class="btn" id="n-ok">' + (ME.tiene_clave ? 'Crear una nueva' : 'Crear contraseña') + '</button><button type="button" class="link" id="n-no">Ahora no</button>';
+    $('#n-ok').addEventListener('click', passModal);
+    $('#n-no').addEventListener('click', function () { try { sessionStorage.setItem('jpd-nag', '1'); } catch (e) {} n.hidden = true; });
+  }
+  function viewProfile() {
+    Promise.all([SB.from('perfiles').select('*').eq('correo', ME.correo).maybeSingle(), SB.from('perfil_fotos').select('datos').eq('correo', ME.correo).maybeSingle(), SB.from('secciones_docente').select('seccion').eq('correo', ME.correo)]).then(function (rs) {
+      if (rs[0].error) throw rs[0].error; if (VIEW !== 'perfil') return; Object.assign(ME, rs[0].data);
+      var foto = rs[1].data && rs[1].data.datos, secs = (rs[2].data || []).map(function (x) { return x.seccion; }).sort().join(', '), est = ME.rol === 'estudiante';
+      var fila = function (t, v) { return v ? '<div><dt>' + t + '</dt><dd>' + esc(v) + '</dd></div>' : ''; };
+      body('<div class="jp-prof"><aside><span class="jp-ava xl">' + (foto ? '<img src="' + esc(foto) + '" alt="Tu foto de perfil">' : esc(iniciales(ME.nombre))) + '</span><h3>' + esc(ME.nombre) + '</h3><p class="jp-small">' + esc(ME.area || ROLES[ME.rol]) + '</p>' +
+        '<div class="jp-actions"><button type="button" class="btn ghost-d" id="p-foto">' + (foto ? 'Cambiar foto' : 'Subir foto') + '</button>' + (foto ? '<button type="button" class="link danger" id="p-quitar">Quitar</button>' : '') + '</div>' +
+        '<p class="jp-small">' + (isStaff(ME.rol) ? 'Tu foto la ve el personal del centro.' : 'Tu foto solo la ven tú y la administración.') + '</p></aside><div>' +
+        '<section><h3>Datos del centro</h3><dl class="jp-dl">' + fila('Correo', ME.correo) + fila('Rol', ROLES[ME.rol]) + fila('Área o cargo', ME.area) + fila('Secciones', secs) + '</dl><p class="jp-small">Estos datos los administra el centro. <button type="button" class="link" id="p-corr">Pedir una corrección</button></p></section>' +
+        (est ? '' : '<section><h3>Datos personales</h3><form id="p-f"><label>Teléfono<input class="jp-in" name="tel" type="tel" autocomplete="tel" maxlength="20" placeholder="809-000-0000" value="' + esc(ME.telefono || '') + '"></label>' +
+          (isStaff(ME.rol) ? '<label class="jp-check"><input type="checkbox" name="most"' + (ME.mostrar_telefono ? ' checked' : '') + '> Mostrar mi teléfono al personal del centro</label>' : '') +
+          '<label>Presentación<textarea class="jp-in" name="pres" rows="3" maxlength="300" placeholder="Qué enseñas o de qué te encargas">' + esc(ME.presentacion || '') + '</textarea></label><button class="btn" type="submit">Guardar cambios</button></form></section>') +
+        '<section><h3>Contraseña</h3><p>' + (ME.tiene_clave ? 'Tienes una contraseña creada. También puedes entrar con un código al correo.' : 'Todavía entras solo con enlace o código. Crea una contraseña para entrar directamente.') + '</p><button type="button" class="btn' + (ME.tiene_clave ? ' ghost-d' : '') + '" id="p-pass">' + (ME.tiene_clave ? 'Cambiar contraseña' : 'Crear contraseña') + '</button></section>' +
+        '<section><h3>Sesiones</h3><p>Si entraste en una computadora compartida o perdiste el celular, cierra tu sesión en todos los demás dispositivos.</p><button type="button" class="btn ghost-d" id="p-ses">Cerrar las demás sesiones</button></section></div></div>');
+      $('#p-foto').addEventListener('click', function () { pickFiles('image/*', false).then(function (fs) { if (fs && fs[0]) cropper(fs[0]); }); });
+      if (foto) $('#p-quitar').addEventListener('click', function () { SB.from('perfil_fotos').delete().eq('correo', ME.correo).then(function (r) { if (r.error) throw r.error; delete MINIS[ME.correo]; paintAva(); viewProfile(); toast('Foto quitada'); }).catch(fail); });
+      $('#p-corr').addEventListener('click', function () { modal('<h3>Pedir una corrección</h3><label>¿Qué dato hay que corregir?<textarea name="t" rows="4" required maxlength="1000"></textarea></label>', function (d) { rpc('enviar_mensaje', { p_tipo: 'rol', p_valor: 'admin', p_asunto: 'Corrección de datos de mi perfil', p_cuerpo: $('form', d).t.value, p_responde: null }).then(function () { d.close(); toast('Enviado a la administración'); }).catch(fail); }, 'Enviar'); });
+      if (!est) $('#p-f').addEventListener('submit', function (e) {
+        e.preventDefault(); var f = e.target, b = $('button', f); busy(b, true, 'Guardando…');
+        rpc('guardar_perfil', { p_telefono: f.tel.value, p_mostrar: !!(f.most && f.most.checked), p_presentacion: f.pres.value }).then(function () { toast('Perfil actualizado'); }).catch(function (x) { toast(x.message || 'No se pudo guardar', true); }).then(function () { busy(b, false); });
+      });
+      $('#p-pass').addEventListener('click', passModal);
+      $('#p-ses').addEventListener('click', function () { var b = this; busy(b, true, 'Cerrando…'); SB.auth.signOut({ scope: 'others' }).then(function (r) { if (r && r.error) throw r.error; toast('Se cerraron las demás sesiones'); }).catch(fail).then(function () { busy(b, false); }); });
+    }).catch(fail);
+  }
+  function cropper(file) {
+    if (file.size > 20 * 1048576) { toast('La foto pesa demasiado. Elige una de menos de 20 MB.', true); return; }
+    var im = new Image(), url = URL.createObjectURL(file);
+    im.onerror = function () { URL.revokeObjectURL(url); toast('No se pudo abrir esa imagen. Usa una foto JPG o PNG.', true); };
+    im.onload = function () {
+      var S = 280, z = 1, x = 0, y = 0, base = S / Math.min(im.width, im.height);
+      var d = modal('<h3>Ajusta tu foto</h3><p class="jp-small">Arrastra la foto para centrar tu rostro y usa la barra para acercarla.</p><canvas class="jp-crop" width="' + S * 2 + '" height="' + S * 2 + '" tabindex="0" aria-label="Foto; muévela con las flechas"></canvas><label>Acercar<input type="range" name="z" min="1" max="4" step="0.01" value="1"></label>', function (dl) {
+        var b = $('[type=submit]', dl); busy(b, true, 'Guardando…');
+        function out(n, q) { var c = document.createElement('canvas'); c.width = c.height = n; draw(c.getContext('2d'), n); return c.toDataURL('image/jpeg', q); }
+        var mini = out(96, .8);
+        rpc('guardar_foto', { p_datos: out(360, .85), p_mini: mini }).then(function () { MINIS[ME.correo] = mini; dl.close(); paintAva(); toast('Foto actualizada'); if (VIEW === 'perfil') viewProfile(); }).catch(function (e) { busy(b, false); toast(e.message || 'No se pudo guardar', true); });
+      }, 'Usar esta foto');
+      d.addEventListener('close', function () { URL.revokeObjectURL(url); });
+      var c = $('canvas', d), g = c.getContext('2d'), p = null;
+      function draw(k, n) { var e = base * z * n / S, w = im.width * e, h = im.height * e; k.fillStyle = '#fff'; k.fillRect(0, 0, n, n); k.imageSmoothingQuality = 'high'; k.drawImage(im, (n - w) / 2 + x * n / S, (n - h) / 2 + y * n / S, w, h); }
+      function paint() { var mx = (im.width * base * z - S) / 2, my = (im.height * base * z - S) / 2; x = Math.max(-mx, Math.min(mx, x)); y = Math.max(-my, Math.min(my, y)); draw(g, S * 2); }
+      c.addEventListener('pointerdown', function (e) { p = [e.clientX - x, e.clientY - y]; c.setPointerCapture(e.pointerId); });
+      c.addEventListener('pointermove', function (e) { if (p) { x = e.clientX - p[0]; y = e.clientY - p[1]; paint(); } });
+      ['pointerup', 'pointercancel'].forEach(function (n) { c.addEventListener(n, function () { p = null; }); });
+      c.addEventListener('keydown', function (e) { var k = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] }[e.key]; if (k) { e.preventDefault(); x += k[0]; y += k[1]; paint(); } });
+      $('[name=z]', d).addEventListener('input', function () { var n = +this.value; x *= n / z; y *= n / z; z = n; paint(); });
+      paint();
+    };
+    im.src = url;
+  }
+  function verPerfil(m) {
+    rpc('perfil_publico', { p_correo: m }).then(function (p) {
+      if (!p) return; var tel = String(p.telefono || '').replace(/\D/g, '');
+      var d = modal('<div class="jp-card-p"><span class="jp-ava xl">' + (p.foto ? '<img src="' + esc(p.foto) + '" alt="">' : esc(iniciales(p.nombre))) + '</span><h3>' + esc(p.nombre) + '</h3><p class="jp-small">' + esc(ROLES[p.rol]) + (p.area ? ' · ' + esc(p.area) : '') + '</p>' + (p.presentacion ? '<p class="jp-pre">' + esc(p.presentacion) + '</p>' : '') +
+        '<p>' + esc(p.correo) + (tel ? '<br><a href="tel:' + tel + '">' + esc(p.telefono) + '</a>' : '') + '</p></div>', function (x) { x.close(); }, 'Cerrar');
+      $('[data-x]', d).remove();
+    }).catch(fail);
+  }
+  function resetPass(u) {
+    if (!u.habilitado) { toast('Primero habilita a este usuario.', true); return; }
+    modal('<h3>Restablecer contraseña</h3><p>La contraseña actual de <b>' + esc(u.nombre) + '</b> dejará de servir en el portal. Le llegará un correo a <b>' + esc(u.correo) + '</b> para entrar y crear una nueva.</p><p class="jp-small">Tú nunca ves ni escribes su contraseña.</p>', function (d) {
+      var b = $('[type=submit]', d); busy(b, true, 'Enviando…');
+      SB.from('perfiles').update({ tiene_clave: false, clave_pendiente: true }).eq('correo', u.correo).then(function (r) {
+        if (r.error) throw r.error; log('contraseña restablecida', u.correo); return sendLink(u.correo);
+      }).then(function (r) {
+        if (r.error) { toast('Se restableció, pero el correo no salió: ' + authMsg(r.error), true); return; }
+        toast('Contraseña restablecida y correo enviado'); return SB.from('perfiles').update({ invitado_en: new Date().toISOString() }).eq('correo', u.correo);
+      }).then(function () { d.close(); viewUsers(); }).catch(function (e) { d.close(); fail(e); });
+    }, 'Restablecer');
+  }
+
+  /* recuperación desde la página de acceso */
+  function recover(mail) {
+    var card = $('.jp-login-card');
+    card.innerHTML = '<h2>Recuperar contraseña</h2><p>Escribe tu correo y elige cómo quieres recuperarla.</p><label for="r-mail">Correo</label><input id="r-mail" type="email" autocomplete="email" value="' + esc(mail) + '">' +
+      '<div class="jp-opts"><button type="button" id="r-cod"><b>Recibir un código en mi correo</b><small>Lo más rápido. Entras con el código y creas una contraseña nueva.</small></button>' +
+      '<button type="button" id="r-wa" hidden><b>Escribir por WhatsApp</b><small>Abre un chat con la administración del centro.</small></button>' +
+      '<button type="button" id="r-adm"><b>Pedir ayuda a la administración</b><small>Si ya no usas ese correo o el código no te llega.</small></button></div><p class="jp-msg" role="status"></p><button type="button" class="link" id="r-back">Volver a iniciar sesión</button>';
+    var out = $('.jp-msg'), wa = '';
+    function m() { var v = $('#r-mail').value.trim().toLowerCase(); if (!okMail(v)) { out.textContent = 'Escribe primero tu correo.'; $('#r-mail').focus(); return ''; } return v; }
+    $('#r-back').addEventListener('click', function () { renderLogin(); });
+    rpc('ayuda_acceso').then(function (n) { var b = $('#r-wa'); if (n && b) { wa = n; b.hidden = false; } }).catch(function () {});
+    $('#r-wa').addEventListener('click', function () { var v = m(); if (v) window.open('https://wa.me/' + wa + '?text=' + encodeURIComponent('Hola. Olvidé mi contraseña de la Plataforma JPD Digital. Mi correo es ' + v + ' y mi nombre es: '), '_blank', 'noopener'); });
+    $('#r-adm').addEventListener('click', function () { var v = m(), b = this; if (!v) return; b.disabled = true; rpc('pedir_clave', { p_correo: v, p_medio: 'admin' }).then(function () { out.innerHTML = '<b>Listo.</b> Si ese correo tiene acceso, la administración recibió tu solicitud y te ayudará a entrar.'; }).catch(function (e) { out.textContent = authMsg(e); b.disabled = false; }); });
+    $('#r-cod').addEventListener('click', function () {
+      var v = m(), b = this; if (!v) return; b.disabled = true; out.textContent = 'Enviando…';
+      rpc('pedir_clave', { p_correo: v, p_medio: 'correo' }).then(function (r) { return r === 'enviar' ? sendLink(v) : {}; }).then(function (r) { if (r.error) throw r.error; codeStep(v, true); }).catch(function (e) { out.textContent = authMsg(e); b.disabled = false; });
+    });
+  }
+  /* el enlace del correo no gasta el acceso hasta que la persona pulsa «Entrar» (algunos correos abren los enlaces solos) */
+  function linkStep(h) {
+    renderLogin(); history.replaceState(null, '', location.pathname);
+    $('.jp-login-card').innerHTML = '<h2>Todo listo</h2><p>Pulsa el botón para entrar a la Plataforma JPD Digital desde este dispositivo.</p><button type="button" class="btn wide" id="t-in">Entrar</button><p class="jp-msg" role="status"></p><button type="button" class="link" id="t-back">Entrar de otra forma</button>';
+    $('#t-back').addEventListener('click', function () { renderLogin(); });
+    $('#t-in').addEventListener('click', function () {
+      var b = this; busy(b, true, 'Entrando…');
+      SB.auth.verifyOtp({ token_hash: h, type: 'email' }).then(function (r) { if (r.error) throw r.error; }).catch(function (x) { busy(b, false); $('.jp-msg').textContent = /expired|invalid/i.test((x.code || '') + x.message) ? 'Este enlace ya se usó o venció. Pide uno nuevo desde «Entrar de otra forma».' : authMsg(x); });
+    });
+  }
+  function codeStep(mail, rec) {
+    $('.jp-login-card').innerHTML = '<h2>Revisa tu correo</h2><p>' + (rec ? 'Si <b>' + esc(mail) + '</b> tiene acceso' : 'Enviamos un correo a <b>' + esc(mail) + '</b>. Si lo recibiste') + ', encontrarás un código y un enlace. Escribe el código aquí o abre el enlace.</p>' +
+      '<form id="k-f" novalidate><label for="k-c">Código</label><input id="k-c" class="jp-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10"><button class="btn" type="submit">Entrar con el código</button></form><p class="jp-msg" role="status"></p>' +
+      '<p class="jp-small">¿No llegó? Mira en correo no deseado o espera un minuto para pedir otro.</p><button type="button" class="link" id="k-back">' + (rec ? 'Probar otra forma' : 'Volver') + '</button>';
+    $('#k-c').focus(); $('#k-back').addEventListener('click', function () { if (rec) recover(mail); else renderLogin(); });
+    $('#k-f').addEventListener('submit', function (e) {
+      e.preventDefault(); var c = $('#k-c').value.replace(/\D/g, ''), b = $('#k-f button'), out = $('.jp-msg');
+      if (c.length < 6) { out.textContent = 'Escribe el código completo que llegó a tu correo.'; return; }
+      busy(b, true, 'Verificando…');
+      SB.auth.verifyOtp({ email: mail, token: c, type: 'email' }).then(function (r) { if (r.error) throw r.error; }).catch(function (x) { busy(b, false); out.textContent = authMsg(x); });
+    });
   }
 
   /* visitas (solo administradores) */
@@ -760,18 +946,18 @@
 
   /* ---------- navegación por rol ---------- */
   var VIEWS = {
-    admin: [['usuarios', 'Usuarios', viewUsers], ['solicitudes', 'Solicitudes', viewRequests], ['estudiantes', 'Estudiantes y notas', viewStudentsAdmin], ['consulta', 'Consultar notas', viewSections], ['tutores', 'Padres y tutores', viewTutors], ['mensajes', 'Mensajes', viewMessages], ['chat', 'Sala docente', viewChat], ['visitas', 'Visitas', viewVisits], ['config', 'Configuración', viewConfig], ['bitacora', 'Bitácora', viewLog]],
-    directivo: [['consulta', 'Calificaciones', viewSections], ['mensajes', 'Mensajes', viewMessages], ['chat', 'Sala docente', viewChat]],
-    administrativo: [['consulta', 'Calificaciones', viewSections], ['mensajes', 'Mensajes', viewMessages], ['chat', 'Sala docente', viewChat]],
-    docente: [['consulta', 'Mis secciones', viewSections], ['mensajes', 'Mensajes', viewMessages], ['chat', 'Sala docente', viewChat]],
-    estudiante: [['mias', 'Mis calificaciones', viewMine], ['mensajes', 'Mensajes', viewMessages]],
-    tutor: [['mias', 'Calificaciones', viewMine], ['mensajes', 'Mensajes', viewMessages]]
+    admin: [['usuarios', 'Usuarios', viewUsers], ['solicitudes', 'Solicitudes', viewRequests], ['estudiantes', 'Estudiantes y notas', viewStudentsAdmin], ['consulta', 'Consultar notas', viewSections], ['tutores', 'Padres y tutores', viewTutors], ['mensajes', 'Mensajes', viewMessages], ['chat', 'Sala docente', viewChat], ['visitas', 'Visitas', viewVisits], ['config', 'Configuración', viewConfig], ['bitacora', 'Bitácora', viewLog], ['perfil', 'Mi perfil', viewProfile]],
+    directivo: [['consulta', 'Calificaciones', viewSections], ['mensajes', 'Mensajes', viewMessages], ['chat', 'Sala docente', viewChat], ['perfil', 'Mi perfil', viewProfile]],
+    administrativo: [['consulta', 'Calificaciones', viewSections], ['mensajes', 'Mensajes', viewMessages], ['chat', 'Sala docente', viewChat], ['perfil', 'Mi perfil', viewProfile]],
+    docente: [['consulta', 'Mis secciones', viewSections], ['mensajes', 'Mensajes', viewMessages], ['chat', 'Sala docente', viewChat], ['perfil', 'Mi perfil', viewProfile]],
+    estudiante: [['mias', 'Mis calificaciones', viewMine], ['mensajes', 'Mensajes', viewMessages], ['perfil', 'Mi perfil', viewProfile]],
+    tutor: [['mias', 'Calificaciones', viewMine], ['mensajes', 'Mensajes', viewMessages], ['perfil', 'Mi perfil', viewProfile]]
   };
   function go(v) {
     var list = VIEWS[ME.rol] || []; var it = list.filter(function (x) { return x[0] === v; })[0] || list[0];
     VIEW = it[0]; try { sessionStorage.setItem('jpd-view', VIEW); } catch (e) {}
     $$('.jp-tabs button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.v === VIEW ? 'true' : 'false'); });
-    body('<p class="jp-load">Cargando…</p>'); it[2]();
+    body('<p class="jp-load">Cargando…</p>'); nagPaint(); it[2]();
   }
   function start(session) {
     var mail = (session.user.email || '').toLowerCase();
@@ -782,24 +968,32 @@
         $('#jp-out').addEventListener('click', function () { SB.auth.signOut().then(function () { renderLogin(); }); });
         return;
       }
+      AMR = readAmr(session);
+      if (AMR === 'password' && !r.data.tiene_clave) {
+        SB.auth.signOut({ scope: 'local' }).then(function () { renderLogin('Esa contraseña ya no es válida: la administración la restableció. Entra con el enlace que llegó a tu correo o pide un código.'); });
+        return;
+      }
       ME = r.data;
-      try { if (!sessionStorage.getItem('jpd-in')) { sessionStorage.setItem('jpd-in', '1'); log('inicio de sesión'); } } catch (e) {}
+      try { if (!sessionStorage.getItem('jpd-in')) { sessionStorage.setItem('jpd-in', '1'); log('inicio de sesión'); rpc('marcar_entrada').catch(function () {}); } } catch (e) {}
       if (location.hash.indexOf('access_token') > -1) history.replaceState(null, '', location.pathname);
       var list = VIEWS[ME.rol] || [];
       var saved = ''; try { saved = sessionStorage.getItem('jpd-view') || ''; } catch (e) {}
       VIEW = (list.filter(function (x) { return x[0] === saved; })[0] || list[0] || [''])[0];
       shell('Hola, ' + ME.nombre.split(' ')[0], ME.rol === 'admin' ? 'Panel de administración de la plataforma' : (ME.area || 'Plataforma JPD Digital'), list.length > 1 ? list.map(function (x) { return [x[0], x[1]]; }) : null);
       try { if (ME.rol === 'admin') localStorage.setItem('jpd-novis', '1'); } catch (e) {}
-      go(VIEW); startLive();
+      go(VIEW); startLive(); loadMinis(); if (ME.clave_pendiente) passModal();
     }).catch(function (e) { fail(e); renderLogin(); });
   }
 
   var started = false;
   SB.auth.onAuthStateChange(function (ev, session) {
     if (session && !started) { started = true; start(session); }
-    if (ev === 'SIGNED_OUT') { stopLive(); started = false; ME = null; AV = null; document.title = document.title.replace(/^\(\d+\) /, ''); try { sessionStorage.removeItem('jpd-in'); } catch (e) {} }
+    if (ev === 'SIGNED_OUT') { stopLive(); started = false; ME = null; AV = null; MINIS = {}; document.title = document.title.replace(/^\(\d+\) /, ''); try { sessionStorage.removeItem('jpd-in'); } catch (e) {} }
   });
+  var TH = (location.hash.match(/^#t=([\w-]{20,200})$/) || [])[1];
   SB.auth.getSession().then(function (r) {
+    if (TH && !r.data.session) { linkStep(TH); return; }
+    if (TH) history.replaceState(null, '', location.pathname);
     if (r.data.session) { if (!started) { started = true; start(r.data.session); } }
     else if (/error_description=/.test(location.hash)) renderLogin('El enlace ya no es válido o venció. Pide uno nuevo.');
     else renderLogin();

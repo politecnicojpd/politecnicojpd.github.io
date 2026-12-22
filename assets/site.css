@@ -756,3 +756,42 @@ button.jp-av:hover{background:var(--panel)}
   .jp-chat{grid-template-columns:minmax(0,1fr);height:auto}.jp-chat .jp-list{max-height:210px}.jp-chat section{height:min(520px,70vh)}
   .jp-head-act{width:100%}.jp-pop{right:auto;left:0}
 }
+
+/* perfil, fotos y contraseña */
+.jp-ava{position:relative;display:inline-grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:#dfe6f3;color:var(--navy);font:700 15px/1 var(--ff-d)}
+.jp-ava img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.jp-ava.sm{width:38px;height:38px;font-size:13.5px}.jp-ava.lg{width:64px;height:64px;font-size:21px}.jp-ava.xl{width:148px;height:148px;font-size:46px}
+.jp-ava .st{position:absolute;right:-2px;bottom:-1px;width:13px;height:13px;margin:0;background-color:#fff;box-shadow:0 0 0 2px #fff}
+.jp-ava .st.on{background:#1f8a4c}.jp-ava .st.away{background:var(--gold)}
+.jp-me{border:2px solid rgba(255,255,255,.55);border-radius:50%;padding:2px;background:none;line-height:0}.jp-me:hover{border-color:#fff}
+.jp-head{align-items:center}.jp-hi{flex:1 1 220px}
+.jp-who{display:flex;align-items:center;gap:10px}
+#ch-list button:has(.jp-ava){display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;align-items:center}
+#ch-list .jp-ava{grid-row:span 2}#ch-list b{align-self:end}#ch-list small{align-self:start}
+#ch-ver{float:right;margin-top:10px}
+.jp-nag{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:12px clamp(16px,3vw,30px);background:#fdf3dc;border-bottom:1px solid #ecd9a8}
+.jp-nag[hidden]{display:none}.jp-nag span{flex:1 1 260px}.jp-nag .btn{min-height:40px;padding:0 16px;font-size:15px}
+.jp-prof{display:grid;grid-template-columns:240px minmax(0,1fr);gap:clamp(24px,4vw,52px)}
+.jp-prof aside{text-align:center}.jp-prof aside h3{margin-top:14px;font-size:21px}.jp-prof aside .jp-actions{justify-content:center}
+.jp-prof section{padding:0 0 26px;margin:0 0 26px;border-bottom:1px solid var(--line);max-width:680px}.jp-prof section:last-child{border:0;margin:0;padding:0}
+.jp-prof section>h3{margin-bottom:12px;font-size:20px}.jp-prof form label{display:block;font-weight:700;font-size:14.5px}
+.jp-dl{margin:0}.jp-dl div{display:grid;grid-template-columns:130px minmax(0,1fr);gap:12px;padding:6px 0}.jp-dl dt{color:var(--muted)}.jp-dl dd{margin:0;overflow-wrap:anywhere}
+.jp-rules{list-style:none;display:flex;flex-wrap:wrap;gap:4px 18px;margin:8px 0 0;padding:0;font-size:14.5px;color:var(--muted)}
+.jp-rules li::before{content:"";display:inline-block;width:9px;height:9px;margin-right:7px;border:2px solid #8a95a8;border-radius:50%}
+.jp-rules li.ok{color:#155d2f}.jp-rules li.ok::before{background:#1f8a4c;border-color:#1f8a4c}
+.jp-crop{display:block;width:280px;height:280px;margin:6px auto 0;border-radius:50%;cursor:grab;touch-action:none;box-shadow:0 0 0 3px var(--line)}.jp-crop:active{cursor:grabbing}
+.jp-modal input[type=range]{padding:0;border:0;accent-color:var(--navy)}
+.jp-card-p{text-align:center}.jp-card-p h3{margin:14px 0 2px}
+.jp-login-card label.sp{margin-top:14px}
+.jp-pw{position:relative;display:block}.jp-pw input{padding-right:88px}.jp-pw button{position:absolute;right:6px;bottom:5px;border:0;background:none;padding:8px;color:var(--link);font-weight:700;font-size:14px}
+.jp-right{margin:12px 0 0;text-align:right}
+.jp-or{display:flex;align-items:center;gap:14px;margin:6px 0 16px;color:var(--muted)}.jp-or::before,.jp-or::after{content:"";flex:1;height:1px;background:var(--line)}
+.btn.wide{width:100%;justify-content:center}
+.jp-opts{display:grid;gap:10px;margin:18px 0 0}
+.jp-opts button{display:block;text-align:left;padding:14px 16px;border:1px solid #c9d2e3;border-radius:10px;background:#fff}.jp-opts button[hidden]{display:none}
+.jp-opts button:hover{border-color:var(--navy);background:var(--panel)}.jp-opts b,.jp-opts small{display:block}.jp-opts small{color:var(--muted)}
+.jp-login-card input.jp-code{font:700 26px/1.2 var(--ff-d);letter-spacing:.22em;text-align:center}
+@media(max-width:820px){.jp-prof{grid-template-columns:minmax(0,1fr)}.jp-hi{flex-basis:180px}}
+.jp-modal input[hidden]{display:none}
+.jp-prof .jp-in{font-weight:400;margin-top:6px}
+.jp-or + .btn + .jp-ask{border-top:0;padding-top:0}
