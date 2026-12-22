@@ -61,8 +61,10 @@
       '<form id="jp-f" novalidate><label for="jp-mail">Correo institucional</label><input id="jp-mail" type="email" autocomplete="email" placeholder="nombre.apellido@docente.edu.do" required>' +
       '<button class="btn" type="submit">Recibir enlace de acceso</button></form>' +
       '<p class="jp-msg" role="status">' + (msg || '') + '</p>' +
-      '<p class="jp-small">El acceso se habilita por invitación de la administración del centro. Si no recibes el correo, revisa la carpeta de correo no deseado o consulta en la secretaría.</p>' +
+      '<p class="jp-ask">¿Primera vez aquí? <button type="button" class="link" id="jp-ask">Solicitar acceso</button></p>' +
+      '<p class="jp-small">La administración del centro aprueba cada acceso. Si no recibes el correo, revisa la carpeta de correo no deseado o consulta en la secretaría.</p>' +
       '</div></div>';
+    $('#jp-ask').addEventListener('click', function () { requestForm($('#jp-mail').value.trim()); });
     $('#jp-f').addEventListener('submit', function (e) {
       e.preventDefault();
       var m = $('#jp-mail').value.trim().toLowerCase(), b = $('#jp-f button'), out = $('.jp-msg');
@@ -70,7 +72,7 @@
       busy(b, true, 'Verificando…');
       SB.rpc('puede_solicitar', { p_correo: m }).then(function (r) {
         if (r.error) throw r.error;
-        if (!r.data) { out.innerHTML = 'Tu acceso todavía no está disponible. La administración del centro te enviará el enlace cuando se habilite.'; return; }
+        if (!r.data) { out.innerHTML = 'Tu acceso todavía no está disponible. Puedes <button type="button" class="link" id="jp-ask2">solicitarlo a la administración</button>.'; $('#jp-ask2').addEventListener('click', function () { requestForm(m); }); return; }
         return sendLink(m).then(function (r2) {
           if (r2.error) throw r2.error;
           out.innerHTML = '<b>Listo.</b> Te enviamos un enlace de acceso a <b>' + esc(m) + '</b>. Ábrelo desde este mismo dispositivo.';
@@ -83,8 +85,9 @@
   function shell(title, sub, tabs) {
     var t = tabs ? '<nav class="jp-tabs" role="tablist">' + tabs.map(function (x) { return '<button type="button" role="tab" data-v="' + x[0] + '"' + (x[0] === VIEW ? ' aria-selected="true"' : '') + '>' + esc(x[1]) + '</button>'; }).join('') + '</nav>' : '';
     root.innerHTML = '<div class="jp-app"><header class="jp-head"><div><p class="kicker">' + esc(ROLES[ME.rol] || '') + '</p><h2>' + esc(title) + '</h2><p class="jp-sub">' + esc(sub) + '</p></div>' +
-      '<button class="btn ghost-d" type="button" id="jp-out">Cerrar sesión</button></header>' + t + '<div id="jp-body" class="jp-body"><p class="jp-load">Cargando…</p></div></div>';
-    $('#jp-out').addEventListener('click', function () { SB.auth.signOut().then(function () { location.hash = ''; renderLogin('Cerraste la sesión.'); }); });
+      '<div class="jp-head-act"><button class="jp-bell" type="button" id="jp-bell" aria-expanded="false" aria-controls="jp-pop" aria-label="Notificaciones">' + BELL + '<span class="jp-badge" hidden></span></button><button class="btn ghost-d" type="button" id="jp-out">Cerrar sesión</button><div class="jp-pop" id="jp-pop" role="region" aria-label="Notificaciones" hidden></div></div></header>' + t + '<div id="jp-body" class="jp-body"><p class="jp-load">Cargando…</p></div></div>';
+    $('#jp-out').addEventListener('click', function () { stopLive(); SB.auth.signOut().then(function () { location.hash = ''; renderLogin('Cerraste la sesión.'); }); });
+    wireBell();
     $$('.jp-tabs button').forEach(function (b) { b.addEventListener('click', function () { go(b.dataset.v); }); });
   }
   function body(html) { var b = $('#jp-body'); if (b) b.innerHTML = html; return b; }
@@ -226,9 +229,9 @@
     }).catch(fail);
   }
 
-  function modal(html, onSubmit) {
+  function modal(html, onSubmit, ok) {
     var d = document.createElement('dialog'); d.className = 'jp-modal';
-    d.innerHTML = '<form method="dialog">' + html + '<div class="jp-actions end"><button class="btn ghost-d" value="cancel" type="button" data-x>Cancelar</button><button class="btn" type="submit">Guardar</button></div></form>';
+    d.innerHTML = '<form method="dialog">' + html + '<div class="jp-actions end"><button class="btn ghost-d" value="cancel" type="button" data-x>Cancelar</button><button class="btn" type="submit">' + (ok || 'Guardar') + '</button></div></form>';
     document.body.appendChild(d); d.showModal();
     $('[data-x]', d).addEventListener('click', function () { d.close(); });
     d.addEventListener('close', function () { d.remove(); });
@@ -491,6 +494,7 @@
       body('<div class="jp-card"><h3>Solicitud de enlace desde la página de acceso</h3>' +
         '<label class="jp-check"><input type="checkbox" id="c-pub"' + (c.solicitud_publica === true ? ' checked' : '') + '> Permitir que los usuarios <b>habilitados</b> pidan su propio enlace escribiendo su correo en /acceso/</label>' +
         '<p class="jp-small">Desactivado: solo tú envías los enlaces desde «Usuarios» (los administradores siempre pueden pedir el suyo). Activado: cualquier usuario habilitado puede pedir un enlace nuevo cuando lo necesite.</p></div>' +
+        '<div class="jp-card"><h3>Solicitudes de acceso</h3><label class="jp-check"><input type="checkbox" id="c-sol"' + (c.solicitudes_abiertas === false ? '' : ' checked') + '> Recibir solicitudes de personas que no están en el listado</label><p class="jp-small">Pedir acceso no concede nada: cada solicitud espera tu aprobación en la campanita.</p></div>' +
         '<div class="jp-card"><h3>Carpeta del Registro Digital</h3><form id="c-reg"><label for="c-base">Dirección de la carpeta en OneDrive</label><input id="c-base" class="jp-in" type="url" value="' + esc(c.registros_base || '') + '"><div class="jp-actions"><button class="btn" type="submit">Guardar</button></div></form>' +
         '<p class="jp-small">Los botones «Abrir registro» usan esta carpeta. Cada persona entra con su cuenta institucional y solo abre los archivos que OneDrive ya le permite. Secciones con enlace: ' + esc(Object.keys(c.registros_rutas || {}).sort().join(', ') || 'ninguna todavía; se crean al cargar el ZIP') + '.</p></div>' +
         '<div class="jp-card"><h3>Correo de envío</h3><p class="jp-small">Los enlaces se envían desde el servidor de correo configurado en Supabase (Authentication → Emails → SMTP Settings). Sin un servidor propio, Supabase solo permite unos pocos correos por hora.</p></div>');
@@ -498,6 +502,10 @@
         e.preventDefault(); var u = okBase($('#c-base').value);
         if (!u) { toast('Pega la dirección de la carpeta en OneDrive (…sharepoint.com/…).', true); return; }
         SB.from('config').upsert({ clave: 'registros_base', valor: u }).then(function (x) { if (x.error) throw x.error; log('carpeta del Registro Digital actualizada'); toast('Configuración guardada'); }).catch(fail);
+      });
+      $('#c-sol').addEventListener('change', function () {
+        var v = this.checked;
+        SB.from('config').upsert({ clave: 'solicitudes_abiertas', valor: v }).then(function (x) { if (x.error) throw x.error; log('solicitudes de acceso ' + (v ? 'abiertas' : 'cerradas')); toast('Configuración guardada'); }).catch(fail);
       });
       $('#c-pub').addEventListener('change', function () {
         var v = this.checked;
@@ -517,14 +525,247 @@
 
   function fail(e) { console.error(e); var m = (e && (e.message || e.error_description)) || String(e); toast('Error: ' + m, true); var b = $('#jp-body'); if (b && /Cargando/.test(b.textContent)) b.innerHTML = '<p class="jp-empty">No se pudo cargar: ' + esc(m) + '</p>'; }
 
+  /* ---------- comunicación: campanita, solicitudes, mensajes, chat del personal y visitas ---------- */
+  var AV = null, TIMER = 0, CHTIMER = 0, CHAN = null, CH = { para: '' }, DIR = [], MEDIT = { sel: null };
+  var BELL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 22a2.4 2.4 0 0 0 2.4-2.2H9.6A2.4 2.4 0 0 0 12 22zm7-6.2-1.7-1.9V10a5.4 5.4 0 0 0-4.1-5.3V4a1.2 1.2 0 0 0-2.4 0v.7A5.4 5.4 0 0 0 6.7 10v3.9L5 15.8v1.7h14z"/></svg>';
+  var ASK = ['docente', 'administrativo', 'directivo', 'estudiante', 'tutor'];
+  function isStaff(r) { return ['admin', 'directivo', 'docente', 'administrativo'].indexOf(r) > -1; }
+  function rpc(f, a) { return SB.rpc(f, a || {}).then(function (r) { if (r.error) throw r.error; return r.data; }); }
+  function hace(t) {
+    var s = Math.max(0, (Date.now() - new Date(t)) / 1000);
+    return s < 60 ? 'ahora' : s < 3600 ? 'hace ' + Math.floor(s / 60) + ' min' : s < 86400 ? 'hace ' + Math.floor(s / 3600) + ' h' : fecha(t);
+  }
+  function roleOpts(list, sel) { return list.map(function (k) { return '<option value="' + k + '"' + (k === sel ? ' selected' : '') + '>' + ROLES[k] + '</option>'; }).join(''); }
+  function chatCount(a) { return (a.chat || []).reduce(function (n, c) { return n + c.n; }, 0); }
+
+  function poll() {
+    if (!ME) return Promise.resolve();
+    return rpc('mis_avisos').then(function (a) { if (!a || !ME) return; AV = a; paintBell(); }).catch(function (e) { console.warn('avisos', e); });
+  }
+  function paintBell() {
+    var b = $('#jp-bell'); if (!b || !AV) return;
+    var nc = chatCount(AV), n = AV.n_solicitudes + AV.n_mensajes + nc, i = $('.jp-badge', b);
+    i.textContent = n > 99 ? '99+' : n; i.hidden = !n; b.classList.toggle('on', !!n);
+    b.setAttribute('aria-label', n ? 'Notificaciones: ' + n + ' sin atender' : 'Notificaciones: ninguna pendiente');
+    document.title = (n ? '(' + n + ') ' : '') + document.title.replace(/^\(\d+\) /, '');
+    [['solicitudes', AV.n_solicitudes], ['mensajes', AV.n_mensajes], ['chat', nc]].forEach(function (x) {
+      var t = $('.jp-tabs [data-v="' + x[0] + '"]'); if (!t) return;
+      var s = $('.jp-dot', t); if (!s) { s = document.createElement('span'); s.className = 'jp-dot'; t.appendChild(s); }
+      s.textContent = x[1]; s.hidden = !x[1];
+    });
+    if (!$('#jp-pop').hidden) paintPop();
+  }
+  function paintPop() {
+    var h = '';
+    if (AV.n_solicitudes) h += '<h4>Solicitudes de acceso</h4>' + AV.solicitudes.map(function (s) {
+      return '<div class="jp-av"><b>' + esc(s.nombre) + '</b><small>' + esc(s.correo) + '</small><small>' + esc(ROLES[s.rol] || s.rol) + ' · ' + (s.en_listado ? 'está en tu listado' : 'no está en tu listado') + ' · ' + hace(s.creado_en) + '</small>' +
+        '<span class="jp-av-act"><button type="button" class="btn" data-ap="' + s.id + '">Aprobar</button><button type="button" class="btn ghost-d" data-re="' + s.id + '">Rechazar</button></span></div>';
+    }).join('') + (AV.n_solicitudes > AV.solicitudes.length ? '<button type="button" class="link" data-go="solicitudes">Ver las ' + AV.n_solicitudes + ' solicitudes</button>' : '');
+    if (AV.n_mensajes) h += '<h4>Mensajes</h4>' + AV.mensajes.map(function (m) { return '<button type="button" class="jp-av" data-go="mensajes" data-msg="' + m.id + '"><b>' + esc(m.asunto) + '</b><small>' + esc(m.de_nombre) + ' · ' + hace(m.creado_en) + '</small></button>'; }).join('');
+    if (AV.chat.length) h += '<h4>Sala docente</h4>' + AV.chat.map(function (c) { return '<button type="button" class="jp-av" data-go="chat" data-con="' + esc(c.con) + '"><b>' + (c.con ? esc(c.nombre) : 'Sala general') + '</b><small>' + c.n + (c.n === 1 ? ' mensaje nuevo' : ' mensajes nuevos') + ' · ' + hace(c.ultimo) + '</small></button>'; }).join('');
+    $('#jp-pop').innerHTML = '<header><h3>Notificaciones</h3></header>' + (h || '<p class="jp-empty">Estás al día. No hay nada pendiente.</p>');
+  }
+  function wireBell() {
+    var b = $('#jp-bell'), p = $('#jp-pop');
+    function close() { p.hidden = true; b.setAttribute('aria-expanded', 'false'); }
+    b.addEventListener('click', function () { var o = p.hidden; if (!o) { close(); return; } p.hidden = false; b.setAttribute('aria-expanded', 'true'); if (AV) paintPop(); else p.innerHTML = '<p class="jp-load">Cargando…</p>'; poll(); });
+    p.addEventListener('click', function (e) {
+      var x = e.target.closest('button'); if (!x) return;
+      var id = +(x.dataset.ap || x.dataset.re || 0);
+      if (id) { var s = AV.solicitudes.filter(function (q) { return q.id === id; })[0]; close(); if (s) solve(s, !!x.dataset.ap); return; }
+      if (x.dataset.go) { close(); if (x.dataset.go === 'chat') CH.para = x.dataset.con || ''; if (x.dataset.msg) MEDIT.sel = +x.dataset.msg; go(x.dataset.go); }
+    });
+    root.addEventListener('keydown', function (e) { if (e.key === 'Escape' && p.isConnected && !p.hidden) { close(); b.focus(); } });
+    document.addEventListener('click', function (e) { if (p.isConnected && !p.hidden && !p.contains(e.target) && !b.contains(e.target)) close(); });
+  }
+  function startLive() {
+    stopLive(); poll(); TIMER = setInterval(poll, 45000);
+    var t = 0;
+    function ping(x) { clearTimeout(t); t = setTimeout(function () { poll(); if (x === 'chat' && VIEW === 'chat') thread(); if (x === 'sol' && VIEW === 'solicitudes') viewRequests(); }, 250); }
+    CHAN = SB.channel('jpd-avisos')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'mensajes' }, function () { ping('men'); })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_mensajes' }, function () { ping('chat'); })
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'solicitudes' }, function () { ping('sol'); }).subscribe();
+  }
+  function stopLive() { clearInterval(TIMER); clearInterval(CHTIMER); if (CHAN) { SB.removeChannel(CHAN); CHAN = null; } }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && ME) poll(); });
+
+  /* solicitudes de acceso */
+  function requestForm(mail) {
+    var d = modal('<h3>Solicitar acceso</h3><p class="jp-small">La administración del centro revisará tu solicitud. Si la aprueba, recibirás el enlace de acceso en tu correo.</p>' +
+      '<label>Nombre completo<input name="nombre" required minlength="5" maxlength="120" autocomplete="name"></label>' +
+      '<label>Correo<input name="correo" type="email" required maxlength="160" value="' + esc(mail) + '"></label>' +
+      '<label>Soy<select name="rol">' + roleOpts(ASK, 'docente') + '</select></label>' +
+      '<label>Detalle para identificarte (opcional)<textarea name="detalle" maxlength="400" rows="3" placeholder="Área, curso o sección, o nombre del estudiante que representas"></textarea></label><p class="jp-msg" role="status"></p>', function (d) {
+      var f = $('form', d), b = $('[type=submit]', d), m = f.correo.value.trim().toLowerCase(), out = $('.jp-msg', d);
+      if (!okMail(m)) { out.textContent = 'Escribe un correo válido.'; return; }
+      busy(b, true, 'Enviando…');
+      rpc('solicitar_acceso', { p_correo: m, p_nombre: f.nombre.value.trim(), p_rol: f.rol.value, p_detalle: f.detalle.value.trim() }).then(function (r) {
+        var t = { ok: 'Solicitud enviada. La administración la revisará y te llegará el enlace al correo si se aprueba.', ya: 'Ya tienes una solicitud en revisión con ese correo.', cerradas: 'Las solicitudes están cerradas por el momento. Comunícate con la secretaría del centro.', limite: 'Se recibieron demasiadas solicitudes. Intenta más tarde.', invalida: 'Revisa el nombre y el correo.' }[r];
+        if (r === 'ok' || r === 'ya') { d.close(); var o = $('.jp-login-card > .jp-msg'); if (o) o.innerHTML = '<b>' + esc(t) + '</b>'; } else out.textContent = t || 'No se pudo enviar.';
+      }).catch(function (e) { out.textContent = 'No se pudo enviar: ' + (e.message || e); }).then(function () { busy(b, false); });
+    }, 'Enviar solicitud');
+    return d;
+  }
+  function solve(s, ok) {
+    if (!ok) {
+      modal('<h3>Rechazar solicitud</h3><p>La solicitud de <b>' + esc(s.nombre) + '</b> (' + esc(s.correo) + ') quedará rechazada y no tendrá acceso. No se le envía ningún correo.</p>', function (d) {
+        rpc('resolver_solicitud', { p_id: s.id, p_aprobar: false, p_nombre: null, p_rol: null }).then(function () { d.close(); log('solicitud rechazada', s.correo); toast('Solicitud rechazada'); after(); }).catch(fail);
+      }, 'Rechazar');
+      return;
+    }
+    modal('<h3>Aprobar acceso</h3><p>' + esc(s.correo) + '</p>' + (s.en_listado
+      ? '<p class="jp-small">Ya está en tu listado: conserva el nombre y el rol que le asignaste, y queda habilitado.</p>'
+      : '<p class="jp-small">No está en tu listado. Confirma su identidad antes de aprobar; se agregará a «Usuarios».</p><label>Nombre completo<input name="nombre" required value="' + esc(s.nombre) + '"></label><label>Rol<select name="rol">' + roleOpts(ASK, s.rol) + '</select></label>') +
+      '<label class="jp-check"><input type="checkbox" name="env" checked> Enviarle ahora el enlace de acceso</label>', function (d) {
+      var f = $('form', d), b = $('[type=submit]', d), env = f.env.checked, rol = f.rol ? f.rol.value : s.rol;
+      busy(b, true, 'Aprobando…');
+      rpc('resolver_solicitud', { p_id: s.id, p_aprobar: true, p_nombre: f.nombre ? f.nombre.value.trim() : null, p_rol: rol }).then(function () {
+        log('solicitud aprobada', s.correo);
+        var tip = rol === 'estudiante' || rol === 'tutor' ? ' Falta vincularlo con el estudiante para que vea notas.' : '';
+        if (!env) { toast('Acceso aprobado.' + tip); return; }
+        return sendLink(s.correo).then(function (r) {
+          if (r.error) { toast('Aprobado, pero el enlace no salió: ' + r.error.message + '. Envíalo desde «Usuarios».', true); return; }
+          log('enlace enviado', s.correo); toast('Aprobado y enlace enviado.' + tip);
+          return SB.from('perfiles').update({ invitado_en: new Date().toISOString() }).eq('correo', s.correo);
+        });
+      }).then(function () { d.close(); after(); }).catch(function (e) { busy(b, false); d.close(); fail(e); after(); });
+    }, 'Aprobar');
+  }
+  function after() { poll(); if (VIEW === 'solicitudes') viewRequests(); if (VIEW === 'usuarios') viewUsers(); }
+  function viewRequests() {
+    Promise.all([SB.from('solicitudes').select('*').order('creado_en', { ascending: false }).limit(200), SB.from('perfiles').select('correo')]).then(function (rs) {
+      if (rs[0].error) throw rs[0].error; if (VIEW !== 'solicitudes') return;
+      var known = {}; (rs[1].data || []).forEach(function (p) { known[p.correo] = 1; });
+      var all = rs[0].data.map(function (s) { s.en_listado = !!known[s.correo]; return s; });
+      var pen = all.filter(function (s) { return s.estado === 'pendiente'; }), res = all.filter(function (s) { return s.estado !== 'pendiente'; });
+      var b = body('<h3 class="jp-h first">Por revisar</h3>' + (pen.length ? '<div class="jp-reqs">' + pen.map(function (s) {
+        return '<article class="jp-req"><div><b>' + esc(s.nombre) + '</b><span>' + esc(s.correo) + '</span>' + (s.detalle ? '<p>' + esc(s.detalle) + '</p>' : '') + '<small>' + fecha(s.creado_en) + '</small></div>' +
+          '<div class="jp-tags"><span class="jp-pill">' + esc(ROLES[s.rol] || s.rol) + '</span><span class="jp-pill ' + (s.en_listado ? 'ok">En tu listado' : 'warn">No está en tu listado') + '</span></div>' +
+          '<div class="jp-actions"><button type="button" class="btn" data-ap="' + s.id + '">Aprobar</button><button type="button" class="btn ghost-d" data-re="' + s.id + '">Rechazar</button></div></article>';
+      }).join('') + '</div>' : '<p class="jp-empty">No hay solicitudes pendientes. Cuando alguien pida acceso desde la página, aparecerá aquí y en la campanita.</p>') +
+        (res.length ? '<h3 class="jp-h">Resueltas</h3><div class="jp-scroll"><table class="jp-t"><thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Decisión</th><th>Fecha</th></tr></thead><tbody>' + res.map(function (s) { return '<tr><td>' + esc(s.nombre) + '</td><td>' + esc(s.correo) + '</td><td>' + esc(ROLES[s.rol] || s.rol) + '</td><td>' + (s.estado === 'aprobada' ? 'Aprobada' : 'Rechazada') + '</td><td>' + fecha(s.resuelto_en) + '</td></tr>'; }).join('') + '</tbody></table></div>' : ''));
+      $$('[data-ap],[data-re]', b).forEach(function (x) { x.addEventListener('click', function () { var id = +(x.dataset.ap || x.dataset.re); solve(pen.filter(function (s) { return s.id === id; })[0], !!x.dataset.ap); }); });
+    }).catch(fail);
+  }
+
+  /* mensajes */
+  var GRUPOS = { personal: 'Todo el personal', docente: 'Docentes', administrativo: 'Personal administrativo', directivo: 'Equipo directivo', estudiante: 'Estudiantes', tutor: 'Padres, madres y tutores', admin: 'Administración del portal' };
+  function dest(m) { return m.para_tipo === 'todos' ? 'Todos los miembros' : m.para_tipo === 'rol' ? GRUPOS[m.para_valor] : m.para_valor === ME.correo ? 'Ti' : m.para_valor; }
+  function compose(re) {
+    var jefe = !re && (ME.rol === 'admin' || ME.rol === 'directivo');
+    (jefe ? rpc('directorio', { p_todos: true }) : Promise.resolve([])).then(function (ps) {
+      modal('<h3>' + (re ? 'Responder a ' + esc(re.de_nombre) : 'Nuevo mensaje') + '</h3>' +
+        (jefe ? '<label>Para<select name="para"><option value="todos">Todos los miembros</option>' + Object.keys(GRUPOS).map(function (g) { return '<option value="rol:' + g + '">' + GRUPOS[g] + '</option>'; }).join('') + '<optgroup label="Una persona">' + ps.filter(function (p) { return p.correo !== ME.correo; }).map(function (p) { return '<option value="correo:' + esc(p.correo) + '">' + esc(p.nombre) + ' · ' + ROLES[p.rol] + '</option>'; }).join('') + '</optgroup></select></label>'
+          : re ? '' : '<p class="jp-small">Tu mensaje llega a la administración del portal.</p>') +
+        '<label>Asunto<input name="asunto" required minlength="2" maxlength="140" value="' + (re ? esc((/^Re: /.test(re.asunto) ? '' : 'Re: ') + re.asunto).slice(0, 140) : '') + '"></label>' +
+        '<label>Mensaje<textarea name="cuerpo" required rows="6" maxlength="4000"></textarea></label>', function (d) {
+        var f = $('form', d), b = $('[type=submit]', d), v = jefe ? f.para.value.split(':') : ['rol', 'admin'];
+        busy(b, true, 'Enviando…');
+        rpc('enviar_mensaje', { p_tipo: v[0], p_valor: v[1] || null, p_asunto: f.asunto.value, p_cuerpo: f.cuerpo.value, p_responde: re ? re.id : null })
+          .then(function () { d.close(); toast('Mensaje enviado'); if (VIEW === 'mensajes') viewMessages(); }).catch(function (e) { busy(b, false); toast(e.message || 'No se pudo enviar', true); });
+      }, 'Enviar');
+    }).catch(fail);
+  }
+  function viewMessages() {
+    Promise.all([SB.from('mensajes').select('*').order('creado_en', { ascending: false }).limit(200), SB.rpc('marcar_leido', { p_clave: 'mensajes' })]).then(function (rs) {
+      if (rs[0].error) throw rs[0].error; if (VIEW !== 'mensajes') return;
+      var ms = rs[0].data; poll();
+      body('<div class="jp-actions"><button class="btn" type="button" id="m-new">' + (ME.rol === 'admin' || ME.rol === 'directivo' ? 'Escribir mensaje' : 'Escribir a la administración') + '</button></div>' +
+        (ms.length ? '<div class="jp-split"><ul class="jp-list" id="m-list">' + ms.map(function (m) { return '<li><button type="button" data-id="' + m.id + '"><b>' + esc(m.asunto) + '</b><small>' + (m.de === ME.correo ? 'Enviado a: ' + esc(dest(m)) : esc(m.de_nombre)) + ' · ' + hace(m.creado_en) + '</small></button></li>'; }).join('') + '</ul><div id="m-det"></div></div>' : '<p class="jp-empty">Todavía no hay mensajes.</p>'));
+      $('#m-new').addEventListener('click', function () { compose(null); });
+      if (!ms.length) return;
+      function show(id) {
+        var m = ms.filter(function (x) { return x.id === id; })[0] || ms[0], mine = m.de === ME.correo; MEDIT.sel = null;
+        $$('#m-list button').forEach(function (x) { x.classList.toggle('on', +x.dataset.id === m.id); });
+        $('#m-det').innerHTML = '<article class="jp-card"><h3>' + esc(m.asunto) + '</h3><p class="jp-small">De ' + esc(mine ? 'ti' : m.de_nombre) + ' para ' + esc(dest(m)) + ' · ' + fecha(m.creado_en) + '</p><div class="jp-pre">' + esc(m.cuerpo) + '</div><div class="jp-actions">' + (mine ? '<button type="button" class="link danger" id="m-del">Eliminar para todos</button>' : '<button type="button" class="btn ghost-d" id="m-re">Responder</button>') + '</div></article>';
+        if (mine) $('#m-del').addEventListener('click', function () { modal('<h3>Eliminar mensaje</h3><p>Se borrará también para quienes lo recibieron. No se puede deshacer.</p>', function (d) { SB.from('mensajes').delete().eq('id', m.id).then(function (r) { if (r.error) throw r.error; d.close(); viewMessages(); }).catch(fail); }, 'Eliminar'); });
+        else $('#m-re').addEventListener('click', function () { compose(m); });
+      }
+      $('#m-list').addEventListener('click', function (e) { var x = e.target.closest('[data-id]'); if (x) show(+x.dataset.id); });
+      show(MEDIT.sel);
+    }).catch(fail);
+  }
+
+  /* chat del personal */
+  function estado(p) { return p.segundos != null && p.segundos < 150 ? 'on' : p.segundos != null && p.segundos < 900 ? 'away' : 'off'; }
+  function estadoTxt(p) { var s = estado(p); return s === 'on' ? 'En línea' : s === 'away' ? 'Ausente' : p.visto_en ? 'Visto ' + hace(p.visto_en) : 'Aún no ha entrado'; }
+  function viewChat() {
+    body('<div class="jp-chat"><aside><p class="jp-on" id="ch-on"></p><ul class="jp-list" id="ch-list"></ul></aside><section><header id="ch-h"></header><div id="ch-msgs" tabindex="0" aria-label="Conversación"><p class="jp-load">Cargando…</p></div>' +
+      '<form id="ch-f"><textarea id="ch-t" rows="1" maxlength="2000" placeholder="Escribe un mensaje" aria-label="Escribe un mensaje"></textarea><button class="btn" type="submit">Enviar</button></form></section></div>');
+    $('#ch-list').addEventListener('click', function (e) { var x = e.target.closest('[data-c]'); if (!x) return; CH.para = x.dataset.c; $('#ch-msgs').dataset.k = ''; people(); thread(); $('#ch-t').focus(); });
+    $('#ch-t').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#ch-f button').click(); } });
+    $('#ch-f').addEventListener('submit', function (e) {
+      e.preventDefault(); var t = $('#ch-t'), v = t.value.trim(), b = $('#ch-f button'); if (!v || b.disabled) return;
+      b.disabled = true;
+      rpc('enviar_chat', { p_para: CH.para || null, p_texto: v }).then(function () { t.value = ''; return thread(); }).catch(function (x) { toast(x.message || 'No se pudo enviar', true); }).then(function () { b.disabled = false; });
+    });
+    $('#ch-msgs').addEventListener('click', function (e) { var x = e.target.closest('[data-del]'); if (!x) return; SB.from('chat_mensajes').delete().eq('id', +x.dataset.del).then(function (r) { if (r.error) throw r.error; thread(); }).catch(fail); });
+    loadPeople().then(thread).catch(fail);
+    clearInterval(CHTIMER); var k = 0;
+    CHTIMER = setInterval(function () { if (VIEW !== 'chat') { clearInterval(CHTIMER); return; } if (document.hidden) return; thread(); if (++k % 3 === 0) loadPeople().catch(function () {}); }, 12000);
+  }
+  function loadPeople() { return rpc('directorio', { p_todos: false }).then(function (d) { DIR = d.filter(function (p) { return p.correo !== ME.correo; }); people(); }); }
+  function people() {
+    var ul = $('#ch-list'); if (!ul) return;
+    var un = {}; ((AV && AV.chat) || []).forEach(function (c) { un[c.con] = c.n; });
+    var ord = { on: 0, away: 1, off: 2 }, l = DIR.slice().sort(function (a, b) { return ord[estado(a)] - ord[estado(b)] || a.nombre.localeCompare(b.nombre); });
+    function dot(k) { return un[k] && k !== CH.para ? '<span class="jp-dot">' + un[k] + '</span>' : ''; }
+    var n = l.filter(function (p) { return estado(p) === 'on'; }).length;
+    $('#ch-on').innerHTML = '<i class="st on"></i>' + (n ? n + (n === 1 ? ' colega en línea' : ' colegas en línea') : 'Solo tú en línea');
+    ul.innerHTML = '<li><button type="button" data-c=""' + (CH.para ? '' : ' class="on"') + '><b>Sala general ' + dot('') + '</b><small>Todo el personal</small></button></li>' + l.map(function (p) {
+      return '<li><button type="button" data-c="' + esc(p.correo) + '"' + (CH.para === p.correo ? ' class="on"' : '') + '><b><i class="st ' + estado(p) + '"></i>' + esc(p.nombre) + ' ' + dot(p.correo) + '</b><small>' + estadoTxt(p) + ' · ' + esc(p.area || ROLES[p.rol]) + '</small></button></li>';
+    }).join('');
+    var c = DIR.filter(function (p) { return p.correo === CH.para; })[0];
+    $('#ch-h').innerHTML = CH.para ? '<b>' + esc(c ? c.nombre : CH.para) + '</b><small>' + (c ? estadoTxt(c) + ' · ' : '') + 'Conversación privada entre ustedes dos</small>' : '<b>Sala general</b><small>La ven docentes, dirección y personal administrativo</small>';
+  }
+  function thread() {
+    var box = $('#ch-msgs'); if (!box) return Promise.resolve();
+    var para = CH.para, q = SB.from('chat_mensajes').select('*').order('creado_en', { ascending: false }).limit(100);
+    if (para) q = q.or('and(de.eq."' + para + '",para.eq."' + ME.correo + '"),and(de.eq."' + ME.correo + '",para.eq."' + para + '")'); else q = q.is('para', null);
+    return q.then(function (r) {
+      if (r.error) throw r.error; if (!box.isConnected || para !== CH.para) return;
+      var ms = r.data.reverse(), key = para + '|' + ms.map(function (m) { return m.id; }).join(); if (box.dataset.k === key) return;
+      var first = !box.dataset.k, end = box.scrollHeight - box.scrollTop - box.clientHeight < 90; box.dataset.k = key; var day = '';
+      box.innerHTML = ms.map(function (m) {
+        var mine = m.de === ME.correo, dt = new Date(m.creado_en), d = dt.toLocaleDateString('es-DO', { weekday: 'long', day: 'numeric', month: 'long' }), h = d !== day ? '<p class="jp-day">' + d + '</p>' : ''; day = d;
+        return h + '<div class="jp-bub' + (mine ? ' me' : '') + '">' + (mine || para ? '' : '<b>' + esc(m.de_nombre) + '</b>') + '<span>' + esc(m.texto) + '</span><small>' + dt.toLocaleTimeString('es-DO', { hour: 'numeric', minute: '2-digit' }) + (mine || (ME.rol === 'admin' && !para) ? ' · <button type="button" data-del="' + m.id + '">Borrar</button>' : '') + '</small></div>';
+      }).join('') || '<p class="jp-empty">Todavía no hay mensajes. Escribe el primero.</p>';
+      if (first || end || (ms.length && ms[ms.length - 1].de === ME.correo)) box.scrollTop = box.scrollHeight;
+      if (!document.hidden) return SB.rpc('marcar_leido', { p_clave: 'chat:' + para }).then(poll).then(people);
+    }).catch(function (e) { console.warn(e); });
+  }
+
+  /* visitas (solo administradores) */
+  function viewVisits(d) {
+    d = typeof d === 'number' ? d : 30;
+    rpc('estadisticas', { p_dias: d }).then(function (s) {
+      if (VIEW !== 'visitas') return;
+      var N = function (n) { return Number(n || 0).toLocaleString('es-DO'); }, max = Math.max.apply(null, s.serie.map(function (x) { return x.p; }).concat(1));
+      var dd = function (x) { return new Date(x + 'T12:00:00').toLocaleDateString('es-DO', { day: 'numeric', month: 'short' }); };
+      var dif = s.antes ? Math.round((s.personas - s.antes) / s.antes * 100) : null, rm = Math.max.apply(null, s.rutas.map(function (x) { return x.v; }).concat(1));
+      function pag(r) { if (r === '/') return 'Portada'; try { r = decodeURIComponent(r); } catch (e) {} r = r.replace(/^\/|\/$/g, '').replace(/-/g, ' '); return r.charAt(0).toUpperCase() + r.slice(1); }
+      body('<div class="jp-range" role="group" aria-label="Período">' + [7, 30, 90].map(function (n) { return '<button type="button" data-d="' + n + '" aria-pressed="' + (n === d) + '">' + n + ' días</button>'; }).join('') + '</div>' +
+        '<dl class="jp-kpis"><div><dt>En el sitio ahora</dt><dd>' + N(s.ahora) + '</dd><small>Últimos 5 minutos</small></div><div><dt>Visitantes hoy</dt><dd>' + N(s.hoy) + '</dd><small>' + N(s.paginas_hoy) + ' páginas vistas</small></div>' +
+        '<div><dt>Visitantes en ' + d + ' días</dt><dd>' + N(s.personas) + '</dd><small>' + (dif == null ? 'Sin período anterior para comparar' : (dif > 0 ? '+' : '') + dif + ' % frente al período anterior') + '</small></div><div><dt>Páginas vistas</dt><dd>' + N(s.paginas) + '</dd><small>' + (s.personas ? Math.round(s.moviles / s.personas * 100) + ' % entra desde el celular' : 'En ' + d + ' días') + '</small></div></dl>' +
+        '<h3 class="jp-h">Visitantes por día</h3><p class="jp-read" id="v-read">Máximo: ' + N(max) + ' en un día</p><div class="jp-chart" role="img" aria-label="Visitantes por día en los últimos ' + d + ' días; total ' + N(s.personas) + '">' + s.serie.map(function (x) { return '<span data-t="' + dd(x.d) + ': ' + N(x.p) + (x.p === 1 ? ' visitante, ' : ' visitantes, ') + N(x.v) + ' páginas"><i style="height:' + (x.p / max * 100) + '%"></i></span>'; }).join('') + '</div><div class="jp-axis"><span>' + dd(s.serie[0].d) + '</span><span>' + dd(s.serie[s.serie.length - 1].d) + '</span></div>' +
+        '<div class="jp-two"><section><h3 class="jp-h">Páginas más vistas</h3>' + (s.rutas.length ? '<ul class="jp-rank">' + s.rutas.map(function (x) { return '<li><span>' + esc(pag(x.ruta)) + '</span><b>' + N(x.v) + '</b><i style="width:' + (x.v / rm * 100) + '%"></i></li>'; }).join('') + '</ul>' : '<p class="jp-empty">Aún no hay visitas en este período.</p>') + '</section>' +
+        '<section><h3 class="jp-h">De dónde llegan</h3>' + (s.origenes.length ? '<ul class="jp-rank">' + s.origenes.map(function (x) { return '<li><span>' + esc(x.origen) + '</span><b>' + N(x.p) + '</b><i style="width:' + (x.p / s.origenes[0].p * 100) + '%"></i></li>'; }).join('') + '</ul>' : '<p class="jp-empty">Todavía nadie ha llegado desde otro sitio.</p>') + '</section></div>' +
+        '<p class="jp-small">' + (s.desde ? 'Se cuenta desde el ' + dd(s.desde) + '. ' : '') + 'Un visitante es un navegador distinto: quien entra desde el celular y la computadora cuenta dos veces. No se guardan nombres, correos ni direcciones IP, y los navegadores donde entra un administrador no se cuentan.</p>');
+      $$('[data-d]').forEach(function (b) { b.addEventListener('click', function () { viewVisits(+b.dataset.d); }); });
+      var rd = $('#v-read'), t0 = rd.textContent, c = $('.jp-chart');
+      c.addEventListener('pointerover', function (e) { var x = e.target.closest('[data-t]'); if (x) rd.textContent = x.dataset.t; }); c.addEventListener('pointerleave', function () { rd.textContent = t0; });
+    }).catch(fail);
+  }
+
   /* ---------- navegación por rol ---------- */
   var VIEWS = {
-    admin: [['usuarios', 'Usuarios', viewUsers], ['estudiantes', 'Estudiantes y notas', viewStudentsAdmin], ['consulta', 'Consultar notas', viewSections], ['tutores', 'Padres y tutores', viewTutors], ['config', 'Configuración', viewConfig], ['bitacora', 'Bitácora', viewLog]],
-    directivo: [['consulta', 'Calificaciones', viewSections]],
-    administrativo: [['consulta', 'Calificaciones', viewSections]],
-    docente: [['consulta', 'Mis secciones', viewSections]],
-    estudiante: [['mias', 'Mis calificaciones', viewMine]],
-    tutor: [['mias', 'Calificaciones', viewMine]]
+    admin: [['usuarios', 'Usuarios', viewUsers], ['solicitudes', 'Solicitudes', viewRequests], ['estudiantes', 'Estudiantes y notas', viewStudentsAdmin], ['consulta', 'Consultar notas', viewSections], ['tutores', 'Padres y tutores', viewTutors], ['mensajes', 'Mensajes', viewMessages], ['chat', 'Sala docente', viewChat], ['visitas', 'Visitas', viewVisits], ['config', 'Configuración', viewConfig], ['bitacora', 'Bitácora', viewLog]],
+    directivo: [['consulta', 'Calificaciones', viewSections], ['mensajes', 'Mensajes', viewMessages], ['chat', 'Sala docente', viewChat]],
+    administrativo: [['consulta', 'Calificaciones', viewSections], ['mensajes', 'Mensajes', viewMessages], ['chat', 'Sala docente', viewChat]],
+    docente: [['consulta', 'Mis secciones', viewSections], ['mensajes', 'Mensajes', viewMessages], ['chat', 'Sala docente', viewChat]],
+    estudiante: [['mias', 'Mis calificaciones', viewMine], ['mensajes', 'Mensajes', viewMessages]],
+    tutor: [['mias', 'Calificaciones', viewMine], ['mensajes', 'Mensajes', viewMessages]]
   };
   function go(v) {
     var list = VIEWS[ME.rol] || []; var it = list.filter(function (x) { return x[0] === v; })[0] || list[0];
@@ -548,14 +789,15 @@
       var saved = ''; try { saved = sessionStorage.getItem('jpd-view') || ''; } catch (e) {}
       VIEW = (list.filter(function (x) { return x[0] === saved; })[0] || list[0] || [''])[0];
       shell('Hola, ' + ME.nombre.split(' ')[0], ME.rol === 'admin' ? 'Panel de administración de la plataforma' : (ME.area || 'Plataforma JPD Digital'), list.length > 1 ? list.map(function (x) { return [x[0], x[1]]; }) : null);
-      go(VIEW);
+      try { if (ME.rol === 'admin') localStorage.setItem('jpd-novis', '1'); } catch (e) {}
+      go(VIEW); startLive();
     }).catch(function (e) { fail(e); renderLogin(); });
   }
 
   var started = false;
   SB.auth.onAuthStateChange(function (ev, session) {
     if (session && !started) { started = true; start(session); }
-    if (ev === 'SIGNED_OUT') { started = false; ME = null; try { sessionStorage.removeItem('jpd-in'); } catch (e) {} }
+    if (ev === 'SIGNED_OUT') { stopLive(); started = false; ME = null; AV = null; document.title = document.title.replace(/^\(\d+\) /, ''); try { sessionStorage.removeItem('jpd-in'); } catch (e) {} }
   });
   SB.auth.getSession().then(function (r) {
     if (r.data.session) { if (!started) { started = true; start(r.data.session); } }

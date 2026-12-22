@@ -335,6 +335,21 @@
     $$('[data-count]').forEach(function (el) { el.textContent = el.getAttribute('data-count'); });
   }
 
+  /* conteo anónimo de visitas: un identificador al azar por navegador, sin nombres ni IP */
+  var me = document.querySelector('script[data-sb]');
+  if (me && /\.github\.io$/.test(location.hostname) && !navigator.webdriver && window.fetch) {
+    try {
+      if (!localStorage.getItem('jpd-novis')) {
+        var vid = localStorage.getItem('jpd-vid');
+        if (!vid) { vid = ''; var rb = crypto.getRandomValues(new Uint8Array(12)); for (var ri = 0; ri < rb.length; ri++) vid += ('0' + rb[ri].toString(16)).slice(-2); localStorage.setItem('jpd-vid', vid); }
+        var ref = ''; try { ref = document.referrer ? new URL(document.referrer).hostname.replace(/^www\./, '') : ''; } catch (e) {}
+        if (ref === location.hostname) ref = '';
+        fetch(me.getAttribute('data-sb') + '/rest/v1/rpc/registrar_visita', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json', apikey: me.getAttribute('data-k') },
+          body: JSON.stringify({ p_ruta: location.pathname.replace(/index\.html$/, ''), p_visitante: vid, p_origen: ref || null, p_movil: matchMedia('(max-width: 767px)').matches }) }).catch(function () {});
+      }
+    } catch (e) {}
+  }
+
   /* instalar como app y funcionamiento sin conexión */
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     window.addEventListener('load', function () { navigator.serviceWorker.register(BASE + 'sw.js').catch(function () {}); });
