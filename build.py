@@ -187,7 +187,7 @@ def upcoming():
             sub = KIND.get(c.get('kind'), '')
             if c.get('end') and c['end'] != c['date']:
                 sub += f' · hasta el {fdate(c["end"])}'
-            items.append({'date': c['date'], 'title': c['title'], 'sub': sub})
+            items.append({'date': c['date'], 'title': c['title'], 'sub': sub, 'now': d < TODAY or (d == TODAY and end > d)})
     items.sort(key=lambda x: x['date'])
     return items
 
@@ -419,11 +419,14 @@ def date_box(s):
     return f'<span class="dbox"><b>{d.day}</b><span>{MESC[d.month - 1]}</span></span>'
 
 
+NOW_TAG = ' <span class="now-tag">En curso</span>'
+
+
 def agenda_list(items, limit=6):
     if not items:
         return '<p class="empty">No hay actividades próximas registradas.</p>'
     return '<ul class="agenda">' + ''.join(
-        f'<li>{date_box(it["date"])}<div><h3>{e(it["title"])}</h3>{f"<p>{e(it["sub"])}</p>" if it["sub"] else ""}</div></li>'
+        f'<li>{date_box(it["date"])}<div><h3>{e(it["title"])}{NOW_TAG if it.get("now") else ""}</h3>{f"<p>{e(it["sub"])}</p>" if it["sub"] else ""}</div></li>'
         for it in items[:limit]) + '</ul>'
 
 
@@ -669,7 +672,7 @@ def build_calendar():
     lst = ''
     for m, its in groups.items():
         lst += f'<h3 class="h-month">{fmonth(m + "-01").capitalize()}</h3><ul class="agenda">' + ''.join(
-            f'<li class="k-{e(it["k"])}">{date_box(it["d"])}<div><h3>{e(it["t"])}</h3><p>{e(KIND.get(it["k"], "Actividad del centro"))}{" · hasta el " + fdate(it["e"]) if it["e"] and it["e"] != it["d"] else ""}{" · " + e(it.get("s")) if it.get("s") else ""}</p></div></li>'
+            f'<li class="k-{e(it["k"])}">{date_box(it["d"])}<div><h3>{e(it["t"])}{NOW_TAG if it["e"] and it["e"] != it["d"] and pdate(it["d"]) <= TODAY <= pdate(it["e"]) else ""}</h3><p>{e(KIND.get(it["k"], "Actividad del centro"))}{" · hasta el " + fdate(it["e"]) if it["e"] and it["e"] != it["d"] else ""}{" · " + e(it.get("s")) if it.get("s") else ""}</p></div></li>'
             for it in its) + '</ul>'
     legend = ''.join(f'<span class="lg-i k-{k}">{v}</span>' for k, v in list(KIND.items())[:5]) + '<span class="lg-i k-evento">Actividad del centro</span>'
     pdf = f'<a class="btn ghost-d" href="{e(S["calUrl"])}" rel="noopener" target="_blank">{ic("doc")} Calendario oficial del MINERD (PDF)</a>' if S.get('calUrl') else ''
