@@ -750,10 +750,10 @@ def build_videos():
 def build_access():
     body = f'''<section class="band page-top access-page"><div class="wrap">
   <div class="sec-head"><div><p class="kicker">Plataforma JPD Digital</p><h1>Acceso <em>institucional</em></h1>
-  <p class="lead">Área privada para estudiantes, familias, docentes y personal del centro. Se entra con un enlace de acceso que llega al correo, sin contraseñas.</p></div></div>
+  <p class="lead">Área privada para estudiantes, familias, docentes y personal del centro. Entra con tu correo y contraseña, o con un código que llega a tu correo.</p></div></div>
   <div id="jpd-app" class="jpd-app" data-url="{SUPABASE_URL}" data-key="{SUPABASE_KEY}" aria-live="polite"><p class="jp-load">Cargando…</p>
     <noscript><p>Para entrar al área privada necesitas activar JavaScript en tu navegador.</p></noscript></div>
-  <ul class="acc-feats light"><li>{ic("shield")}<span><b>Seguro</b>Acceso por enlace enviado al correo; sin contraseñas que recordar.</span></li>
+  <ul class="acc-feats light"><li>{ic("shield")}<span><b>Seguro</b>Tu contraseña se guarda cifrada y nadie del centro puede verla.</span></li>
   <li>{ic("lock")}<span><b>Privado</b>Cada estudiante y su familia ven únicamente sus calificaciones.</span></li>
   <li>{ic("doc")}<span><b>Conectado</b>Las notas provienen del Registro Digital que los docentes trabajan en OneDrive.</span></li></ul>
 </div></section>
