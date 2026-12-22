@@ -9,6 +9,7 @@ El portal se vuelve a publicar cada mañana, así que la efeméride aparece sola
 """
 import calendar
 import datetime as dt
+import hashlib
 import html
 import json
 from pathlib import Path
@@ -137,7 +138,71 @@ def _hex(c):
     return tuple(int(c[i:i + 2], 16) for i in (0, 2, 4))
 
 
+FOTOS = ROOT / 'efem'   # una foto por fecha: efem/MM-DD.jpg (el crédito va guardado dentro del archivo)
+
+
+def make_photo_card(d, items, logo_path, out_path, foto):
+    """Tarjeta con foto a toda la imagen, degradado azul y texto centrado."""
+    from PIL import Image, ImageDraw
+    W = 1080
+    F = _fonts()
+    src = Image.open(foto)
+    credit = (src.info.get('comment') or b'').decode('utf-8', 'ignore')
+    im = src.convert('RGB').resize((W, W), Image.LANCZOS)
+    mask = Image.new('L', (1, W))
+    mask.putdata([int(255 * min(1, (y - 430) / 400) ** 1.15 * .97) if y > 430 else int(160 * max(0, 1 - y / 220)) for y in range(W)])
+    im = Image.composite(Image.new('RGB', (W, W), NAVY), im, mask.resize((W, W)))
+    dr = ImageDraw.Draw(im)
+    x = items[0]
+    if logo_path and Path(logo_path).is_file():
+        big = 400   # se dibuja grande y se reduce, para que el borde quede suave
+        lg = Image.open(logo_path).convert('RGB').resize((368, 368), Image.LANCZOS)
+        disc = Image.new('RGB', (big, big), WHITE)
+        ring = Image.new('L', (368, 368), 0)
+        ImageDraw.Draw(ring).ellipse((0, 0, 367, 367), fill=255)
+        disc.paste(lg, (16, 16), ring)
+        edge = Image.new('L', (big, big), 0)
+        ImageDraw.Draw(edge).ellipse((0, 0, big - 1, big - 1), fill=255)
+        im.paste(disc.resize((100, 100), Image.LANCZOS), (48, 44), edge.resize((100, 100), Image.LANCZOS))
+    dr.text((166, 62), 'Politécnico Juan Pablo Duarte y Díez', font=F['sb'](28), fill=WHITE)
+    dr.text((166, 98), 'Quisqueya · San Pedro de Macorís', font=F['ss'](24), fill=(225, 233, 248))
+    ft, tl, size = _fit(dr, x['t'], F['xb'], W - 130, [72, 66, 60, 54, 48], 3)
+    fd = F['rg'](30)
+    dl = _wrap(dr, x.get('d') or '', fd, W - 170)
+    if len(dl) > 3:
+        dl = dl[:3]
+        dl[-1] = dl[-1].rstrip('.,;') + '…'
+    lh = int(size * 1.12)
+    y = W - 92 - len(dl) * 40 - 18 - len(tl) * lh - 66
+
+    def center(t, yy, f, fill):
+        dr.text(((W - dr.textlength(t, font=f)) / 2, yy), t, font=f, fill=fill)
+    center(f'{d.day} DE {MES[d.month - 1].upper()}', y, F['xb'](34), WHITE)
+    dr.rectangle((W // 2 - 190, y + 48, W // 2 + 190, y + 52), fill=(226, 38, 66))
+    y += 68
+    for ln in tl:
+        center(ln, y, ft, WHITE)
+        y += lh
+    y += 16
+    for ln in dl:
+        center(ln, y, fd, (216, 227, 246))
+        y += 40
+    if credit:
+        fc = F['rg'](20)
+        dr.text((W - 40 - dr.textlength(credit, font=fc), W - 54), credit, font=fc, fill=(178, 194, 224))
+    dr.rectangle((0, W - 14, W // 2 - 8, W), fill=(0, 45, 125))
+    dr.rectangle((W // 2 - 8, W - 14, W // 2 + 8, W), fill=WHITE)
+    dr.rectangle((W // 2 + 8, W - 14, W, W), fill=RED)
+    im.save(out_path, quality=86, optimize=True, progressive=True)
+
+
 def make_image(d, items, logo_path, out_path, site_label):
+    foto = FOTOS / (d.strftime('%m-%d') + '.jpg')
+    if foto.is_file():
+        try:
+            return make_photo_card(d, items, logo_path, out_path, foto)
+        except Exception as ex:   # foto dañada: se usa la tarjeta de siempre
+            print('foto de efeméride omitida', foto.name, ex)
     from PIL import Image, ImageDraw, ImageFilter
     W = H = 1080
     F = _fonts()
@@ -229,6 +294,12 @@ def chip(k):
     return f'<span class="ef-chip" style="--c:{col}">{e(lab)}</span>'
 
 
+def img_url(u, md):
+    f = FOTOS / f'{md}.jpg'
+    v = hashlib.sha1(f.read_bytes()).hexdigest()[:8] if f.is_file() else ''
+    return u(f'efemerides/img/{md}.jpg') + (f'?v={v}' if v else '')
+
+
 def home_section(ef, u, ic):
     d = ef.today
     items = ef.items(d)
@@ -241,7 +312,7 @@ def home_inner(d, items, u, ic):
     md = d.strftime('%m-%d')
     main = items[0]
     others = ''.join(f'<li>{chip(x.get("k"))}<span class="ef-title">{e(x["t"])}</span></li>' for x in items[1:])
-    img = u(f'efemerides/img/{md}.jpg')
+    img = img_url(u, md)
     return f'''<div class="wrap efem-grid">
   <a class="efem-pic" href="{u(f"efemerides/{md}/")}"><img src="{img}" alt="Efeméride del {fdate(d)}: {e(main["t"])}" width="1080" height="1080" loading="lazy"></a>
   <div class="efem-txt">
@@ -272,7 +343,7 @@ def build_pages(ef, page, u, ic, out, logo_path, site_label, absu):
         feed[d.isoformat()] = {'html': home_inner(d, items, u, ic)}
         main = items[0]
         lst = ''.join(f'''<article class="ef-item">{chip(x.get("k"))}<h2>{e(x["t"])}</h2>{f'<p>{e(x["d"])}</p>' if x.get("d") else ''}</article>''' for x in items)
-        img = u(f'efemerides/img/{md}.jpg')
+        img = img_url(u, md)
         prev_next = ''
         body = f'''<section class="band page-top"><div class="wrap ef-day">
   <figure class="ef-day-pic"><img src="{img}" alt="Efeméride del {fdate(d)}" width="1080" height="1080"></figure>
@@ -319,3 +390,48 @@ def build_pages(ef, page, u, ic, out, logo_path, site_label, absu):
     page('efemerides/', 'Efemérides', body, cur='calendario/', crumbs=[('Efemérides', '')],
          desc='Efemérides patrias, educativas y conmemorativas del año escolar dominicano, según el calendario del MINERD.')
     return win
+
+
+# ---------------- herramienta para agregar fotos ----------------
+def main(argv):
+    """python efemerides.py pendientes [N]
+    python efemerides.py foto MM-DD origen.jpg "Crédito" [x0,y0,x1,y1] [relleno_arriba]"""
+    if argv[:1] == ['pendientes']:
+        n = int(argv[1]) if len(argv) > 1 else 12
+        for d, items in Efemerides(dt.date.today()).window(back=0):
+            if n and not (FOTOS / f'{d:%m-%d}.jpg').is_file():
+                n -= 1
+                print(f'{d:%m-%d}', '|', items[0].get('k'), '|', items[0]['t'], '|', items[0].get('d') or '-')
+        return
+    if argv[:1] == ['foto'] and len(argv) >= 4:
+        from PIL import Image, ImageFilter, ImageOps
+        md, src, credit = argv[1:4]
+        dt.datetime.strptime('2028-' + md, '%Y-%m-%d')
+        im = Image.open(src).convert('RGB')
+        if len(argv) > 4 and argv[4]:
+            im = im.crop(tuple(int(v) for v in argv[4].split(',')))
+        pad = int(argv[5]) if len(argv) > 5 else 0
+        if pad:   # extiende solo el fondo hacia arriba, para dejar sitio al nombre del centro
+            ext = ImageOps.flip(im.crop((0, 0, im.width, max(4, pad // 2)))).resize((im.width, pad)).filter(ImageFilter.GaussianBlur(4))
+            big = Image.new('RGB', (im.width, im.height + pad))
+            big.paste(ext, (0, 0))
+            big.paste(im, (0, pad))
+            im = big
+        side = min(im.size)
+        im = im.crop(((im.width - side) // 2, 0, (im.width - side) // 2 + side, side)).resize((1080, 1080), Image.LANCZOS)
+        FOTOS.mkdir(exist_ok=True)
+        im.save(FOTOS / f'{md}.jpg', quality=88, optimize=True, comment=credit.encode('utf-8'))
+        for d, items in Efemerides(dt.date.today()).window(back=0):
+            if f'{d:%m-%d}' == md:
+                site = json.loads((ROOT / 'data' / 'site.json').read_text(encoding='utf-8'))['site']
+                logo = next(iter((ROOT / 'img').glob(str(site.get('logo', '')).split('/')[-1].split('.')[0].split(':')[-1] + '*')), None)
+                out = ROOT.parent / f'tarjeta-{md}.jpg'
+                make_photo_card(d, items, logo, out, FOTOS / f'{md}.jpg')
+                print('vista previa:', out)
+        return
+    print(main.__doc__)
+
+
+if __name__ == '__main__':
+    import sys
+    main(sys.argv[1:])
