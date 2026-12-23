@@ -351,7 +351,7 @@ def page(path, title, body, *, cur='', desc='', image='', kind='website', extra_
       {f'<li>{ic("mail")}<a href="mailto:{e(S["email"])}">{e(S["email"])}</a></li>' if S.get("email") else ''}
       <li>{ic("clock")}<span>{e(S.get("hours", ""))}</span></li>
     </ul></div>
-    <div><h2>Accesos rápidos</h2><ul>{quick}<li><a href="{u("videos/")}">Videos</a></li><li><a href="{u("acceso/")}">Acceso institucional</a></li><li><a href="{u("efemerides/")}">Efemérides</a></li><li><a href="{u("equipo/")}">Nuestro equipo</a></li></ul></div>
+    <div><h2>Accesos rápidos</h2><ul>{quick}<li><a href="{u("videos/")}">Videos</a></li><li><a href="{u("acceso/")}">Acceso institucional</a></li><li><a href="{u("efemerides/")}">Efemérides</a></li><li><a href="{u("equipo/")}">Nuestro equipo</a></li>{f'<li><a href="{u("cuadro-de-honor/")}">Cuadro de honor</a></li>' if HONORS else ""}</ul></div>
     <div><h2>Enlaces de interés</h2><ul>{ext}</ul></div>
   </div>
   <div class="foot-bar"><div class="wrap">
@@ -491,6 +491,83 @@ def access_section():
 </div></section>'''
 
 
+# ---------- cuadro de honor y testimonios ----------
+# Solo se publican las fichas con autorización confirmada en el panel.
+PERIODS = {'p1': '1.er período', 'p2': '2.º período', 'p3': '3.er período', 'p4': '4.º período', 'final': 'Final de año'}
+PER_ORD = list(PERIODS)
+PLACES = {'1': 'Primer lugar', '2': 'Segundo lugar', '3': 'Tercer lugar'}
+HONORS = [h for h in D.get('honors', []) if h.get('auth') == 'si' and h.get('name')]
+TESTI = [t for t in D.get('testimonials', []) if t.get('auth') == 'si' and t.get('quote') and t.get('name')]
+NOINDEX = '<meta name="robots" content="noindex">'  # los nombres de estudiantes no deben salir en buscadores
+LAUREL = '<svg class="laurel" viewBox="0 0 120 60" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M52 56C28 52 14 34 16 8"/><path d="M68 56c24-4 38-22 36-48"/></g><g fill="currentColor">' + ''.join(
+    f'<ellipse cx="{x}" cy="{y}" rx="7" ry="3" transform="rotate({r} {x} {y})"/><ellipse cx="{120 - x}" cy="{y}" rx="7" ry="3" transform="rotate({-r} {120 - x} {y})"/>'
+    for x, y, r in ((11, 12, 70), (22, 14, 115), (12, 25, 55), (26, 26, 105), (19, 37, 40), (34, 37, 90), (30, 48, 22), (45, 46, 75))) + '</g></svg>'
+
+
+def honor_periods():
+    ks = {(h.get('year', ''), h.get('period', 'p1')) for h in HONORS}
+    return sorted(ks, key=lambda k: (k[0], PER_ORD.index(k[1]) if k[1] in PER_ORD else 0), reverse=True)
+
+
+def honor_of(k):
+    return sorted((h for h in HONORS if (h.get('year', ''), h.get('period', 'p1')) == k), key=lambda h: (h.get('place') or '9', h.get('grade', ''), h['name']))
+
+
+def portrait(x):
+    n = img_name(x.get('img'))
+    return f'<img src="{img(n)}" alt="Foto de {e(x["name"])}" loading="lazy">' if n else f'<span class="ini" aria-hidden="true">{e("".join(w[0] for w in x["name"].split()[:2]))}</span>'
+
+
+def honor_card(h, top=False, tag='h3'):
+    pl = h.get('place') if h.get('place') in PLACES else ''
+    return f'''<article class="hn{f" top p{pl}" if top and pl else ""}">
+  <div class="hn-pic">{portrait(h)}{f'<span class="hn-medal" aria-hidden="true">{pl}</span>' if pl else ''}</div>
+  <p class="hn-tag">{e(PLACES.get(pl) or h.get("award") or "Mención de honor")}</p>
+  <{tag}>{e(h["name"])}</{tag}><p class="hn-gr">{e(h.get("grade", ""))}</p>
+  {f'<p class="hn-aw">{e(h["award"])}</p>' if pl and h.get("award") else ''}{f'<p class="hn-av"><b>{e(h["avg"])}</b> promedio</p>' if h.get("avg") else ''}
+  {f'<p class="hn-tx">{e(h["text"])}</p>' if h.get("text") else ''}
+</article>'''
+
+
+def honor_home():
+    if not HONORS:
+        return ''
+    k = honor_periods()[0]
+    cards = ''.join(honor_card(h, True) for h in honor_of(k)[:3])
+    return f'''<section class="band honor" id="honor" data-nosnippet><div class="wrap">
+  <div class="hn-head">{LAUREL}<p class="hn-k">{e(PERIODS.get(k[1], ""))} · {e(k[0])}</p><h2>Cuadro de <em>honor</em></h2><p class="lead">Reconocemos la constancia, el esfuerzo y los logros de nuestros estudiantes.</p></div>
+  <div class="hn-podium">{cards}</div>
+  <p class="hn-more"><a class="btn hn-btn" href="{u("cuadro-de-honor/")}">Ver el cuadro completo {ic("arrow")}</a></p>
+</div></section>'''
+
+
+def build_honors():
+    ks = honor_periods()
+    paths = {k: 'cuadro-de-honor/' if i == 0 else f'cuadro-de-honor/{slug(k[0] + " " + k[1])}/' for i, k in enumerate(ks)}
+    for k in ks:
+        hs = honor_of(k)
+        top = [h for h in hs if h.get('place') in PLACES]
+        rest = [h for h in hs if h.get('place') not in PLACES]
+        pod = f'<div class="hn-podium">{"".join(honor_card(h, True, "h2") for h in top)}</div>' if top else ''
+        grid = f'<div class="hn-sub"><h2>Menciones de <em>honor</em></h2></div><div class="hn-grid">{"".join(honor_card(h) for h in rest)}</div>' if rest else ''
+        tabs = '<nav class="hn-tabs" aria-label="Períodos">' + ''.join(f'<a href="{u(paths[x])}"{" aria-current=\"page\"" if x == k else ""}>{e(PERIODS.get(x[1], ""))} <small>{e(x[0])}</small></a>' for x in ks) + '</nav>' if len(ks) > 1 else ''
+        body = f'''<section class="band honor page"><div class="wrap">
+  <div class="hn-head">{LAUREL}<p class="hn-k">{e(PERIODS.get(k[1], ""))} · Año escolar {e(k[0])}</p><h1>Cuadro de <em>honor</em></h1><p class="lead">Reconocemos la constancia, el esfuerzo y los logros de nuestros estudiantes.</p></div>
+  {tabs}{pod}</div></section>
+<section class="band hn-rest"><div class="wrap">{grid}
+  <p class="hn-close">«{e(S.get("motto", ""))}»<span>{e(S.get("mottoBy", ""))}</span></p></div></section>'''
+        page(paths[k], f'Cuadro de honor · {PERIODS.get(k[1], "")} {k[0]}', body, cur='#nosotros', extra_head=NOINDEX, crumbs=[('Cuadro de honor', '')],
+             desc='Cuadro de honor del ' + S['name'])
+        SITEMAP.remove(paths[k])
+
+
+def testi_section():
+    if not TESTI:
+        return ''
+    cards = ''.join(f'''<figure class="ts"><blockquote>{e(t["quote"])}</blockquote><figcaption><span class="ts-pic">{portrait(t)}</span><span><b>{e(t["name"])}</b><small>{e(" · ".join(x for x in (t.get("kind"), t.get("detail")) if x))}</small></span></figcaption></figure>''' for t in TESTI[:6])
+    return f'''<section class="band testi" id="testimonios"><div class="wrap">{head("Voces de nuestra comunidad", "Lo que dicen de <em>nosotros</em>")}<div class="ts-grid n{min(len(TESTI), 6)}">{cards}</div></div></section>'''
+
+
 # ---------- páginas ----------
 def build_index():
     heros = [h for h in S.get('heroImgs', []) if img_name(h.get('img'))]
@@ -596,7 +673,7 @@ def build_index():
     st = ''.join(f'<div class="stat"><b data-count="{n}">{n}</b><span>{e(lbl)}</span></div>' for n, lbl in stats())
     statband = f'<section class="statband" aria-label="El centro en cifras"><div class="wrap">{st}</div></section>' if st else ''
     vids = f'''<section class="band dark" id="videos"><div class="wrap">{head("Videos", "Míralo en <em>movimiento</em>", "Actividades, proyectos y momentos de nuestra comunidad educativa.", f'<a class="link light" href="{u("videos/")}">Todos los videos {ic("arrow")}</a>')}<div class="vgrid">{''.join(video_card(v) for v in VIDEOS[:3])}</div></div></section>''' if VIDEOS else ''
-    body = hero + facts + ribbon + quick + efem + welcome + about + statband + logros + oferta + news + vids + gal + access_section() + two + faqs + contact
+    body = hero + facts + ribbon + quick + efem + welcome + about + statband + honor_home() + logros + oferta + news + vids + gal + testi_section() + access_section() + two + faqs + contact
     page('', S['name'], body, cur='', extra_head=extra, full_title=f'{S["name"]} | Quisqueya, San Pedro de Macorís',
          desc=f'Sitio oficial del {S["name"]}, centro educativo público de Quisqueya, San Pedro de Macorís (Distrito 05-08, MINERD). Bachillerato técnico, noticias, calendario escolar, inscripciones y contacto.')
 
@@ -826,7 +903,7 @@ def main():
     for f in ROOT.glob('google*.html'):
         shutil.copy2(f, OUT / f.name)
     make_images()
-    build_index(); build_news(); build_gallery(); build_calendar(); build_staff(); build_resources(); build_videos(); build_access(); build_404()
+    build_index(); build_news(); build_gallery(); build_calendar(); build_staff(); build_honors(); build_resources(); build_videos(); build_access(); build_404()
     logo = ROOT / 'img' / img_name(S.get('logo')) if img_name(S.get('logo')) and not img_name(S.get('logo')).startswith('http') else None
     EFM.build_pages(EF, page, u, ic, OUT, logo, (URL.replace('https://', '') if URL else 'politecnicojpd.github.io'), absu)
     build_extras()
