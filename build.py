@@ -571,6 +571,121 @@ def testi_section():
     return f'''<section class="band testi" id="testimonios"><div class="wrap">{head("Voces de nuestra comunidad", "Lo que dicen de <em>nosotros</em>")}<div class="ts-grid n{min(len(TESTI), 6)}">{cards}</div></div></section>'''
 
 
+# ---------- cumpleaños del personal ----------
+# La página solo lleva las tarjetas de hoy y de los dos días siguientes, ocultas; site.js muestra la del día y la oculta a medianoche (hora de RD).
+CUMPLE_MSG = 'Gracias por tu entrega a nuestra comunidad educativa. ¡Que Dios te bendiga y tengas un feliz día!'
+CONFETI = [(4, 16, 20, 'g'), (4, 72, -35, 'r'), (14, 34, 50, 'n'), (19, 84, 15, 'g'), (30, 9, -20, 'n'), (44, 92, 40, 'r'), (57, 7, 25, 'g'),
+           (68, 90, -30, 'g'), (78, 12, 60, 'r'), (85, 78, -15, 'n'), (91, 30, 35, 'g'), (96, 58, -50, 'r')]
+
+
+def birthdays_on(d):
+    leap = d.year % 4 == 0 and (d.year % 100 != 0 or d.year % 400 == 0)
+    keys = {(d.month, d.day)} | ({(2, 29)} if (d.month, d.day) == (2, 28) and not leap else set())
+    out = []
+    for b in D.get('birthdays', []):
+        try:
+            if b.get('name') and (int(b['month']), int(b['day'])) in keys:
+                out.append(b)
+        except (KeyError, ValueError, TypeError):
+            pass
+    return out
+
+
+def birthday_photo(b):
+    """Usa la foto de la ficha y, si no tiene, la de la misma persona en Equipo."""
+    if img_name(b.get('img')):
+        return b['img']
+    return next((s['img'] for s in STAFF if s.get('name', '').strip().lower() == b['name'].strip().lower() and img_name(s.get('img'))), '')
+
+
+def birthday_section():
+    out = ''
+    for i in range(3):
+        d = TODAY + datetime.timedelta(days=i)
+        bs = birthdays_on(d)
+        if not bs:
+            continue
+        conf = ''.join(f'<i class="c{c}" style="left:{x}%;top:{y}%;--r:{r}deg;--d:{-(n % 6)}s"></i>' for n, (x, y, r, c) in enumerate(CONFETI))
+        cards = ''
+        for b in bs:
+            pic = f'cumple/{d.strftime("%m%d")}-{slug(b.get("id") or b["name"])}.jpg'
+            cards += f'''<article class="cu">
+  <div class="cu-pic">{portrait({"name": b["name"], "img": birthday_photo(b)})}</div>
+  <div class="cu-tx"><p class="cu-k">Hoy celebramos</p><h2>¡Feliz <em>cumpleaños</em>!</h2>
+    <p class="cu-n">{e(b["name"])}</p>{f'<p class="cu-r">{e(b["role"])}</p>' if b.get("role") else ''}
+    <p class="cu-m">{e(b.get("msg") or CUMPLE_MSG)}</p>
+    <p class="cu-f">Familia del {e(S["name"])}</p>
+    <p class="cu-a"><button class="btn" type="button" data-share-img="{u(pic)}?v={VER}" data-share-url="{u("")}" data-share-title="¡Feliz cumpleaños, {e(b["name"])}!" data-share-text="¡Feliz cumpleaños, {e(b["name"])}! — {e(S["name"])}">{ic("wa")} Compartir</button><a class="btn ghost-d" href="{u(pic)}?v={VER}" download="{slug("feliz-cumpleanos-" + b["name"])}.jpg">Descargar tarjeta</a></p></div>
+</article>'''
+            birthday_card(b, OUT / pic)
+        out += f'<section class="cumple" data-cumple="{d.isoformat()}" aria-label="Cumpleaños de hoy" data-nosnippet hidden><div class="cu-conf" aria-hidden="true">{conf}</div><div class="wrap">{cards}</div></section>'
+    return out
+
+
+def birthday_card(b, dst):
+    """Tarjeta cuadrada de 1080 px para WhatsApp y Facebook."""
+    try:
+        from PIL import Image, ImageDraw, ImageOps
+    except ImportError:
+        return
+    F = EFM._fonts()
+    navy, gold, red, ink = '#0b2a5c', '#c9962a', '#c8102e', '#535c6b'
+    W = 1080
+    im = Image.new('RGB', (W, W), '#fbf8f0')
+    dr = ImageDraw.Draw(im)
+    dr.rectangle((30, 30, W - 31, W - 31), outline=gold, width=4)
+    dr.rectangle((44, 44, W - 45, W - 45), outline='#e6cf98', width=2)
+    for x, y, r, c in CONFETI + [(100 - x, 100 - y, -r, c) for x, y, r, c in CONFETI]:
+        px, py = 80 + x * 9.2, 80 + y * 9.2
+        if 190 < px < 890 or py > 680:
+            continue
+        t = Image.new('RGBA', (60, 60), (0, 0, 0, 0))
+        ImageDraw.Draw(t).rounded_rectangle((17, 25, 43, 35), 3, fill={'g': gold, 'r': red, 'n': navy}[c])
+        t = t.rotate(r, resample=Image.BICUBIC)
+        im.paste(t, (int(px) - 30, int(py) - 30), t)
+
+    def mid(y, text, font, fill):
+        dr.text(((W - dr.textlength(text, font=font)) / 2, y), text, font=font, fill=fill)
+    mid(92, 'HOY CELEBRAMOS', F['ss'](30), '#8a6410')
+    mid(132, '¡Feliz cumpleaños!', F['xb'](82), navy)
+    n = img_name(birthday_photo(b))
+    if n and not n.startswith('http'):
+        ph = ImageOps.exif_transpose(Image.open(ROOT / 'img' / n)).convert('RGB')  # completa, en su proporción original
+        z = min(640 / ph.width, 416 / ph.height)
+        ph = ph.resize((round(ph.width * z), round(ph.height * z)), Image.LANCZOS)
+        w, h = ph.size
+    else:
+        w, h = 333, 416
+        ph = Image.new('RGB', (w, h), navy)
+        ini, f = ''.join(p[0] for p in b['name'].split()[:2]), F['xb'](120)
+        ImageDraw.Draw(ph).text((w / 2, h / 2), ini, font=f, fill='#e5b13a', anchor='mm')
+    x0, y0, k = (W - w) // 2, 260 + (416 - h) // 2, 3
+    dr.rounded_rectangle((x0 - 14, y0 - 14, x0 + w + 13, y0 + h + 13), 34, fill='#ffffff', outline=gold, width=5)
+    mask = Image.new('L', (w * k, h * k), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, w * k - 1, h * k - 1), 22 * k, fill=255)
+    im.paste(ph, (x0, y0), mask.resize((w, h), Image.LANCZOS))
+
+    def lines(text, mk, sizes, width, most):
+        for s in sizes:
+            ls = EFM._wrap(dr, text, mk(s), width)
+            if len(ls) <= most:
+                break
+        return s, ls[:most]
+    y = 706
+    s, ls = lines(b['name'], F['xb'], (54, 48, 42, 36), 860, 1)
+    for ln in ls:
+        mid(y, ln, F['xb'](s), navy); y += int(s * 1.22)
+    if b.get('role'):
+        mid(y + 2, b['role'], F['ss'](32), red); y += 46
+    s, ls = lines(b.get('msg') or CUMPLE_MSG, F['rg'], (32, 29, 26, 23), 800, 4)
+    y += 16
+    for ln in ls:
+        mid(y, ln, F['rg'](s), ink); y += int(s * 1.28)
+    mid(980, S['name'], F['sb'](25), navy)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    im.save(dst, quality=90, optimize=True)
+
+
 # ---------- páginas ----------
 def build_index():
     heros = [h for h in S.get('heroImgs', []) if img_name(h.get('img'))]
@@ -676,7 +791,7 @@ def build_index():
     st = ''.join(f'<div class="stat"><b data-count="{n}">{n}</b><span>{e(lbl)}</span></div>' for n, lbl in stats())
     statband = f'<section class="statband" aria-label="El centro en cifras"><div class="wrap">{st}</div></section>' if st else ''
     vids = f'''<section class="band dark" id="videos"><div class="wrap">{head("Videos", "Míralo en <em>movimiento</em>", "Actividades, proyectos y momentos de nuestra comunidad educativa.", f'<a class="link light" href="{u("videos/")}">Todos los videos {ic("arrow")}</a>')}<div class="vgrid">{''.join(video_card(v) for v in VIDEOS[:3])}</div></div></section>''' if VIDEOS else ''
-    body = hero + facts + ribbon + quick + efem + welcome + about + statband + honor_home() + logros + oferta + news + vids + gal + testi_section() + access_section() + two + faqs + contact
+    body = hero + facts + ribbon + quick + birthday_section() + efem + welcome + about + statband + honor_home() + logros + oferta + news + vids + gal + testi_section() + access_section() + two + faqs + contact
     page('', S['name'], body, cur='', extra_head=extra, full_title=f'{S["name"]} | Quisqueya, San Pedro de Macorís',
          desc=f'Sitio oficial del {S["name"]}, centro educativo público de Quisqueya, San Pedro de Macorís (Distrito 05-08, MINERD). Bachillerato técnico, noticias, calendario escolar, inscripciones y contacto.')
 
