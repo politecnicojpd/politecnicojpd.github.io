@@ -257,17 +257,30 @@
     setInterval(syncEfem, 10 * 60 * 1000);
   }
 
-  /* compartir la imagen de la efeméride */
+  /* cumpleaños del personal: visible solo su día, de medianoche a medianoche (hora de República Dominicana) */
+  var cumple = $$('[data-cumple]');
+  if (cumple.length) {
+    var syncCumple = function () {
+      var hoy;
+      try { hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santo_Domingo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); } catch (e) { return; }
+      cumple.forEach(function (s) { s.hidden = s.getAttribute('data-cumple') !== hoy; });
+    };
+    syncCumple();
+    setInterval(syncCumple, 60 * 1000);
+    document.addEventListener('visibilitychange', syncCumple);
+  }
+
+  /* compartir la imagen de la efeméride o del cumpleaños */
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-share-img]'); if (!b) return;
     var img = new URL(b.getAttribute('data-share-img'), location.href).href;
     var url = new URL(b.getAttribute('data-share-url') || location.href, location.href).href;
     var title = b.getAttribute('data-share-title') || document.title;
-    var text = 'Efeméride del día: ' + title + ' — Politécnico Juan Pablo Duarte y Díez';
+    var text = b.getAttribute('data-share-text') || 'Efeméride del día: ' + title + ' — Politécnico Juan Pablo Duarte y Díez';
     var fallback = function () { window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank', 'noopener'); };
     if (navigator.share && navigator.canShare) {
       fetch(img).then(function (r) { return r.blob(); }).then(function (bl) {
-        var f = new File([bl], 'efemeride.jpg', { type: 'image/jpeg' });
+        var f = new File([bl], b.hasAttribute('data-share-text') ? 'feliz-cumpleanos.jpg' : 'efemeride.jpg', { type: 'image/jpeg' });
         if (navigator.canShare({ files: [f] })) return navigator.share({ files: [f], title: title, text: text + ' ' + url });
         return navigator.share({ title: title, text: text, url: url });
       }).catch(function (er) { if (!er || er.name !== 'AbortError') fallback(); });
