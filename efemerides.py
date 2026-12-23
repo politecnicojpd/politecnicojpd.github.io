@@ -141,6 +141,14 @@ def _hex(c):
 FOTOS = ROOT / 'efem'   # una foto por fecha: efem/MM-DD.jpg (el crédito va guardado dentro del archivo)
 
 
+SIN_FOTO = {'01-21'}   # fechas que siempre usan la tarjeta azul, por decisión del centro
+
+
+def foto_de(md):
+    f = FOTOS / f'{md}.jpg'
+    return f if md not in SIN_FOTO and f.is_file() else None
+
+
 def make_photo_card(d, items, logo_path, out_path, foto):
     """Tarjeta con foto a toda la imagen, degradado azul y texto centrado."""
     from PIL import Image, ImageDraw
@@ -197,8 +205,8 @@ def make_photo_card(d, items, logo_path, out_path, foto):
 
 
 def make_image(d, items, logo_path, out_path, site_label):
-    foto = FOTOS / (d.strftime('%m-%d') + '.jpg')
-    if foto.is_file():
+    foto = foto_de(d.strftime('%m-%d'))
+    if foto:
         try:
             return make_photo_card(d, items, logo_path, out_path, foto)
         except Exception as ex:   # foto dañada: se usa la tarjeta de siempre
@@ -295,8 +303,8 @@ def chip(k):
 
 
 def img_url(u, md):
-    f = FOTOS / f'{md}.jpg'
-    v = hashlib.sha1(f.read_bytes()).hexdigest()[:8] if f.is_file() else ''
+    f = foto_de(md)
+    v = hashlib.sha1(f.read_bytes()).hexdigest()[:8] if f else ('azul' if md in SIN_FOTO else '')
     return u(f'efemerides/img/{md}.jpg') + (f'?v={v}' if v else '')
 
 
@@ -399,7 +407,7 @@ def main(argv):
     if argv[:1] == ['pendientes']:
         n = int(argv[1]) if len(argv) > 1 else 12
         for d, items in Efemerides(dt.date.today()).window(back=0):
-            if n and not (FOTOS / f'{d:%m-%d}.jpg').is_file():
+            if n and f'{d:%m-%d}' not in SIN_FOTO and not foto_de(f'{d:%m-%d}'):
                 n -= 1
                 print(f'{d:%m-%d}', '|', items[0].get('k'), '|', items[0]['t'], '|', items[0].get('d') or '-')
         return
