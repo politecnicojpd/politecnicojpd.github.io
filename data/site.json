@@ -84,7 +84,7 @@
    },
    {
     "label": "Documentos",
-    "sub": "Circulares y formularios",
+    "sub": "Recursos y enlaces de interés",
     "href": "#documentos"
    },
    {
@@ -111,7 +111,7 @@
    "Áreas verdes"
   ],
   "stats": [
-   "30 | Docentes",
+   "32 | Docentes",
    "61 | Integrantes del personal",
    "23 | Secciones",
    "27 | Aulas"
@@ -430,14 +430,12 @@
   {
    "id": "inicio-ano-escolar",
    "title": "Inicio del año escolar 2026-2027",
-   "date": "2026-08-31",
+   "date": "2026-08-24",
    "cat": "Avisos",
-   "summary": "Convocamos a la comunidad educativa el lunes 31 de agosto a las 7:45 a. m.",
-   "body": "A la comunidad educativa del Politécnico Juan Pablo Duarte y Díez: nos complace convocarles al inicio del año escolar 2026-2027 el lunes 31 de agosto de 2026. La jornada inicia a las 7:45 a. m.",
+   "summary": "Convocamos a la comunidad educativa el lunes 24 de agosto a las 7:45 a. m.",
+   "body": "A la comunidad educativa del Politécnico Juan Pablo Duarte y Díez: nos complace convocarles al inicio del año escolar 2026-2027 el lunes 24 de agosto de 2026. La jornada inicia a las 7:45 a. m.",
    "source": "https://www.facebook.com/profile.php?id=61555785201992",
-   "photos": [
-    "51b8ed1110b96a6cff8e62b61486d9a1"
-   ]
+   "photos": []
   },
   {
    "id": "dia-del-maestro",
