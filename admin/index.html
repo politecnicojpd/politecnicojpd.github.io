@@ -204,7 +204,7 @@ function start(tok,remember){
     D.admissions=D.admissions||{steps:[],docs:[]};D.site.alert=D.site.alert||{text:'',url:'',until:''};
     if(remember){try{localStorage.setItem('jpd-admin-token',tok)}catch(e){}}else{try{sessionStorage.setItem('jpd-admin-token',tok)}catch(e){}}
     $('#login').hidden=true;$('#main').hidden=false;$('#bar').hidden=false;$('#logout').hidden=false;
-    drawSide();show(cur);
+    fromHash();drawSide();show(cur);
   }).catch(function(e){
     $('#enter').disabled=false;
     var m=e.status===401?'La llave no es válida o ya venció.':(e.status===403||e.status===404)?'Acceso denegado: esta cuenta no es administradora del portal.':'No se pudo conectar con GitHub: '+e.message;
@@ -223,6 +223,9 @@ if(saved){$('#login').hidden=true;start(saved,true)}
 function drawSide(){
   $('#side').innerHTML=ORDER.map(function(k){var s=SECTIONS[k],n=s.list?D[s.list].length:'';return '<button type="button" data-sec="'+k+'"'+(k===cur?' aria-current="true"':'')+'>'+esc(s.label)+(n!==''?'<small>'+n+'</small>':'')+'</button>'}).join('');
 }
+/* acceso directo a una sección: /admin/#honors */
+function fromHash(){var k=location.hash.slice(1);if(ORDER.indexOf(k)<0)return false;cur=k;try{history.replaceState(null,'',location.pathname)}catch(e){}return true}
+window.addEventListener('hashchange',function(){if(!D||ORDER.indexOf(location.hash.slice(1))<0)return;if(editing&&!closeEdit())return;if(fromHash()){drawSide();show(cur)}});
 $('#side').addEventListener('click',function(e){var b=e.target.closest('[data-sec]');if(!b)return;if(editing&&!closeEdit())return;cur=b.getAttribute('data-sec');drawSide();show(cur)});
 function show(k){
   var s=SECTIONS[k];editing=null;
