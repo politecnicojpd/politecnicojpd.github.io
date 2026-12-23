@@ -131,6 +131,7 @@ function fdate(s){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||'');if(!m)return '';v
 
 /* ---------- esquema de cada sección ---------- */
 var KINDS=[['clases','Clases'],['feriado','Feriado sin docencia'],['receso','Receso escolar'],['calificaciones','Entrega de calificaciones'],['evaluacion','Evaluaciones'],['otro','Otro']];
+var PERS=[['p1','1.er período'],['p2','2.º período'],['p3','3.er período'],['p4','4.º período'],['final','Final de año']];
 var SECTIONS={
   news:{label:'Noticias',list:'news',sort:'date',title:'title',sub:function(x){return (x.cat||'')+' · '+fdate(x.date)},pic:function(x){return (x.photos||[])[0]},
     add:function(){return{id:'',title:'',date:today(),cat:'Actividades',summary:'',body:'',source:'',photos:[]}},
@@ -156,6 +157,12 @@ var SECTIONS={
   staff:{label:'Equipo',list:'staff',title:'name',sub:function(x){return (x.role||'')+' · '+({gestion:'Gestión',apoyo:'Apoyo',docente:'Docente'}[x.group]||'')},pic:function(x){return x.img},
     add:function(){return{id:'s'+rid(),name:'',role:'',group:'docente',img:''}},
     fields:[['name','Nombre completo','text',{req:1}],['role','Cargo o área','text'],['group','Grupo','select',{opts:[['gestion','Equipo de gestión'],['apoyo','Orientación y apoyo'],['docente','Cuerpo docente']]}],['img','Foto','photo']]},
+  honors:{label:'Cuadro de honor',list:'honors',title:'name',sub:function(x){return (x.auth==='si'?'':'SIN PUBLICAR: falta autorización · ')+(x.grade||'')+' · '+(PERS.filter(function(p){return p[0]===x.period})[0]||['',''])[1]+' '+(x.year||'')},pic:function(x){return x.img},
+    add:function(){var l=(D.honors||[]).slice(-1)[0]||{};return{id:'h'+rid(),name:'',grade:'',year:l.year||'2026-2027',period:l.period||'p1',place:'',award:'Excelencia académica',avg:'',text:'',img:'',auth:''}},
+    fields:[['name','Nombre del estudiante','text',{req:1}],['auth','¿Autorización firmada por el padre, madre o tutor?','select',{opts:[['','No o pendiente (no aparece en la página)'],['si','Sí, firmada']],help:'Consíguela antes de guardar el nombre o la foto: los archivos del portal son públicos aunque la ficha no se muestre.'}],['grade','Grado y sección','text',{help:'Por ejemplo: 5.º A.'}],['year','Año escolar','text',{req:1,help:'Con el formato 2026-2027.'}],['period','Período','select',{opts:PERS}],['place','Lugar','select',{opts:[['','Mención de honor'],['1','Primer lugar'],['2','Segundo lugar'],['3','Tercer lugar']]}],['award','Reconocimiento','text',{help:'Por ejemplo: Excelencia académica, Liderazgo, Mérito deportivo, Arte y cultura, Ciencia y tecnología.'}],['avg','Promedio','text',{help:'Opcional.'}],['text','Su logro en una frase','textarea',{rows:3}],['img','Foto','photo',{help:'Mejor vertical, con buena luz y fondo sencillo.'}]]},
+  testimonials:{label:'Testimonios',list:'testimonials',title:'name',sub:function(x){return (x.auth==='si'?'':'SIN PUBLICAR: falta autorización · ')+(x.kind||'')},pic:function(x){return x.img},
+    add:function(){return{id:'t'+rid(),name:'',kind:'Familia',detail:'',quote:'',img:'',auth:''}},
+    fields:[['name','Nombre','text',{req:1}],['auth','¿Autorizó publicar su testimonio?','select',{opts:[['','No o pendiente (no aparece en la página)'],['si','Sí']],help:'Si es menor de edad, la autorización es de su padre, madre o tutor. Consíguela antes de guardar.'}],['kind','Quién es','select',{opts:[['Familia','Familia'],['Estudiante','Estudiante'],['Egresado','Egresado'],['Egresada','Egresada']]}],['detail','Detalle','text',{help:'Por ejemplo: madre de un estudiante de 4.º, o promoción 2026.'}],['quote','Testimonio','textarea',{rows:5,req:1,help:'Sus propias palabras. Dos o tres frases. En la portada aparecen los primeros 6.'}],['img','Foto','photo',{help:'Opcional.'}]]},
   faq:{label:'Preguntas frecuentes',list:'faq',title:'q',sub:function(x){return x.a||''},
     add:function(){return{id:'q'+rid(),q:'',a:''}},
     fields:[['q','Pregunta','text',{req:1}],['a','Respuesta','textarea',{rows:4}]]},
@@ -174,7 +181,7 @@ var SECTIONS={
     ['address','Dirección','text'],['phone','Teléfono','text'],['email','Correo','text'],['hours','Horario','text'],['facebook','Página de Facebook','url'],['mapUrl','Enlace de Google Maps','url'],['calUrl','Calendario oficial del MINERD (PDF)','url'],
     ['motto','Frase del pie de página','text'],['mottoBy','Autor de la frase','text'],['modality','Modalidad','text'],['sector','Sector','text'],['regional','Regional','text'],['district','Distrito','text']]}
 };
-var ORDER=['news','events','calendar','albums','videos','docs','programs','staff','faq','admissions','links','site'];
+var ORDER=['news','events','calendar','albums','videos','honors','testimonials','docs','programs','staff','faq','admissions','links','site'];
 
 /* ---------- inicio de sesión ---------- */
 function start(tok,remember){
@@ -188,7 +195,7 @@ function start(tok,remember){
     return gh(DATA);
   }).then(function(j){
     SHA=j.sha;ORIG=b64dec(j.content);D=JSON.parse(ORIG);
-    ['news','events','calendar','albums','videos','docs','programs','staff','faq','links'].forEach(function(k){D[k]=D[k]||[]});
+    ['news','events','calendar','albums','videos','honors','testimonials','docs','programs','staff','faq','links'].forEach(function(k){D[k]=D[k]||[]});
     D.admissions=D.admissions||{steps:[],docs:[]};D.site.alert=D.site.alert||{text:'',url:'',until:''};
     if(remember){try{localStorage.setItem('jpd-admin-token',tok)}catch(e){}}else{try{sessionStorage.setItem('jpd-admin-token',tok)}catch(e){}}
     $('#login').hidden=true;$('#main').hidden=false;$('#bar').hidden=false;$('#logout').hidden=false;
