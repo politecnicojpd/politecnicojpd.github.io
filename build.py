@@ -310,7 +310,7 @@ def page(path, title, body, *, cur='', desc='', image='', kind='website', extra_
 <a class="skip" href="#contenido">Saltar al contenido</a>
 <div class="progress" aria-hidden="true"><span></span></div>
 {alert_html()}
-<div class="topbar"><div class="wrap">
+<div class="topbar" role="region" aria-label="Contacto y accesibilidad"><div class="wrap">
   <span class="tb-l">Ministerio de Educación · {e(S.get("regional", ""))} · Distrito Educativo {e(S.get("district", ""))}</span>
   <span class="tb-r">
     {f'<a href="tel:{e(re.sub(r"[^0-9+]", "", S["phone"]))}">{ic("phone")}<span>{e(S["phone"])}</span></a>' if S.get("phone") else ''}
@@ -331,7 +331,7 @@ def page(path, title, body, *, cur='', desc='', image='', kind='website', extra_
   </a>
   <nav class="nav" id="nav" aria-label="Principal">{nav_html(cur)}</nav>
   <button class="icon-btn" type="button" data-search aria-label="Buscar en el sitio">{ic("search")}</button>
-  <a class="btn-acc" href="{u("acceso/")}">{ic("lock")}<span>Acceso</span></a>
+  <a class="btn-acc" href="{u("acceso/")}" aria-label="Acceso institucional">{ic("lock")}<span>Acceso</span></a>
   <button class="icon-btn menu-btn" type="button" data-menu aria-controls="nav" aria-expanded="false" aria-label="Abrir menú">{ic("menu")}</button>
 </div></header>
 {crumb}
@@ -473,10 +473,10 @@ def video_card(v):
 <div class="vbd">{f'<time datetime="{e(v.get("date", ""))}">{fdate(v.get("date"))}</time>' if v.get("date") else ''}<h3>{e(v.get("title", ""))}</h3>{f'<p>{e(v["desc"])}</p>' if v.get("desc") else ''}</div></article>'''
 
 
-ACCESS = [('grad', 'Estudiantes', 'Consulta tus calificaciones, avisos y materiales de clase.'),
-          ('pen', 'Docentes', 'Registro de calificaciones, planificaciones y recursos del área.'),
-          ('brief', 'Personal administrativo', 'Gestión escolar, documentos internos y comunicaciones.'),
-          ('shield', 'Administración del portal', 'Usuarios, permisos, contenidos y configuración.')]
+ACCESS = [('grad', 'Estudiantes', 'Consulta tus calificaciones y recibe los mensajes del centro.'),
+          ('users', 'Familias', 'Sigue las calificaciones de tus hijos y comunícate con el centro.'),
+          ('pen', 'Docentes', 'Consulta tus secciones, abre el Registro Digital y conversa en la sala docente.'),
+          ('brief', 'Personal administrativo', 'Consulta de calificaciones, mensajes del centro y sala del personal.')]
 
 
 def access_cards():
@@ -486,7 +486,7 @@ def access_cards():
 def access_section():
     return f'''<section class="band access" id="plataforma"><div class="wrap">
   <div class="acc-intro"><p class="kicker">Plataforma JPD Digital</p><h2>Tu espacio <em>institucional</em></h2>
-  <p class="lead">Estudiantes, docentes y personal acceden con su cuenta institucional del MINERD a los servicios internos del centro.</p></div>
+  <p class="lead">Estudiantes, familias, docentes y personal entran con su correo a los servicios internos del centro.</p></div>
   <div class="acc-grid">{access_cards()}</div>
 </div></section>'''
 
@@ -543,10 +543,10 @@ def build_index():
 <div class="bd"><p class="lvl">{e(p.get("level", ""))}</p><h3>{e(p["name"])}</h3><p>{e(p.get("desc", ""))}</p>
 <ul class="chips">{''.join(f"<li>{e(s)}</li>" for s in p.get("skills", []))}</ul></div></article>''' for p in D.get('programs', []))
     oferta = f'''<section class="band" id="oferta"><div class="wrap">{head("Oferta académica", "Formación general y <em>técnico-profesional</em>", e(S.get("progIntro", "")))}<div class="pgrid">{progs}</div></div></section>'''
-    lat = NEWS[:7]
+    lat = NEWS[:6]
     ncards = ''.join(news_card(n, i == 0) for i, n in enumerate(lat))
     news = f'''<section class="band tint" id="noticias"><div class="wrap">{head("Actualidad", "Noticias del <em>centro</em>", "", f'<a class="link" href="{u("noticias/")}">Todas las noticias {ic("arrow")}</a>')}<div class="ngrid">{ncards}</div></div></section>'''
-    alb = ''.join(album_card(a, i == 0) for i, a in enumerate(ALBUMS[:7]))
+    alb = ''.join(album_card(a, i == 0) for i, a in enumerate(ALBUMS[:5]))
     gal = f'''<section class="band" id="galeria"><div class="wrap">{head("Galería", "Momentos de nuestra <em>comunidad</em>", "", f'<a class="link" href="{u("galeria/")}">Ver todos los álbumes {ic("arrow")}</a>')}<div class="agrid">{alb}</div></div></section>''' if ALBUMS else ''
     adm = D.get('admissions', {})
     steps = ''.join(f'<li>{e(s)}</li>' for s in adm.get('steps', []))
@@ -607,6 +607,7 @@ def build_news():
     cards = ''.join(news_card(n) for n in NEWS)
     body = f'''<section class="band page-top"><div class="wrap">
   <div class="sec-head"><div><p class="kicker">Actualidad</p><h1>Noticias</h1><p class="lead">Actividades, logros y avisos del {e(S["name"])}.</p></div>{chips}</div>
+  <h2 class="vh">Listado de noticias</h2>
   <div class="ngrid list" data-filter>{cards}</div>
   <p class="empty" data-none hidden>No hay noticias en esta categoría.</p>
 </div></section>'''
@@ -637,7 +638,7 @@ def build_news():
       <button type="button" data-copy="{e(link)}" aria-label="Copiar enlace">{ic("link")}</button>
     </div>
   </div>
-  <aside class="art-side"><h2>Más noticias</h2>{''.join(news_card(x) for x in rel)}<p><a class="link" href="{u("noticias/")}">Todas las noticias {ic("arrow")}</a></p></aside>
+  <div class="art-side"><h2>Más noticias</h2>{''.join(news_card(x) for x in rel)}<p><a class="link" href="{u("noticias/")}">Todas las noticias {ic("arrow")}</a></p></div>
 </div></article>'''
         page(f'noticias/{n["id"]}/', n['title'], body, cur='noticias/', desc=n.get('summary', ''),
              image=img(ph[0]) if ph else '', kind='article', crumbs=[('Noticias', u('noticias/')), (n['title'], '')])
@@ -682,7 +683,7 @@ def build_calendar():
   <div class="calwrap">
     <div class="cal" data-cal='{e(json.dumps(data, ensure_ascii=False))}'>
       <div class="cal-top"><button type="button" class="icon-btn" data-prev aria-label="Mes anterior">{ic("arrow", "ic r180")}</button><h2 aria-live="polite"></h2><button type="button" class="icon-btn" data-next aria-label="Mes siguiente">{ic("arrow")}</button></div>
-      <div class="cal-grid" role="grid"></div>
+      <div class="cal-grid" role="group" aria-label="Días del mes"></div>
       <div class="legend">{legend}</div>
     </div>
     <div class="cal-list">{lst}</div>
