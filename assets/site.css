@@ -878,3 +878,11 @@ button.jp-av:hover{background:var(--panel)}
 @media(max-width:760px){.cu{grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}.cu .cu-a{justify-content:center}.cu-conf{position:absolute;inset:0 0 auto;height:400px}.cu-conf i:nth-child(n+4):nth-child(-n+9){display:none}}
 .cumple:has(.cu+.cu) .cu-conf i:nth-child(n+4):nth-child(-n+10){display:none}
 @media(max-width:760px){.cu-pic img{max-width:min(100%,270px);margin-inline:auto}}
+
+/* accesos directos del administrador */
+.jp-dir{margin:0 0 30px}.jp-dir h3{margin:0 0 4px;font-size:20px}
+.jp-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:14px}
+.jp-tile{display:block;width:100%;min-height:76px;padding:14px 16px;text-align:left;text-decoration:none;font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:10px;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.jp-tile b{display:block;font-size:16px}.jp-tile small{display:block;margin-top:3px;font-size:13.5px;color:var(--muted)}
+.jp-tile:hover,.jp-tile:focus-visible{border-color:currentColor;box-shadow:0 4px 14px rgba(12,28,66,.1)}
+@media(max-width:520px){.jp-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.jp-tile{padding:12px}}

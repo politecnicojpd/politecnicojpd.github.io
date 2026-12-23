@@ -944,9 +944,20 @@
     }).catch(fail);
   }
 
+  /* ---------- accesos directos del administrador ---------- */
+  var SITIO = [['news', 'Noticias', 'Publicar y editar noticias'], ['events', 'Agenda', 'Próximas actividades'], ['calendar', 'Calendario escolar', 'Fechas del año escolar'], ['albums', 'Álbumes', 'Fotos de la galería'], ['videos', 'Videos', 'Videos de otras plataformas'], ['honors', 'Cuadro de honor', 'Reconocimientos por período'], ['testimonials', 'Testimonios', 'Familias, estudiantes y egresados'], ['docs', 'Recursos', 'Documentos y archivos'], ['programs', 'Oferta académica', 'Programas del centro'], ['staff', 'Equipo', 'Personal del centro'], ['birthdays', 'Cumpleaños', 'Felicitaciones del personal'], ['faq', 'Preguntas frecuentes', 'Dudas de las familias'], ['admissions', 'Inscripciones', 'Pasos y requisitos'], ['links', 'Enlaces de interés', 'Sitios recomendados'], ['site', 'Datos del centro', 'Portada, contacto y avisos']];
+  var PLAT = { usuarios: 'Cuentas, roles y enlaces', solicitudes: 'Aprobar o rechazar accesos', estudiantes: 'Listados y registros', consulta: 'Calificaciones por sección', tutores: 'Familias vinculadas', mensajes: 'Escribir a los miembros', chat: 'Conversación del personal', visitas: 'Estadísticas del portal', config: 'Ajustes de acceso', bitacora: 'Registro de actividad', perfil: 'Tu foto y contraseña' };
+  function viewHome() {
+    var b = body('<section class="jp-dir"><h3>Contenido del sitio</h3><p class="jp-small">Se abre en el panel de contenido, que pide tu llave de GitHub si no la has guardado en este dispositivo.</p><div class="jp-tiles">' +
+      SITIO.map(function (x) { return '<a class="jp-tile" href="../admin/#' + x[0] + '" target="jpd-admin"><b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></a>'; }).join('') +
+      '</div></section><section class="jp-dir"><h3>Plataforma</h3><div class="jp-tiles">' +
+      VIEWS.admin.filter(function (x) { return PLAT[x[0]]; }).map(function (x) { return '<button type="button" class="jp-tile" data-go="' + x[0] + '"><b>' + esc(x[1]) + '</b><small>' + esc(PLAT[x[0]]) + '</small></button>'; }).join('') + '</div></section>');
+    $$('[data-go]', b).forEach(function (x) { x.addEventListener('click', function () { go(x.dataset.go); }); });
+  }
+
   /* ---------- navegación por rol ---------- */
   var VIEWS = {
-    admin: [['usuarios', 'Usuarios', viewUsers], ['solicitudes', 'Solicitudes', viewRequests], ['estudiantes', 'Estudiantes y notas', viewStudentsAdmin], ['consulta', 'Consultar notas', viewSections], ['tutores', 'Padres y tutores', viewTutors], ['mensajes', 'Mensajes', viewMessages], ['chat', 'Sala docente', viewChat], ['visitas', 'Visitas', viewVisits], ['config', 'Configuración', viewConfig], ['bitacora', 'Bitácora', viewLog], ['perfil', 'Mi perfil', viewProfile]],
+    admin: [['inicio', 'Administrar portal', viewHome], ['usuarios', 'Usuarios', viewUsers], ['solicitudes', 'Solicitudes', viewRequests], ['estudiantes', 'Estudiantes y notas', viewStudentsAdmin], ['consulta', 'Consultar notas', viewSections], ['tutores', 'Padres y tutores', viewTutors], ['mensajes', 'Mensajes', viewMessages], ['chat', 'Sala docente', viewChat], ['visitas', 'Visitas', viewVisits], ['config', 'Configuración', viewConfig], ['bitacora', 'Bitácora', viewLog], ['perfil', 'Mi perfil', viewProfile]],
     directivo: [['consulta', 'Calificaciones', viewSections], ['mensajes', 'Mensajes', viewMessages], ['chat', 'Sala docente', viewChat], ['perfil', 'Mi perfil', viewProfile]],
     administrativo: [['consulta', 'Calificaciones', viewSections], ['mensajes', 'Mensajes', viewMessages], ['chat', 'Sala docente', viewChat], ['perfil', 'Mi perfil', viewProfile]],
     docente: [['consulta', 'Mis secciones', viewSections], ['mensajes', 'Mensajes', viewMessages], ['chat', 'Sala docente', viewChat], ['perfil', 'Mi perfil', viewProfile]],
