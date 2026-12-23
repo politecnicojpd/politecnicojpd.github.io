@@ -438,7 +438,10 @@ def stats():
     for line in S.get('stats', []) or []:
         m = re.match(r'\s*(\d+)\s*\|\s*(.+)', line or '')
         if m:
-            out.append((int(m.group(1)), m.group(2).strip()))
+            n, lbl = int(m.group(1)), m.group(2).strip()
+            if lbl.lower() == 'docentes':  # se cuenta sola según la sección Equipo del panel
+                n = len({s['name'].strip().lower() for s in STAFF if s.get('group') == 'docente' and s.get('name')}) or n
+            out.append((n, lbl))
     if out:
         return out
     fotos = len({ph for a in ALBUMS for ph in a.get('photos', [])})
