@@ -95,7 +95,7 @@
   function shell(title, sub, tabs) {
     var t = tabs ? '<nav class="jp-tabs" role="tablist">' + tabs.map(function (x) { return '<button type="button" role="tab" data-v="' + x[0] + '"' + (x[0] === VIEW ? ' aria-selected="true"' : '') + '>' + esc(x[1]) + '</button>'; }).join('') + '</nav>' : '';
     root.innerHTML = '<div class="jp-app"><header class="jp-head"><button type="button" class="jp-me" id="jp-me" aria-label="Abrir mi perfil">' + ava(ME.correo, ME.nombre, 'lg') + '</button><div class="jp-hi"><p class="kicker">' + esc(ROLES[ME.rol] || '') + '</p><h2>' + esc(title) + '</h2><p class="jp-sub">' + esc(sub) + '</p></div>' +
-      '<div class="jp-head-act">' + (ME.rol === 'admin' && window.showDirectoryPicker && window.indexedDB ? '<button class="btn" type="button" id="jp-sync" title="Trae al instante los cambios del Registro Digital">Actualizar notas</button>' : '') + '<button class="jp-bell" type="button" id="jp-bell" aria-expanded="false" aria-controls="jp-pop" aria-label="Notificaciones">' + BELL + '<span class="jp-badge" hidden></span></button><button class="btn ghost-d" type="button" id="jp-out">Cerrar sesión</button><div class="jp-pop" id="jp-pop" role="region" aria-label="Notificaciones" hidden></div></div></header>' + t + '<div id="jp-nag" class="jp-nag" hidden></div><div id="jp-body" class="jp-body"><p class="jp-load">Cargando…</p></div></div>';
+      '<div class="jp-head-act">' + (ME.rol === 'admin' && window.showDirectoryPicker && window.indexedDB ? '<button class="btn" type="button" id="jp-sync" title="Trae al instante los cambios del Registro Digital">Actualizar notas</button>' : '') + '<button class="jp-bell" type="button" id="jp-bell" aria-expanded="false" aria-controls="jp-pop" aria-label="Notificaciones">' + BELL + '<span class="jp-badge" hidden></span></button><button class="btn ghost-d" type="button" id="jp-out">Cerrar sesión</button><div class="jp-pop" id="jp-pop" role="region" aria-label="Notificaciones" hidden></div></div></header>' + t + '<div id="jp-nag" class="jp-nag" hidden></div><section id="jp-avisos" class="jp-avisos" aria-label="Avisos del Registro Digital" hidden></section><div id="jp-body" class="jp-body"><p class="jp-load">Cargando…</p></div></div>';
     $('#jp-out').addEventListener('click', function () { stopLive(); SB.auth.signOut().then(function () { location.hash = ''; renderLogin('Cerraste la sesión.'); }); });
     if ($('#jp-sync')) $('#jp-sync').addEventListener('click', dirNow);
     wireBell(); $('#jp-me').addEventListener('click', function () { go('perfil'); });
@@ -313,7 +313,7 @@
       return XLSX.utils.sheet_to_json(ws, { header: 1, defval: null, raw: true, blankrows: true, range: rg });
     };
     var lname = wb.SheetNames.filter(function (n) { return /^listado/i.test(n.trim()); })[0];
-    var out = { file: fileName, seccion: '', students: [], grades: [], subjects: [] };
+    var out = { file: fileName, seccion: '', students: [], grades: [], subjects: [], hojas: [] };
     if (lname) {
       var L = S(lname);
       for (var q = 0; q < Math.min(6, L.length) && !out.seccion; q++) { var c0 = String((L[q] && L[q][0]) || '').trim(); if (/^\d\s*\S{0,3}\s+[A-Z]$/i.test(c0)) out.seccion = c0.toUpperCase().replace(/\s+/g, ' '); }
@@ -329,9 +329,11 @@
         var pc = h0.findIndex(function (v) { return v && /promedio por per/i.test(v); });
         var fc = h0.findIndex(function (v) { return v && /CALIFICACI.N FINAL/i.test(v); });
         if (pc < 0) return; out.subjects.push(n.trim());
+        var hj = { asignatura: n.trim(), filas: [] }; out.hojas.push(hj);
         for (var i = 2; i < A.length; i++) {
           var x = A[i] || []; if (num(x[0]) == null || !x[1]) continue;
           var g = { nombre: String(x[1]).trim().replace(/\s+/g, ' '), asignatura: n.trim(), tipo: 'academica', p1: num(x[pc]), p2: num(x[pc + 1]), p3: num(x[pc + 2]), p4: num(x[pc + 3]), final: fc > -1 ? num(x[fc]) : null, avance: null };
+          hj.filas.push({ no: num(x[0]), nombre: g.nombre, p: [g.p1, g.p2, g.p3, g.p4], txt: [0, 1, 2, 3].map(function (k) { var v = x[pc + k]; return typeof v === 'string' && v.trim() && !/^\d+([.,]\d+)?\s*%?$|^[-–—.]+$|^n\/?a$/i.test(v.trim()) ? v.trim().slice(0, 20) : ''; }) });
           if (g.p1 != null || g.p2 != null || g.p3 != null || g.p4 != null || g.final != null) out.grades.push(g);
         }
       } else if (/^MF /i.test(n.trim()) && h1[1] && /NOMBRES/i.test(h1[1])) {   // módulo formativo técnico
@@ -349,6 +351,121 @@
   }
   window.JPD_parseRegistro = parseRegistro;
 
+  /* ---------- avisos del Registro Digital ---------- */
+  var AV_REGLAS = 1;   // súbelo al cambiar las reglas: todos los libros se vuelven a revisar una vez
+  function parecido(a, b) {   // 0 a 1, por pares de letras
+    var g = function (t) { t = norm(t).replace(/ /g, ''); var o = {}; for (var i = 0; i < t.length - 1; i++) { var k = t.substr(i, 2); o[k] = (o[k] || 0) + 1; } return [o, Math.max(t.length - 1, 0)]; };
+    var x = g(a), y = g(b), c = 0; Object.keys(x[0]).forEach(function (k) { c += Math.min(x[0][k], y[0][k] || 0); });
+    return x[1] + y[1] ? 2 * c / (x[1] + y[1]) : 0;
+  }
+  function lista(ns) { return ns.length > 12 ? ns.slice(0, 12).join(', ') + ' y ' + (ns.length - 12) + ' más' : ns.join(', '); }
+  function revisar(p) {
+    var A = [], put = function (nivel, tipo, asig, ref, detalle) { A.push({ clave: [tipo, p.seccion, asig, ref].join('|').slice(0, 400), seccion: p.seccion, asignatura: asig, nivel: nivel, tipo: tipo, detalle: detalle.slice(0, 1000) }); };
+    var no = {}, falta = {}, PER = ['primer', 'segundo', 'tercer', 'cuarto'];
+    p.students.forEach(function (s) {
+      var k = norm(s.nombre);
+      if (no[k]) put('error', 'repetido', '', k, s.nombre + ' aparece dos veces en el listado (No. ' + no[k].numero + ' y No. ' + s.numero + ').'); else no[k] = s;
+    });
+    p.hojas.forEach(function (h) {
+      var hay = {}; h.filas.forEach(function (r) { hay[norm(r.nombre)] = 1; });
+      var libres = p.students.filter(function (s) { return !hay[norm(s.nombre)]; });
+      h.filas.forEach(function (r) {
+        var k = norm(r.nombre), quien = r.nombre + ' (No. ' + r.no + ')', con = r.p.some(function (v) { return v != null; });
+        if (!no[k] && con) {
+          var best = null, pt = 0.55; libres.forEach(function (s) { var x = parecido(s.nombre, r.nombre); if (x > pt) { pt = x; best = s; } });
+          if (best) libres.splice(libres.indexOf(best), 1);
+          put('error', 'nombre', h.asignatura, k, quien + ' no coincide con el listado de la sección y su nota no se carga.' + (best ? ' ¿Será «' + best.nombre + '», No. ' + best.numero + ' del listado? Escríbelo igual.' : ' Escribe el nombre igual que en el listado.'));
+        }
+        r.p.forEach(function (v, i) {
+          if (r.txt[i]) put('error', 'texto', h.asignatura, k + '|' + i, quien + ': en el ' + PER[i] + ' período dice «' + r.txt[i] + '» en lugar de un número.');
+          else if (v != null && (v < 0 || v > 100)) put('error', 'rango', h.asignatura, k + '|' + i, quien + ': en el ' + PER[i] + ' período tiene ' + v + '. La nota debe estar entre 0 y 100.');
+        });
+      });
+      libres.forEach(function (s) { var k = norm(s.nombre); (falta[k] = falta[k] || { s: s, h: [] }).h.push(h.asignatura); });
+    });
+    Object.keys(falta).forEach(function (k) { var x = falta[k]; put('revisar', 'falta', '', k, x.s.nombre + ' (No. ' + x.s.numero + ' del listado) no aparece ' + (x.h.length === p.hojas.length ? 'en ninguna hoja de asignatura.' : 'en: ' + x.h.join(', ') + '.')); });
+    PER.forEach(function (per, i) {   // un período cuenta como abierto cuando al menos un tercio de las asignaturas ya tiene notas
+      var con = p.hojas.map(function (h) { return h.filas.filter(function (r) { return r.p[i] != null; }).length; });
+      if (con.filter(Boolean).length < p.hojas.length / 3 || !con.some(Boolean)) return;
+      p.hojas.forEach(function (h, j) {
+        var sin = h.filas.filter(function (r) { return r.p[i] == null && !r.txt[i] && no[norm(r.nombre)]; });
+        if (!sin.length) return;
+        put('pendiente', 'sinnota', h.asignatura, i, con[j] ? (sin.length === 1 ? 'Falta 1' : 'Faltan ' + sin.length) + ' de ' + h.filas.length + ' notas del ' + per + ' período: No. ' + lista(sin.map(function (r) { return r.no; })) + '.' : 'Aún no tiene notas del ' + per + ' período.');
+      });
+    });
+    var u = {}; return A.filter(function (a) { return u[a.clave] ? false : (u[a.clave] = 1); });
+  }
+  /* Guarda los avisos vigentes y borra los del mismo grupo que ya no se detectan */
+  function putAvisos(rows, grupo) {
+    var stamp = new Date().toISOString(); rows.forEach(function (r) { r.visto_en = stamp; });
+    return (rows.length ? SB.from('avisos_registro').upsert(rows, { onConflict: 'clave' }) : Promise.resolve({})).then(function (x) {
+      if (x.error) throw x.error;
+      return grupo(SB.from('avisos_registro').delete()).lt('visto_en', stamp);
+    }).then(function (x) { if (x.error) throw x.error; });
+  }
+  /* Avisos que dependen de varios libros: libros omitidos y estudiantes en dos secciones */
+  function avisosGlobales(libros) {
+    var om = [], dos = [], por = {}, visto = {};
+    Object.keys(libros).forEach(function (k) {
+      var o = libros[k], f = k.split('/').pop(), sec = o.sec || secCode(f.replace(/\.xlsx$/i, '')) || f;
+      if (o.aviso) om.push({ clave: ('libro|' + k).slice(-400), seccion: sec, asignatura: '', nivel: 'error', tipo: 'libro', detalle: 'El libro «' + f + '» no se está actualizando: ' + o.aviso + ' Se conservan las notas anteriores.' });
+      (o.L || []).forEach(function (s) { var n = norm(s[1]); (por[n] = por[n] || []).push({ sec: o.sec, no: s[0], nombre: s[1] }); });
+    });
+    Object.keys(por).forEach(function (n) {
+      por[n].forEach(function (a) {
+        var otros = por[n].filter(function (b) { return b.sec !== a.sec; }), c = ('dos|' + a.sec + '|' + n).slice(0, 400);
+        if (!otros.length || visto[c]) return; visto[c] = 1;
+        dos.push({ clave: c, seccion: a.sec, asignatura: '', nivel: 'revisar', tipo: 'dos', detalle: a.nombre + ' (No. ' + a.no + ') también está en ' + otros.map(function (b) { return b.sec + ' (No. ' + b.no + ')'; }).join(' y ') + '. Si cambió de sección, debe quedar solo en una.' });
+      });
+    });
+    return putAvisos(om.concat(dos), function (q) { return q.in('tipo', ['libro', 'dos']); })
+      .then(function () { return SB.from('config').upsert({ clave: 'registros_revision', valor: new Date().toISOString() }); }).then(function (x) { if (x.error) throw x.error; });
+  }
+  var AVS = { abierto: null, sec: '', desc: false, timer: 0 };
+  var AVN = { error: ['Por corregir', 'Errores que impiden cargar una nota o la muestran mal'], revisar: ['Por revisar', 'Pueden ser errores; conviene confirmarlos'], pendiente: ['Notas pendientes', 'Notas del período que faltan por registrar'] };
+  function avisos() {
+    var el = $('#jp-avisos'); if (!el || !ME) return;
+    if (['admin', 'directivo', 'administrativo', 'docente'].indexOf(ME.rol) < 0 || ['inicio', 'consulta', 'estudiantes'].indexOf(VIEW) < 0) { el.hidden = true; return; }
+    if (!AVS.timer) AVS.timer = setInterval(function () { if (ME && !document.hidden) avisos(); }, 5 * 60 * 1000);
+    Promise.all([SB.from('avisos_registro').select('*').order('seccion').order('asignatura').order('id').limit(1000), getRegistros(), SB.from('config').select('valor').eq('clave', 'registros_revision').maybeSingle()]).then(function (rs) {
+      if (rs[0].error) throw rs[0].error;
+      if (!ME || $('#jp-avisos') !== el) return;
+      pintaAvisos(el, rs[0].data || [], rs[1], rs[2].data && rs[2].data.valor);
+    }).catch(function (e) { console.error(e); el.hidden = true; });
+  }
+  function pintaAvisos(el, todos, reg, rev) {
+    var admin = ME.rol === 'admin', secs = [], desc = todos.filter(function (a) { return a.descartado_en; }), act = todos.filter(function (a) { return !a.descartado_en; });
+    if (!rev) { el.hidden = true; return; }
+    act.forEach(function (a) { if (secs.indexOf(a.seccion) < 0) secs.push(a.seccion); }); secs.sort();
+    if (secs.indexOf(AVS.sec) < 0) AVS.sec = '';
+    var ver = act.filter(function (a) { return !AVS.sec || a.seccion === AVS.sec; }), n = function (k, l) { return l.filter(function (a) { return a.nivel === k; }).length; };
+    var grave = n('error', act), item = function (a) {
+      var u = regUrl(reg, a.seccion);
+      return '<li><div><p class="jp-av-t"><b>' + esc(a.seccion) + '</b>' + (a.asignatura ? ' · ' + esc(a.asignatura) : '') + '</p><p>' + esc(a.detalle) + '</p><small>Detectado el ' + esc(fecha(a.detectado_en)) + '</small></div><div class="jp-av-a">' +
+        (u ? '<a target="_blank" rel="noopener" href="' + esc(u) + '">Abrir registro</a>' : '') + (admin && a.nivel !== 'error' ? '<button type="button" data-des="' + a.id + '">' + (a.descartado_en ? 'Restaurar' : 'No es un error') + '</button>' : '') + '</div></li>';
+    };
+    el.hidden = false; el.className = 'jp-avisos' + (grave ? ' mal' : act.length ? '' : ' ok');
+    if (!act.length && !desc.length) { el.innerHTML = '<div class="jp-av-h"><div><h3>Avisos del Registro Digital</h3><p>Sin errores detectados' + (ME.rol === 'docente' ? ' en tus secciones' : '') + '. Última revisión: ' + esc(fecha(rev)) + '</p></div></div>'; return; }
+    var abierto = AVS.abierto == null ? grave > 0 : AVS.abierto;
+    el.innerHTML = '<div class="jp-av-h"><div><h3>Avisos del Registro Digital</h3><p>' + (['error', 'revisar', 'pendiente'].filter(function (k) { return n(k, act); }).map(function (k) { return '<span class="jp-av-n ' + k + '"><b>' + n(k, act) + '</b> ' + (k === 'pendiente' ? (n(k, act) === 1 ? 'asignatura' : 'asignaturas') + ' con notas pendientes' : AVN[k][0].toLowerCase()) + '</span>'; }).join('') || 'Sin avisos vigentes.') + '</p></div>' +
+      '<button type="button" class="btn ghost-d" id="av-tg" aria-expanded="' + abierto + '" aria-controls="av-b">' + (abierto ? 'Ocultar' : 'Ver avisos') + '</button></div>' +
+      '<div id="av-b"' + (abierto ? '' : ' hidden') + '><div class="jp-av-f">' + (secs.length > 1 ? '<label>Sección <select id="av-s"><option value="">Todas</option>' + secs.map(function (s) { return '<option' + (s === AVS.sec ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select></label>' : '') +
+      '<small>Se corrigen en el Excel de OneDrive. El aviso desaparece solo en la siguiente revisión. Última: ' + esc(fecha(rev)) + '</small></div>' +
+      ['error', 'revisar', 'pendiente'].map(function (k) {
+        var l = ver.filter(function (a) { return a.nivel === k; }); if (!l.length) return '';
+        return '<details class="jp-av-g ' + k + '"' + ((AVS[k] == null ? k !== 'pendiente' : AVS[k]) ? ' open' : '') + ' data-g="' + k + '"><summary><b>' + AVN[k][0] + ' (' + l.length + ')</b> <small>' + AVN[k][1] + '</small></summary><ul>' + l.map(item).join('') + '</ul></details>';
+      }).join('') + (admin && desc.length ? '<details class="jp-av-g" data-g="desc"' + (AVS.desc ? ' open' : '') + '><summary><b>Descartados (' + desc.length + ')</b> <small>Marcados como «No es un error»</small></summary><ul>' + desc.map(item).join('') + '</ul></details>' : '') + '</div>';
+    $('#av-tg', el).addEventListener('click', function () { AVS.abierto = !abierto; pintaAvisos(el, todos, reg, rev); $('#av-tg', el).focus(); });
+    if ($('#av-s', el)) $('#av-s', el).addEventListener('change', function () { AVS.sec = this.value; pintaAvisos(el, todos, reg, rev); $('#av-s', el).focus(); });
+    $$('details[data-g]', el).forEach(function (d) { d.addEventListener('toggle', function () { AVS[d.dataset.g] = d.open; }); });
+    $$('[data-des]', el).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var a = todos.filter(function (x) { return String(x.id) === b.dataset.des; })[0], q = !a.descartado_en; b.disabled = true;
+        SB.from('avisos_registro').update({ descartado_en: q ? new Date().toISOString() : null, descartado_por: q ? ME.correo : null }).eq('id', a.id).then(function (r) { if (r.error) throw r.error; avisos(); }).catch(function (e) { b.disabled = false; fail(e); });
+      });
+    });
+  }
+
   function saveRegistro(p, onStep) {
     var stamp = new Date().toISOString();
     var rows = p.students.map(function (s) { return { seccion: p.seccion, numero: s.numero, nombre: s.nombre, actualizado_en: stamp }; });
@@ -364,6 +481,7 @@
         .then(function () {   // notas borradas en el Excel: se retiran también del portal (solo asignaturas presentes en el libro)
           return p.subjects.length ? SB.from('calificaciones').delete().in('estudiante_id', r.data.map(function (s) { return s.id; })).in('asignatura', p.subjects).lt('actualizado_en', stamp).then(function (x) { if (x.error) throw x.error; }) : null;
         })
+        .then(function () { return putAvisos(revisar(p), function (q) { return q.eq('seccion', p.seccion).not('tipo', 'in', '(libro,dos)'); }); })
         .then(function () { return SB.from('estudiantes').select('nombre').eq('seccion', p.seccion).lt('actualizado_en', stamp); })
         .then(function (x) { return { students: rows.length, grades: gs.length, miss: miss, gone: (x.data || []).map(function (s) { return s.nombre + ' (' + p.seccion + ')'; }) }; });
     });
@@ -465,14 +583,15 @@
     return next();
   }
   /* Guarda qué versión de cada libro ya se revisó, para leer después solo los que cambien */
+  function listado(p) { return p.students.map(function (s) { return [s.numero, s.nombre]; }); }
   function dirMark(ps) {
     return dirGet().then(function (c) {
       if (!c) return;
       c.libros = {};
-      ps.forEach(function (p) { if (p.sig) c.libros[p.sig.k] = { m: p.sig.m, s: p.sig.s, sec: p.ok ? p.seccion : '', n: p.ok ? p.students.length : 0, g: p.ok ? p.grades.length : 0, aviso: p.ok ? '' : p.aviso || 'Omitido.' }; });
+      ps.forEach(function (p) { if (p.sig) c.libros[p.sig.k] = { m: p.sig.m, s: p.sig.s, sec: p.ok ? p.seccion : '', n: p.ok ? p.students.length : 0, g: p.ok ? p.grades.length : 0, v: AV_REGLAS, L: p.ok ? listado(p) : [], aviso: p.ok ? '' : p.aviso || 'Omitido.' }; });
       c.activa = true; c.fecha = Date.now();
-      return dirPut(c);
-    }).then(function () { DIR.msg = ''; dirPanel(); dirAuto(); }).catch(function () { toast('Las notas se guardaron, pero no se pudo recordar la carpeta.', true); });
+      return dirPut(c).then(function () { return avisosGlobales(c.libros); });
+    }).then(function () { DIR.msg = ''; dirPanel(); dirAuto(); avisos(); }).catch(function () { toast('Las notas se guardaron, pero no se pudo recordar la carpeta.', true); });
   }
   function dirSync() {
     if (DIR.busy) return DIR.run;
@@ -486,10 +605,11 @@
         DIR.res = { done: [], falla: 0, omit: 0 };
         DIR.msg = 'Buscando cambios…'; dirPanel();
         return dirWalk(c.h, c.h.name, [], 0).then(function (files) {
-          var ch = files.filter(function (f) { var o = c.libros[f.sig.k]; return !o || o.m !== f.sig.m || o.s !== f.sig.s; }), done = [], falla = 0;
+          var ch = files.filter(function (f) { var o = c.libros[f.sig.k]; return !o || o.v !== AV_REGLAS || o.m !== f.sig.m || o.s !== f.sig.s; }), done = [], falla = 0;
+          var guarda = function () { return dirGet().then(function (now) { return now && now.activa ? dirPut(c) : null; }); };
           return (ch.length ? needXLSX() : Promise.resolve()).then(function () {
-            return ch.reduce(function (pr, f) {
-              return pr.then(f.buf).then(function (buf) {
+            return ch.reduce(function (pr, f, i) {
+              return pr.then(function () { DIR.msg = 'Revisando libro ' + (i + 1) + ' de ' + ch.length + '…'; dirPanel(); dirBtn(); return sleep(30); }).then(f.buf).then(function (buf) {
                 var old = c.libros[f.sig.k] || {}, p, aviso = '';
                 try { p = parseRegistro(XLSX.read(buf, { type: 'array' }), f.name); } catch (e) { p = null; }
                 if (!p) aviso = 'No se pudo leer el archivo.';
@@ -499,19 +619,22 @@
                 if (aviso) { /* ya descartado */ }
                 else if (old.sec && old.sec !== p.seccion) aviso = 'El libro cambió de sección.';
                 else if (p.students.length < (old.n || 0) * 0.8 || p.grades.length < (old.g || 0) * 0.8) aviso = 'Tiene muchos menos datos que antes.';
-                var reg = { m: f.sig.m, s: f.sig.s, sec: old.sec || '', n: old.n || 0, g: old.g || 0, aviso: aviso };
+                var reg = { m: f.sig.m, s: f.sig.s, sec: old.sec || '', n: old.n || 0, g: old.g || 0, v: AV_REGLAS, L: old.L || [], aviso: aviso };
                 if (aviso) { c.libros[f.sig.k] = reg; DIR.res.omit++; return; }
-                return saveRegistro(p).then(function () { reg.sec = p.seccion; reg.n = p.students.length; reg.g = p.grades.length; c.libros[f.sig.k] = reg; done.push(p.seccion); });
+                return saveRegistro(p).then(function () { reg.sec = p.seccion; reg.n = p.students.length; reg.g = p.grades.length; reg.L = listado(p); c.libros[f.sig.k] = reg; if (old.v === AV_REGLAS || !old.sec) done.push(p.seccion); }).then(guarda);
               }).catch(function () { falla++; });   // libro abierto o sin conexión: se reintenta en la próxima revisión
             }, Promise.resolve());
           }).then(function () {
             c.fecha = Date.now();
             Object.keys(c.libros).forEach(function (k) { if (c.libros[k].aviso && !files.some(function (f) { return f.sig.k === k; })) delete c.libros[k]; });
-            return dirGet().then(function (now) { return now && now.activa ? dirPut(c) : null; });
+            /* de un libro movido o renombrado solo cuenta el que sigue en la carpeta */
+            var hoy = {}; files.forEach(function (f) { if (c.libros[f.sig.k]) hoy[f.sig.k] = c.libros[f.sig.k]; });
+            return avisosGlobales(hoy).then(guarda);
           }).then(function () {
             DIR.res.done = done; DIR.res.falla = falla;
             DIR.msg = falla ? falla + ' libro(s) no se pudieron leer o guardar; se reintentará.' : '';
             if (done.length) { log('registro digital actualizado', done.join(', ')); toast('Notas actualizadas: ' + done.join(', ')); if ($('#r-list')) studentsList(); var on = $('#jp-list button.on'); if (on) on.click(); }
+            avisos();
           });
         });
       });
@@ -519,7 +642,7 @@
       .then(function () { DIR.busy = false; dirBtn(); dirPanel(); });
     return DIR.run;
   }
-  function dirBtn() { var b = $('#jp-sync'); if (b) { b.disabled = DIR.busy; b.textContent = DIR.busy ? 'Actualizando…' : 'Actualizar notas'; } }
+  function dirBtn() { var b = $('#jp-sync'); if (b) { b.disabled = DIR.busy; b.textContent = DIR.busy ? (/libro \d/.test(DIR.msg) ? DIR.msg.replace(/^Revisando libro (\d+ de \d+).*/, 'Revisando $1…') : 'Actualizando…') : 'Actualizar notas'; } }
   /* Actualización inmediata a pedido: siempre termina diciendo qué pasó */
   function dirNow() {
     return (DIR.busy ? DIR.run : Promise.resolve()).then(dirGet).then(function (c) {
@@ -1107,7 +1230,7 @@
     var list = VIEWS[ME.rol] || []; var it = list.filter(function (x) { return x[0] === v; })[0] || list[0];
     VIEW = it[0]; try { sessionStorage.setItem('jpd-view', VIEW); } catch (e) {}
     $$('.jp-tabs button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.v === VIEW ? 'true' : 'false'); });
-    body('<p class="jp-load">Cargando…</p>'); nagPaint(); it[2]();
+    body('<p class="jp-load">Cargando…</p>'); nagPaint(); avisos(); it[2]();
   }
   function start(session) {
     var mail = (session.user.email || '').toLowerCase();

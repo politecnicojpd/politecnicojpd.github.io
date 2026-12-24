@@ -886,3 +886,14 @@ button.jp-av:hover{background:var(--panel)}
 .jp-tile b{display:block;font-size:16px}.jp-tile small{display:block;margin-top:3px;font-size:13.5px;color:var(--muted)}
 .jp-tile:hover,.jp-tile:focus-visible{border-color:currentColor;box-shadow:0 4px 14px rgba(12,28,66,.1)}
 @media(max-width:520px){.jp-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.jp-tile{padding:12px}}
+
+/* avisos del Registro Digital */
+.jp-avisos{margin:22px clamp(16px,3vw,30px) 0;border:1px solid #ecd9a8;border-left:5px solid #d99a1c;border-radius:12px;background:#fffaf0;padding:16px 20px}
+.jp-avisos[hidden]{display:none}.jp-avisos.mal{border-color:#efc3ca;border-left-color:var(--red);background:#fff7f8}.jp-avisos.ok{border-color:#bfe3cb;border-left-color:#2e8b57;background:#f2fbf5}
+.jp-av-h{display:flex;justify-content:space-between;align-items:center;gap:12px 20px;flex-wrap:wrap}.jp-av-h h3{margin:0;font-size:20px}.jp-av-h p{margin:4px 0 0;display:flex;flex-wrap:wrap;gap:4px 18px}
+.jp-av-n b{font-size:18px}.jp-av-n.error{color:#a80f27}.jp-av-n.revisar{color:#80560a}
+.jp-av-f{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin:14px 0 6px}.jp-av-f small{flex:1 1 260px;color:var(--muted,#4d5b75)}.jp-av-f select{min-height:40px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit}
+.jp-av-g{margin-top:10px;background:#fff;border:1px solid var(--line);border-radius:10px}.jp-av-g summary{padding:12px 16px;cursor:pointer}.jp-av-g summary small{color:var(--muted,#4d5b75)}
+.jp-av-g ul{list-style:none;margin:0;padding:0;max-height:420px;overflow:auto}.jp-av-g li{display:flex;justify-content:space-between;gap:8px 20px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--line)}
+.jp-av-g li>div:first-child{flex:1 1 320px}.jp-av-g li p{margin:0}.jp-av-t{color:var(--navy)}.jp-av-g li small{color:var(--muted,#4d5b75)}
+.jp-av-a{display:flex;align-items:center;gap:16px}.jp-av-a button{background:none;border:0;padding:8px 0;font:inherit;color:var(--navy);text-decoration:underline;cursor:pointer}
