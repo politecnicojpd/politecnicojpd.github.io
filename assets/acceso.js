@@ -95,7 +95,7 @@
   function shell(title, sub, tabs) {
     var t = tabs ? '<nav class="jp-tabs" role="tablist">' + tabs.map(function (x) { return '<button type="button" role="tab" data-v="' + x[0] + '"' + (x[0] === VIEW ? ' aria-selected="true"' : '') + '>' + esc(x[1]) + '</button>'; }).join('') + '</nav>' : '';
     root.innerHTML = '<div class="jp-app"><header class="jp-head"><button type="button" class="jp-me" id="jp-me" aria-label="Abrir mi perfil">' + ava(ME.correo, ME.nombre, 'lg') + '</button><div class="jp-hi"><p class="kicker">' + esc(ROLES[ME.rol] || '') + '</p><h2>' + esc(title) + '</h2><p class="jp-sub">' + esc(sub) + '</p></div>' +
-      '<div class="jp-head-act">' + (ME.rol === 'admin' && window.showDirectoryPicker && window.indexedDB ? '<button class="btn" type="button" id="jp-sync" title="Trae al instante los cambios del Registro Digital">Actualizar notas</button>' : '') + '<button class="jp-bell" type="button" id="jp-bell" aria-expanded="false" aria-controls="jp-pop" aria-label="Notificaciones">' + BELL + '<span class="jp-badge" hidden></span></button><button class="btn ghost-d" type="button" id="jp-out">Cerrar sesión</button><div class="jp-pop" id="jp-pop" role="region" aria-label="Notificaciones" hidden></div></div></header>' + t + '<div id="jp-nag" class="jp-nag" hidden></div><section id="jp-avisos" class="jp-avisos" aria-label="Avisos del Registro Digital" hidden></section><div id="jp-body" class="jp-body"><p class="jp-load">Cargando…</p></div></div>';
+      '<div class="jp-head-act">' + (ME.rol === 'admin' && window.showDirectoryPicker && window.indexedDB ? '<button class="btn" type="button" id="jp-sync" title="Trae al instante los cambios del Registro Digital">Actualizar notas</button>' : '') + '<button class="jp-bell" type="button" id="jp-bell" aria-expanded="false" aria-controls="jp-pop" aria-label="Notificaciones">' + BELL + '<span class="jp-badge" hidden></span></button><button class="btn ghost-d" type="button" id="jp-out">Cerrar sesión</button><div class="jp-pop" id="jp-pop" role="region" aria-label="Notificaciones" hidden></div></div></header>' + t + '<div id="jp-nag" class="jp-nag" hidden></div><section id="jp-prog" class="jp-prog" aria-label="Progreso de calificaciones" hidden></section><section id="jp-avisos" class="jp-avisos" aria-label="Avisos del Registro Digital" hidden></section><div id="jp-body" class="jp-body"><p class="jp-load">Cargando…</p></div></div>';
     $('#jp-out').addEventListener('click', function () { stopLive(); SB.auth.signOut().then(function () { location.hash = ''; renderLogin('Cerraste la sesión.'); }); });
     if ($('#jp-sync')) $('#jp-sync').addEventListener('click', dirNow);
     wireBell(); $('#jp-me').addEventListener('click', function () { go('perfil'); });
@@ -352,7 +352,7 @@
   window.JPD_parseRegistro = parseRegistro;
 
   /* ---------- avisos del Registro Digital ---------- */
-  var AV_REGLAS = 1;   // súbelo al cambiar las reglas: todos los libros se vuelven a revisar una vez
+  var AV_REGLAS = 2;   // súbelo al cambiar las reglas: todos los libros se vuelven a revisar una vez
   function parecido(a, b) {   // 0 a 1, por pares de letras
     var g = function (t) { t = norm(t).replace(/ /g, ''); var o = {}; for (var i = 0; i < t.length - 1; i++) { var k = t.substr(i, 2); o[k] = (o[k] || 0) + 1; } return [o, Math.max(t.length - 1, 0)]; };
     var x = g(a), y = g(b), c = 0; Object.keys(x[0]).forEach(function (k) { c += Math.min(x[0][k], y[0][k] || 0); });
@@ -396,15 +396,18 @@
     var u = {}; return A.filter(function (a) { return u[a.clave] ? false : (u[a.clave] = 1); });
   }
   /* Guarda los avisos vigentes y borra los del mismo grupo que ya no se detectan */
-  function putAvisos(rows, grupo) {
+  function putAvisos(rows, grupo, reabrir) {
     var stamp = new Date().toISOString(); rows.forEach(function (r) { r.visto_en = stamp; });
     return (rows.length ? SB.from('avisos_registro').upsert(rows, { onConflict: 'clave' }) : Promise.resolve({})).then(function (x) {
       if (x.error) throw x.error;
       return grupo(SB.from('avisos_registro').delete()).lt('visto_en', stamp);
+    }).then(function (x) {
+      if (x.error) throw x.error;   // marcado como corregido, pero el Excel recién leído sigue igual: se reabre
+      return reabrir ? grupo(SB.from('avisos_registro').update({ corregido_en: null, corregido_por: null, reabierto_en: stamp })).not('corregido_en', 'is', null) : {};
     }).then(function (x) { if (x.error) throw x.error; });
   }
   /* Avisos que dependen de varios libros: libros omitidos y estudiantes en dos secciones */
-  function avisosGlobales(libros) {
+  function avisosGlobales(libros, reabrir) {
     var om = [], dos = [], por = {}, visto = {};
     Object.keys(libros).forEach(function (k) {
       var o = libros[k], f = k.split('/').pop(), sec = o.sec || secCode(f.replace(/\.xlsx$/i, '')) || f;
@@ -418,17 +421,19 @@
         dos.push({ clave: c, seccion: a.sec, asignatura: '', nivel: 'revisar', tipo: 'dos', detalle: a.nombre + ' (No. ' + a.no + ') también está en ' + otros.map(function (b) { return b.sec + ' (No. ' + b.no + ')'; }).join(' y ') + '. Si cambió de sección, debe quedar solo en una.' });
       });
     });
-    return putAvisos(om.concat(dos), function (q) { return q.in('tipo', ['libro', 'dos']); })
+    return putAvisos(om.concat(dos), function (q) { return q.in('tipo', ['libro', 'dos']); }, reabrir)
       .then(function () { return SB.from('config').upsert({ clave: 'registros_revision', valor: new Date().toISOString() }); }).then(function (x) { if (x.error) throw x.error; });
   }
   var AVS = { abierto: null, sec: '', desc: false, timer: 0 };
-  var AVN = { error: ['Por corregir', 'Errores que impiden cargar una nota o la muestran mal'], revisar: ['Por revisar', 'Pueden ser errores; conviene confirmarlos'], pendiente: ['Notas pendientes', 'Notas del período que faltan por registrar'] };
+  var AVN = { hecho: ['Marcados como corregidos', 'Se comprueban la próxima vez que se lea ese Excel'], error: ['Por corregir', 'Errores que impiden cargar una nota o la muestran mal'], revisar: ['Por revisar', 'Pueden ser errores; conviene confirmarlos'], pendiente: ['Notas pendientes', 'Notas del período que faltan por registrar'] };
   function avisos() {
     var el = $('#jp-avisos'); if (!el || !ME) return;
     if (['admin', 'directivo', 'administrativo', 'docente'].indexOf(ME.rol) < 0 || ['inicio', 'consulta', 'estudiantes'].indexOf(VIEW) < 0) { el.hidden = true; return; }
-    if (!AVS.timer) AVS.timer = setInterval(function () { if (ME && !document.hidden) avisos(); }, 5 * 60 * 1000);
-    Promise.all([SB.from('avisos_registro').select('*').order('seccion').order('asignatura').order('id').limit(1000), getRegistros(), SB.from('config').select('valor').eq('clave', 'registros_revision').maybeSingle()]).then(function (rs) {
+    if (!AVS.timer) AVS.timer = setInterval(function () { if (ME && !document.hidden && !document.querySelector('dialog[open]')) { avisos(); progreso(); } }, 5 * 60 * 1000);
+    Promise.all([SB.from('avisos_registro').select('*').order('seccion').order('asignatura').order('id').limit(1000), getRegistros(), SB.from('config').select('valor').eq('clave', 'registros_revision').maybeSingle(), ME.rol === 'docente' ? SB.from('docente_asignaturas').select('seccion,asignatura').eq('correo', ME.correo) : { data: [] }]).then(function (rs) {
       if (rs[0].error) throw rs[0].error;
+      var mias = rs[3].data || [];   // con asignaturas asignadas, el docente ve las suyas y los avisos generales de la sección
+      if (mias.length) rs[0].data = rs[0].data.filter(function (a) { return !a.asignatura || mias.some(function (m) { return m.seccion === a.seccion && m.asignatura === a.asignatura; }); });
       if (!ME || $('#jp-avisos') !== el) return;
       pintaAvisos(el, rs[0].data || [], rs[1], rs[2].data && rs[2].data.valor);
     }).catch(function (e) { console.error(e); el.hidden = true; });
@@ -436,34 +441,156 @@
   function pintaAvisos(el, todos, reg, rev) {
     var admin = ME.rol === 'admin', secs = [], desc = todos.filter(function (a) { return a.descartado_en; }), act = todos.filter(function (a) { return !a.descartado_en; });
     if (!rev) { el.hidden = true; return; }
+    act.forEach(function (a) { a.g = a.corregido_en ? 'hecho' : a.nivel; }); desc.forEach(function (a) { a.g = 'desc'; });
     act.forEach(function (a) { if (secs.indexOf(a.seccion) < 0) secs.push(a.seccion); }); secs.sort();
     if (secs.indexOf(AVS.sec) < 0) AVS.sec = '';
-    var ver = act.filter(function (a) { return !AVS.sec || a.seccion === AVS.sec; }), n = function (k, l) { return l.filter(function (a) { return a.nivel === k; }).length; };
+    var ver = act.filter(function (a) { return !AVS.sec || a.seccion === AVS.sec; }), n = function (k, l) { return l.filter(function (a) { return a.g === k; }).length; };
     var grave = n('error', act), item = function (a) {
       var u = regUrl(reg, a.seccion);
-      return '<li><div><p class="jp-av-t"><b>' + esc(a.seccion) + '</b>' + (a.asignatura ? ' · ' + esc(a.asignatura) : '') + '</p><p>' + esc(a.detalle) + '</p><small>Detectado el ' + esc(fecha(a.detectado_en)) + '</small></div><div class="jp-av-a">' +
-        (u ? '<a target="_blank" rel="noopener" href="' + esc(u) + '">Abrir registro</a>' : '') + (admin && a.nivel !== 'error' ? '<button type="button" data-des="' + a.id + '">' + (a.descartado_en ? 'Restaurar' : 'No es un error') + '</button>' : '') + '</div></li>';
+      return '<li><div><p class="jp-av-t"><b>' + esc(a.seccion) + '</b>' + (a.asignatura ? ' · ' + esc(a.asignatura) : '') + '</p><p>' + esc(a.detalle) + '</p>' + (a.g !== 'hecho' && a.reabierto_en ? '<p class="jp-av-r">Se marcó como corregido, pero el Excel sigue igual en la última lectura.</p>' : '') + '<small>' + (a.g === 'hecho' ? 'Marcado por ' + esc(a.corregido_por) + ' el ' + esc(fecha(a.corregido_en)) : 'Detectado el ' + esc(fecha(a.detectado_en))) + '</small></div><div class="jp-av-a">' +
+        (u ? '<a target="_blank" rel="noopener" href="' + esc(u) + '">Abrir registro</a>' : '') + (a.g === 'hecho' ? '<button type="button" data-cor="' + a.id + '">Deshacer</button>' : a.g === 'error' || a.g === 'revisar' ? '<button type="button" data-cor="' + a.id + '">Ya lo corregí</button>' : '') + (admin && a.g !== 'hecho' ? '<button type="button" data-des="' + a.id + '">' + (a.g === 'desc' ? 'Restaurar' : a.nivel === 'error' ? 'Quitar aviso' : 'No es un error') + '</button>' : '') + '</div></li>';
     };
     el.hidden = false; el.className = 'jp-avisos' + (grave ? ' mal' : act.length ? '' : ' ok');
     if (!act.length && !desc.length) { el.innerHTML = '<div class="jp-av-h"><div><h3>Avisos del Registro Digital</h3><p>Sin errores detectados' + (ME.rol === 'docente' ? ' en tus secciones' : '') + '. Última revisión: ' + esc(fecha(rev)) + '</p></div></div>'; return; }
     var abierto = AVS.abierto == null ? grave > 0 : AVS.abierto;
-    el.innerHTML = '<div class="jp-av-h"><div><h3>Avisos del Registro Digital</h3><p>' + (['error', 'revisar', 'pendiente'].filter(function (k) { return n(k, act); }).map(function (k) { return '<span class="jp-av-n ' + k + '"><b>' + n(k, act) + '</b> ' + (k === 'pendiente' ? (n(k, act) === 1 ? 'asignatura' : 'asignaturas') + ' con notas pendientes' : AVN[k][0].toLowerCase()) + '</span>'; }).join('') || 'Sin avisos vigentes.') + '</p></div>' +
+    el.innerHTML = '<div class="jp-av-h"><div><h3>Avisos del Registro Digital</h3><p>' + (['error', 'revisar', 'hecho', 'pendiente'].filter(function (k) { return n(k, act); }).map(function (k) { return '<span class="jp-av-n ' + k + '"><b>' + n(k, act) + '</b> ' + (k === 'pendiente' ? (n(k, act) === 1 ? 'asignatura' : 'asignaturas') + ' con notas pendientes' : AVN[k][0].toLowerCase()) + '</span>'; }).join('') || 'Sin avisos vigentes.') + '</p></div>' +
       '<button type="button" class="btn ghost-d" id="av-tg" aria-expanded="' + abierto + '" aria-controls="av-b">' + (abierto ? 'Ocultar' : 'Ver avisos') + '</button></div>' +
       '<div id="av-b"' + (abierto ? '' : ' hidden') + '><div class="jp-av-f">' + (secs.length > 1 ? '<label>Sección <select id="av-s"><option value="">Todas</option>' + secs.map(function (s) { return '<option' + (s === AVS.sec ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select></label>' : '') +
       '<small>Se corrigen en el Excel de OneDrive. El aviso desaparece solo en la siguiente revisión. Última: ' + esc(fecha(rev)) + '</small></div>' +
-      ['error', 'revisar', 'pendiente'].map(function (k) {
-        var l = ver.filter(function (a) { return a.nivel === k; }); if (!l.length) return '';
-        return '<details class="jp-av-g ' + k + '"' + ((AVS[k] == null ? k !== 'pendiente' : AVS[k]) ? ' open' : '') + ' data-g="' + k + '"><summary><b>' + AVN[k][0] + ' (' + l.length + ')</b> <small>' + AVN[k][1] + '</small></summary><ul>' + l.map(item).join('') + '</ul></details>';
-      }).join('') + (admin && desc.length ? '<details class="jp-av-g" data-g="desc"' + (AVS.desc ? ' open' : '') + '><summary><b>Descartados (' + desc.length + ')</b> <small>Marcados como «No es un error»</small></summary><ul>' + desc.map(item).join('') + '</ul></details>' : '') + '</div>';
+      ['error', 'revisar', 'hecho', 'pendiente'].map(function (k) {
+        var l = ver.filter(function (a) { return a.g === k; }); if (!l.length) return '';
+        return '<details class="jp-av-g ' + k + '"' + ((AVS[k] == null ? k === 'error' || k === 'revisar' : AVS[k]) ? ' open' : '') + ' data-g="' + k + '"><summary><b>' + AVN[k][0] + ' (' + l.length + ')</b> <small>' + AVN[k][1] + '</small></summary><ul>' + l.map(item).join('') + '</ul></details>';
+      }).join('') + (admin && desc.length ? '<details class="jp-av-g" data-g="desc"' + (AVS.desc ? ' open' : '') + '><summary><b>Descartados (' + desc.length + ')</b> <small>Quitados por la administración</small></summary><ul>' + desc.map(item).join('') + '</ul></details>' : '') + '</div>';
     $('#av-tg', el).addEventListener('click', function () { AVS.abierto = !abierto; pintaAvisos(el, todos, reg, rev); $('#av-tg', el).focus(); });
     if ($('#av-s', el)) $('#av-s', el).addEventListener('change', function () { AVS.sec = this.value; pintaAvisos(el, todos, reg, rev); $('#av-s', el).focus(); });
     $$('details[data-g]', el).forEach(function (d) { d.addEventListener('toggle', function () { AVS[d.dataset.g] = d.open; }); });
+    $$('[data-cor]', el).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var a = todos.filter(function (x) { return String(x.id) === b.dataset.cor; })[0], si = !a.corregido_en; b.disabled = true;
+        rpc('avisos_marcar', { p_id: a.id, p_si: si }).then(function () { if (si) { toast('Gracias. Se comprobará la próxima vez que se lea ese Excel.'); log('aviso marcado como corregido', a.seccion + ' ' + a.asignatura); } avisos(); }).catch(function (e) { b.disabled = false; fail(e); });
+      });
+    });
     $$('[data-des]', el).forEach(function (b) {
       b.addEventListener('click', function () {
         var a = todos.filter(function (x) { return String(x.id) === b.dataset.des; })[0], q = !a.descartado_en; b.disabled = true;
         SB.from('avisos_registro').update({ descartado_en: q ? new Date().toISOString() : null, descartado_por: q ? ME.correo : null }).eq('id', a.id).then(function (r) { if (r.error) throw r.error; avisos(); }).catch(function (e) { b.disabled = false; fail(e); });
       });
     });
+  }
+
+  /* ---------- progreso de calificaciones ---------- */
+  function putProgreso(p) {   // solo conteos; periodo 0 = avance medio de un módulo técnico
+    var stamp = new Date().toISOString(), no = {}, rows = [], add = function (a, i, c, t) { rows.push({ seccion: p.seccion, asignatura: a, periodo: i, con: c, total: t, actualizado_en: stamp }); };
+    p.students.forEach(function (s) { no[norm(s.nombre)] = 1; });
+    p.hojas.forEach(function (h) {
+      if (rows.some(function (r) { return r.asignatura === h.asignatura; })) return;
+      var F = h.filas.filter(function (r) { return no[norm(r.nombre)]; });
+      [0, 1, 2, 3].forEach(function (i) { add(h.asignatura, i + 1, F.filter(function (r) { return r.p[i] != null; }).length, F.length); });
+    });
+    var mo = {}; p.grades.forEach(function (g) { if (g.tipo === 'modulo') (mo[g.asignatura] = mo[g.asignatura] || []).push(Math.max(0, Math.min(100, g.avance || 0))); });
+    Object.keys(mo).forEach(function (a) { add(a, 0, Math.round(mo[a].reduce(function (x, y) { return x + y; }, 0) / mo[a].length), 100); });
+    return (rows.length ? SB.from('progreso_registro').upsert(rows, { onConflict: 'seccion,asignatura,periodo' }) : Promise.resolve({})).then(function (x) {
+      if (x.error) throw x.error;
+      return SB.from('progreso_registro').delete().eq('seccion', p.seccion).lt('actualizado_en', stamp);
+    }).then(function (x) { if (x.error) throw x.error; });
+  }
+  var PG = { per: 0, por: '', abierto: false }, PERN = ['', 'Primer período', 'Segundo período', 'Tercer período', 'Cuarto período'];
+  function progreso() {
+    var el = $('#jp-prog'); if (!el || !ME) return;
+    if (['admin', 'directivo', 'administrativo', 'docente'].indexOf(ME.rol) < 0 || ['inicio', 'consulta'].indexOf(VIEW) < 0) { el.hidden = true; return; }
+    Promise.all([SB.from('progreso_registro').select('*').limit(1000), SB.from('docente_asignaturas').select('*').limit(1000), rpc('progreso_centro'), SB.from('config').select('valor').eq('clave', 'registros_periodo').maybeSingle(), getRegistros(), ME.rol === 'docente' ? { data: [] } : SB.from('perfiles').select('correo,nombre,area,rol').in('rol', ['docente', 'admin', 'directivo', 'administrativo']).order('nombre')]).then(function (rs) {
+      [0, 1, 5].forEach(function (i) { if (rs[i].error) throw rs[i].error; });
+      if (!ME || $('#jp-prog') !== el) return;
+      pintaProg(el, { filas: rs[0].data || [], asig: rs[1].data || [], centro: rs[2] || [], cfg: (rs[3].data && rs[3].data.valor) || {}, reg: rs[4], gente: rs[5].data || [] });
+    }).catch(function (e) { console.error(e); el.hidden = true; });
+  }
+  function suma(l) { var c = 0, t = 0; l.forEach(function (r) { c += r.con; t += r.total; }); return { con: c, total: t, pct: t ? (c >= t ? 100 : Math.min(99, Math.floor(100 * c / t))) : 0 }; }
+  function barra(x, grande) { return '<span class="jp-pg' + (grande ? ' gr' : '') + (x.pct === 100 ? ' ok' : '') + '" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + x.pct + '"><i style="width:' + x.pct + '%"></i></span>'; }
+  function animo(x) {
+    var f = x.total - x.con, n = f === 1 ? '1 nota' : f + ' notas';
+    return !x.total ? '' : x.pct === 100 ? '¡Período completo! Gracias por entregar todas tus calificaciones.' : x.pct >= 90 ? '¡Ya casi! Solo te ' + (f === 1 ? 'falta ' : 'faltan ') + n + ' para completar el período.' : x.pct >= 50 ? 'Vas muy bien: ya pasaste de la mitad. Te faltan ' + n + '.' : x.con ? 'Buen comienzo. Te faltan ' + n + '; avanza sección por sección.' : 'Todo listo para empezar. Elige una sección y registra sus primeras notas.';
+  }
+  function plazo(cfg, per, completo) {
+    if (+cfg.n !== per || !/^\d{4}-\d\d-\d\d$/.test(cfg.limite || '')) return '';
+    var a = cfg.limite.split('-'), h = new Date(), d = Math.round((new Date(+a[0], a[1] - 1, +a[2]) - new Date(h.getFullYear(), h.getMonth(), h.getDate())) / 864e5), f = new Date(+a[0], a[1] - 1, +a[2]).toLocaleDateString('es-DO', { day: 'numeric', month: 'long' });
+    return '<span class="jp-pl' + (!completo && d < 0 ? ' mal' : !completo && d <= 7 ? ' cerca' : '') + '">' + (d < 0 ? 'La fecha límite fue el ' + f : d === 0 ? 'La fecha límite es hoy' : 'Fecha límite: ' + f + ' (' + (d === 1 ? 'falta 1 día' : 'faltan ' + d + ' días') + ')') + '</span>';
+  }
+  function pintaProg(el, D) {
+    var doc = ME.rol === 'docente', admin = ME.rol === 'admin';
+    if (!D.filas.length) { el.hidden = true; return; }
+    var auto = 1; D.centro.forEach(function (c) { if (c.iniciadas >= c.hojas / 3 && c.periodo > auto) auto = +c.periodo; });
+    var per = PG.per || +D.cfg.n || auto, K = function (r) { return r.seccion + '|' + r.asignatura; }, quien = {}, nom = {};
+    D.asig.forEach(function (a) { quien[K(a)] = a.correo; }); D.gente.forEach(function (g) { nom[g.correo] = g.nombre; });
+    var F = D.filas.filter(function (r) { return r.periodo === per && r.total; }), M = D.filas.filter(function (r) { return r.periodo === 0; }), asignado = D.asig.length > 0;
+    if (doc && asignado) { F = F.filter(function (r) { return quien[K(r)]; }); M = M.filter(function (r) { return quien[K(r)]; }); }
+    var T = suma(F), c = D.centro.filter(function (x) { return +x.periodo === per; })[0], C = c ? suma([{ con: +c.con, total: +c.total }]) : null;
+    var fila = function (t, x, extra, mod) { return '<li><div class="jp-pg-t"><b>' + t + '</b><span>' + (mod ? x.pct + ' % de avance' : x.pct === 100 ? 'Completo ✓' : x.con + ' de ' + x.total + ' notas · ' + x.pct + ' %') + '</span></div>' + barra(x) + (extra || '') + '</li>'; };
+    var orden = function (a, b) { return a.x.pct - b.x.pct || (a.t < b.t ? -1 : 1); }, det = '', res = '';
+    if (doc) {
+      det = F.map(function (r) { var u = regUrl(D.reg, r.seccion); return { t: r.asignatura + r.seccion, x: suma([r]), h: esc(r.asignatura) + ' · ' + esc(r.seccion), e: u && r.con < r.total ? '<a target="_blank" rel="noopener" href="' + esc(u) + '">Abrir registro</a>' : '' }; }).sort(orden).map(function (o) { return fila(o.h, o.x, o.e); }).join('') +
+        M.map(function (r) { return fila(esc(r.asignatura) + ' · ' + esc(r.seccion), suma([r]), '', 1); }).join('');
+      res = '<p class="jp-an">' + (asignado ? animo(T) : 'Este es el avance de tus secciones con todas sus asignaturas. La administración aún no ha indicado cuáles impartes.') + '</p>' + (C ? '<p class="jp-small">Promedio del centro: ' + C.pct + ' %</p>' : '');
+    } else {
+      var por = PG.por || (asignado ? 'docente' : 'seccion'), G = {}, sin = F.filter(function (r) { return !quien[K(r)]; }).length;
+      F.forEach(function (r) { var k = por === 'docente' ? quien[K(r)] || '' : r[por]; (G[k] = G[k] || []).push(r); });
+      var gs = Object.keys(G).map(function (k) { return { k: k, t: por === 'docente' ? (k ? nom[k] || k : 'Sin docente asignado') : k, x: suma(G[k]), l: G[k] }; });
+      var doce = gs.filter(function (g) { return por === 'docente' && g.k; });
+      gs.sort(function (a, b) { return (!a.k) - (!b.k) || orden(a, b); });
+      det = gs.map(function (g) {
+        return '<li><details><summary><div class="jp-pg-t"><b>' + esc(g.t) + '</b><span>' + (g.x.pct === 100 ? 'Completo ✓' : g.x.con + ' de ' + g.x.total + ' notas · ' + g.x.pct + ' %') + '</span></div>' + barra(g.x) + '</summary><ul>' +
+          g.l.map(function (r) { return { t: r.asignatura + r.seccion, x: suma([r]), h: por === 'seccion' ? esc(r.asignatura) + (quien[K(r)] ? ' <small>' + esc(nom[quien[K(r)]] || '') + '</small>' : '') : esc(r.seccion) + (por === 'docente' ? ' · ' + esc(r.asignatura) : quien[K(r)] ? ' <small>' + esc(nom[quien[K(r)]] || '') + '</small>' : '') }; }).sort(orden).map(function (o) { return fila(o.h, o.x); }).join('') + '</ul></details></li>';
+      }).join('');
+      var cuenta = function (f) { return doce.filter(f).length; };
+      res = (doce.length ? '<p class="jp-pg-k"><span><b>' + cuenta(function (g) { return g.x.pct === 100; }) + '</b> con el período completo</span><span><b>' + cuenta(function (g) { return g.x.con && g.x.pct < 100; }) + '</b> en progreso</span><span><b>' + cuenta(function (g) { return !g.x.con; }) + '</b> sin iniciar</span></p>' : '') +
+        (sin ? '<p class="jp-small">' + (asignado ? (sin === 1 ? 'Una asignatura todavía no tiene' : sin + ' asignaturas todavía no tienen') + ' docente asignado.' : 'Falta indicar qué docente imparte cada asignatura para ver el progreso por docente.') + '</p>' : '');
+    }
+    var ab = doc || PG.abierto;
+    el.hidden = false;
+    el.innerHTML = '<div class="jp-av-h"><div><h3>' + (doc ? 'Tu progreso de calificaciones' : 'Progreso de calificaciones') + '</h3></div><div class="jp-pg-c"><label><span class="sr">Período</span><select id="pg-p">' + [1, 2, 3, 4].map(function (i) { return '<option value="' + i + '"' + (i === per ? ' selected' : '') + '>' + PERN[i] + '</option>'; }).join('') + '</select></label>' +
+      (doc ? '' : '<button type="button" class="btn ghost-d" id="pg-tg" aria-expanded="' + ab + '">' + (ab ? 'Ocultar detalle' : 'Ver detalle') + '</button>') + '</div></div>' +
+      '<div class="jp-pg-g"><strong>' + T.pct + ' %</strong><div>' + barra(T, 1) + '<p class="jp-small">' + T.con + ' de ' + T.total + ' notas registradas ' + plazo(D.cfg, per, T.pct === 100) + '</p></div></div>' + res +
+      (admin ? '<div class="jp-pg-a"><button type="button" class="link" id="pg-as">Asignar docentes</button><button type="button" class="link" id="pg-fe">Período y fecha límite</button></div>' : '') +
+      (ab ? (doc ? '' : '<div class="jp-pg-f" role="group" aria-label="Agrupar">' + [['docente', 'Por docente'], ['seccion', 'Por sección'], ['asignatura', 'Por asignatura']].map(function (x) { return '<button type="button" data-por="' + x[0] + '" aria-pressed="' + (x[0] === por) + '">' + x[1] + '</button>'; }).join('') + '</div>') + '<ul class="jp-pg-l">' + det + '</ul>' : '');
+    $('#pg-p', el).addEventListener('change', function () { PG.per = +this.value; pintaProg(el, D); $('#pg-p', el).focus(); });
+    if ($('#pg-tg', el)) $('#pg-tg', el).addEventListener('click', function () { PG.abierto = !PG.abierto; pintaProg(el, D); $('#pg-tg', el).focus(); });
+    $$('[data-por]', el).forEach(function (b) { b.addEventListener('click', function () { PG.por = b.dataset.por; pintaProg(el, D); $('[data-por="' + PG.por + '"]', el).focus(); }); });
+    if (admin) {
+      $('#pg-as', el).addEventListener('click', function () { asignar(D, quien); });
+      $('#pg-fe', el).addEventListener('click', function () {
+        modal('<h3>Período en curso</h3><label>Período que se está completando<select name="n">' + [1, 2, 3, 4].map(function (i) { return '<option value="' + i + '"' + (i === (+D.cfg.n || auto) ? ' selected' : '') + '>' + PERN[i] + '</option>'; }).join('') + '</select></label><label>Fecha límite para registrar las notas (opcional)<input name="f" type="date" value="' + esc(D.cfg.limite || '') + '"></label><p class="jp-small">Los docentes verán cuántos días faltan.</p>', function (d) {
+          var f = $('form', d);
+          SB.from('config').upsert({ clave: 'registros_periodo', valor: { n: +f.n.value, limite: f.f.value || '' } }).then(function (r) { if (r.error) throw r.error; d.close(); PG.per = 0; toast('Guardado'); progreso(); }).catch(fail);
+        });
+      });
+    }
+  }
+  /* Asignación docente · asignatura · sección: se elige una asignatura y se indica quién la imparte en cada sección */
+  function asignar(D, quien) {
+    var T = {}; D.filas.forEach(function (r) { var k = r.asignatura; if (!T[k]) T[k] = []; if (T[k].indexOf(r.seccion) < 0) T[k].push(r.seccion); });
+    var as = Object.keys(T).sort(), pon = {}, clave = function (a) { return a === 'FIHR' ? 'Formación Integral Humana y Religiosa' : /^Ciencias Naturales/.test(a) ? 'Ciencias de la Naturaleza' : a; };
+    var d = modal('<h3>Asignar docentes</h3><p class="jp-small">Elige una asignatura e indica quién la imparte en cada sección. El docente podrá consultar esas secciones cuando su cuenta esté habilitada.</p><label>Asignatura<select name="a">' + as.map(function (a) { return '<option>' + esc(a) + '</option>'; }).join('') + '</select></label><div id="as-l"></div>', function () {
+      var ks = Object.keys(pon).filter(function (k) { return (quien[k] || '') !== pon[k]; }), b = $('[type=submit]', d); if (!ks.length) { d.close(); return; }
+      busy(b, true, 'Guardando…');
+      var par = function (k) { var i = k.indexOf('|'); return { seccion: k.slice(0, i), asignatura: k.slice(i + 1) }; }, fin = Object.assign({}, quien); ks.forEach(function (k) { if (pon[k]) fin[k] = pon[k]; else delete fin[k]; });
+      var alta = ks.filter(function (k) { return pon[k]; }).map(function (k) { return Object.assign(par(k), { correo: pon[k] }); }), vis = {}, secs = alta.map(function (r) { return { correo: r.correo, seccion: r.seccion }; }).filter(function (r) { var k = r.correo + r.seccion; return vis[k] ? 0 : (vis[k] = 1); });
+      var ok = function (r) { if (r && r.error) throw r.error; };
+      (alta.length ? SB.from('docente_asignaturas').upsert(alta, { onConflict: 'seccion,asignatura' }) : Promise.resolve()).then(ok).then(function () {
+        return secs.length ? SB.from('secciones_docente').upsert(secs, { onConflict: 'correo,seccion', ignoreDuplicates: true }) : null;
+      }).then(ok).then(function () {
+        return ks.reduce(function (pr, k) {
+          return pr.then(function () { return pon[k] ? null : SB.from('docente_asignaturas').delete().eq('seccion', par(k).seccion).eq('asignatura', par(k).asignatura); }).then(ok).then(function () {
+            var s = par(k).seccion, v = quien[k];   // quien ya no da nada en la sección deja de verla
+            return !v || Object.keys(fin).some(function (x) { return fin[x] === v && par(x).seccion === s; }) ? null : SB.from('secciones_docente').delete().eq('correo', v).eq('seccion', s);
+          }).then(ok);
+        }, Promise.resolve());
+      }).then(function () { log('docentes asignados', ks.length + ' asignaciones'); d.close(); toast('Asignaciones guardadas'); progreso(); }).catch(function (e) { busy(b, false); fail(e); });
+    });
+    var sel = $('[name=a]', d), pinta = function () {
+      var a = sel.value, area = D.gente.map(function (g) { return { g: g, p: parecido(g.area || '', clave(a)) }; }), op = function (l, v) { return l.map(function (o) { return '<option value="' + esc(o.g.correo) + '"' + (o.g.correo === v ? ' selected' : '') + '>' + esc(o.g.nombre) + '</option>'; }).join(''); };
+      var mis = area.filter(function (o) { return o.p > 0.75; }), otr = area.filter(function (o) { return o.p <= 0.75; });
+      $('#as-l', d).innerHTML = T[a].sort().map(function (s) { var k = s + '|' + a, v = k in pon ? pon[k] : quien[k] || ''; return '<label class="jp-as"><span>' + esc(s) + '</span><select data-k="' + esc(k) + '"><option value="">Sin asignar</option>' + (mis.length ? '<optgroup label="De esta área">' + op(mis, v) + '</optgroup><optgroup label="Otros">' + op(otr, v) + '</optgroup>' : op(otr, v)) + '</select></label>'; }).join('');
+    };
+    sel.addEventListener('change', pinta); $('#as-l', d).addEventListener('change', function (e) { if (e.target.dataset.k) pon[e.target.dataset.k] = e.target.value; }); pinta();
   }
 
   function saveRegistro(p, onStep) {
@@ -481,7 +608,8 @@
         .then(function () {   // notas borradas en el Excel: se retiran también del portal (solo asignaturas presentes en el libro)
           return p.subjects.length ? SB.from('calificaciones').delete().in('estudiante_id', r.data.map(function (s) { return s.id; })).in('asignatura', p.subjects).lt('actualizado_en', stamp).then(function (x) { if (x.error) throw x.error; }) : null;
         })
-        .then(function () { return putAvisos(revisar(p), function (q) { return q.eq('seccion', p.seccion).not('tipo', 'in', '(libro,dos)'); }); })
+        .then(function () { return putAvisos(revisar(p), function (q) { return q.eq('seccion', p.seccion).not('tipo', 'in', '(libro,dos)'); }, true); })
+        .then(function () { return putProgreso(p); })
         .then(function () { return SB.from('estudiantes').select('nombre').eq('seccion', p.seccion).lt('actualizado_en', stamp); })
         .then(function (x) { return { students: rows.length, grades: gs.length, miss: miss, gone: (x.data || []).map(function (s) { return s.nombre + ' (' + p.seccion + ')'; }) }; });
     });
@@ -590,8 +718,8 @@
       c.libros = {};
       ps.forEach(function (p) { if (p.sig) c.libros[p.sig.k] = { m: p.sig.m, s: p.sig.s, sec: p.ok ? p.seccion : '', n: p.ok ? p.students.length : 0, g: p.ok ? p.grades.length : 0, v: AV_REGLAS, L: p.ok ? listado(p) : [], aviso: p.ok ? '' : p.aviso || 'Omitido.' }; });
       c.activa = true; c.fecha = Date.now();
-      return dirPut(c).then(function () { return avisosGlobales(c.libros); });
-    }).then(function () { DIR.msg = ''; dirPanel(); dirAuto(); avisos(); }).catch(function () { toast('Las notas se guardaron, pero no se pudo recordar la carpeta.', true); });
+      return dirPut(c).then(function () { return avisosGlobales(c.libros, true); });
+    }).then(function () { DIR.msg = ''; dirPanel(); dirAuto(); avisos(); progreso(); }).catch(function () { toast('Las notas se guardaron, pero no se pudo recordar la carpeta.', true); });
   }
   function dirSync() {
     if (DIR.busy) return DIR.run;
@@ -629,12 +757,12 @@
             Object.keys(c.libros).forEach(function (k) { if (c.libros[k].aviso && !files.some(function (f) { return f.sig.k === k; })) delete c.libros[k]; });
             /* de un libro movido o renombrado solo cuenta el que sigue en la carpeta */
             var hoy = {}; files.forEach(function (f) { if (c.libros[f.sig.k]) hoy[f.sig.k] = c.libros[f.sig.k]; });
-            return avisosGlobales(hoy).then(guarda);
+            return avisosGlobales(hoy, ch.length > 0).then(guarda);
           }).then(function () {
             DIR.res.done = done; DIR.res.falla = falla;
             DIR.msg = falla ? falla + ' libro(s) no se pudieron leer o guardar; se reintentará.' : '';
             if (done.length) { log('registro digital actualizado', done.join(', ')); toast('Notas actualizadas: ' + done.join(', ')); if ($('#r-list')) studentsList(); var on = $('#jp-list button.on'); if (on) on.click(); }
-            avisos();
+            avisos(); progreso();
           });
         });
       });
@@ -1230,7 +1358,7 @@
     var list = VIEWS[ME.rol] || []; var it = list.filter(function (x) { return x[0] === v; })[0] || list[0];
     VIEW = it[0]; try { sessionStorage.setItem('jpd-view', VIEW); } catch (e) {}
     $$('.jp-tabs button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.v === VIEW ? 'true' : 'false'); });
-    body('<p class="jp-load">Cargando…</p>'); nagPaint(); avisos(); it[2]();
+    body('<p class="jp-load">Cargando…</p>'); nagPaint(); progreso(); avisos(); it[2]();
   }
   function start(session) {
     var mail = (session.user.email || '').toLowerCase();
