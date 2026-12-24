@@ -372,6 +372,7 @@
   function expandFiles(fs) {
     return fs.reduce(function (pr, f) {
       return pr.then(function (out) {
+        if (f.buf) { out.push(f); return out; }
         if (!/\.zip$/i.test(f.name)) { if (/\.xlsx$/i.test(f.name)) out.push({ name: f.name, path: '', buf: function () { return f.arrayBuffer(); } }); return out; }
         return needZip().then(function () { return JSZip.loadAsync(f); }).then(function (z) {
           z.forEach(function (path, e) {
@@ -394,7 +395,7 @@
       return files.reduce(function (pr, f, i) {
         return pr.then(function () { btn.textContent = 'Leyendo ' + (i + 1) + ' de ' + files.length + '…'; return sleep(10); }).then(f.buf).then(function (buf) {
           var p; try { p = parseRegistro(XLSX.read(buf, { type: 'array' }), f.name); } catch (e) { p = { file: f.name, seccion: '—', students: [], grades: [], subjects: [], aviso: 'No se pudo leer el archivo.' }; }
-          p.path = f.path; p.ok = !!(p.valida && p.students.length);
+          p.path = f.path; p.sig = f.sig; p.ok = !!(p.valida && p.students.length);
           if (!p.ok && !p.aviso) p.aviso = p.students.length ? 'No se reconoce la sección.' : 'Sin listado de estudiantes.';
           if (p.ok && ps.some(function (x) { return x.ok && x.seccion === p.seccion; })) { p.ok = false; p.aviso = 'Hay otro libro de la misma sección; este no se cargará.'; }
           ps.push(p);
@@ -417,6 +418,7 @@
             });
           })
           .then(function () {
+            if (ps.some(function (p) { return p.sig; })) dirMark(ps);
             log('registro digital cargado', good.map(function (p) { return p.seccion; }).join(', '));
             $('#r-out').innerHTML = '<p class="jp-ok">Se guardaron ' + good.length + ' secciones, ' + tot.s + ' estudiantes y ' + tot.g + ' calificaciones.' + (tot.m ? ' ' + tot.m + ' filas no coincidieron con el listado de la sección.' : '') + '</p>' +
               (tot.gone.length ? '<details class="jp-card"><summary>Estudiantes que ya no aparecen en el listado del Excel (' + tot.gone.length + ')</summary><p class="jp-small">Se conservan en el portal con sus últimas notas.</p><p>' + tot.gone.map(esc).join('<br>') + '</p></details>' : '');
@@ -426,8 +428,124 @@
     }).catch(fail).then(function () { busy(btn, false); });
   }
 
+  /* ---------- carpeta sincronizada de OneDrive: se lee desde la computadora del administrador ---------- */
+  var DIR = { busy: false, timer: 0, msg: '' };
+  function dirDB(mode, fn) {
+    return new Promise(function (ok, ko) {
+      var q = indexedDB.open('jpd-registro', 1);
+      q.onupgradeneeded = function () { q.result.createObjectStore('kv'); };
+      q.onerror = function () { ko(q.error); };
+      q.onsuccess = function () {
+        var db = q.result, t = db.transaction('kv', mode), r = fn(t.objectStore('kv'));
+        t.oncomplete = function () { db.close(); ok(r && r.result); };
+        t.onerror = t.onabort = function () { db.close(); ko(t.error); };
+      };
+    });
+  }
+  function dirKey() { return 'carpeta:' + ME.correo; }
+  function dirGet() { return dirDB('readonly', function (o) { return o.get(dirKey()); }); }
+  function dirPut(v) { return dirDB('readwrite', function (o) { return v ? o.put(v, dirKey()) : o.delete(dirKey()); }); }
+  /* Recorre la carpeta y devuelve [{name, path, buf(), sig}] sin abrir todavía los libros */
+  function dirWalk(h, path, out, depth) {
+    var it = h.values();
+    function next() {
+      return it.next().then(function (x) {
+        if (x.done) return out;
+        var e = x.value, p = path + '/' + e.name;
+        if (/^[.~]/.test(e.name)) return next();
+        if (e.kind === 'directory') return (depth < 5 ? dirWalk(e, p, out, depth + 1) : Promise.resolve()).then(next);
+        if (!/\.xlsx$/i.test(e.name)) return next();
+        return e.getFile().then(function (f) {
+          var m = p.match(/(?:^|\/)((?:PRIMER|SEGUNDO) CICLO\/.*)$/i);
+          out.push({ name: e.name, path: m ? m[1] : '', sig: { k: p, m: f.lastModified, s: f.size }, buf: function () { return f.arrayBuffer(); } });
+        }).then(next);
+      });
+    }
+    return next();
+  }
+  /* Guarda qué versión de cada libro ya se revisó, para leer después solo los que cambien */
+  function dirMark(ps) {
+    return dirGet().then(function (c) {
+      if (!c) return;
+      c.libros = {};
+      ps.forEach(function (p) { if (p.sig) c.libros[p.sig.k] = { m: p.sig.m, s: p.sig.s, sec: p.ok ? p.seccion : '', n: p.ok ? p.students.length : 0, g: p.ok ? p.grades.length : 0, aviso: p.ok ? '' : p.aviso || 'Omitido.' }; });
+      c.activa = true; c.fecha = Date.now();
+      return dirPut(c);
+    }).then(function () { DIR.msg = ''; dirPanel(); dirAuto(); }).catch(function () { toast('Las notas se guardaron, pero no se pudo recordar la carpeta.', true); });
+  }
+  function dirSync() {
+    if (DIR.busy || !ME || ME.rol !== 'admin' || !window.indexedDB) return Promise.resolve();
+    DIR.busy = true;
+    var c;
+    return dirGet().then(function (v) {
+      c = v; if (!c || !c.activa) return;
+      return c.h.queryPermission({ mode: 'read' }).then(function (st) {
+        if (st !== 'granted') return;
+        DIR.msg = 'Buscando cambios…'; dirPanel();
+        return dirWalk(c.h, c.h.name, [], 0).then(function (files) {
+          var ch = files.filter(function (f) { var o = c.libros[f.sig.k]; return !o || o.m !== f.sig.m || o.s !== f.sig.s; }), done = [], falla = 0;
+          return (ch.length ? needXLSX() : Promise.resolve()).then(function () {
+            return ch.reduce(function (pr, f) {
+              return pr.then(f.buf).then(function (buf) {
+                var old = c.libros[f.sig.k] || {}, p, aviso = '';
+                try { p = parseRegistro(XLSX.read(buf, { type: 'array' }), f.name); } catch (e) { p = null; }
+                if (!p) aviso = 'No se pudo leer el archivo.';
+                else if (!p.valida || !p.students.length) aviso = p.aviso || 'No se reconoce la sección o el listado.';
+                else if (files.some(function (x) { var o = c.libros[x.sig.k]; return x.sig.k !== f.sig.k && o && o.sec === p.seccion; })) aviso = 'Hay otro libro de la misma sección.';
+                if (p && !old.sec) Object.keys(c.libros).forEach(function (k) { if (c.libros[k].sec === p.seccion) old = c.libros[k]; });   // libro movido o renombrado
+                if (aviso) { /* ya descartado */ }
+                else if (old.sec && old.sec !== p.seccion) aviso = 'El libro cambió de sección.';
+                else if (p.students.length < (old.n || 0) * 0.8 || p.grades.length < (old.g || 0) * 0.8) aviso = 'Tiene muchos menos datos que antes.';
+                var reg = { m: f.sig.m, s: f.sig.s, sec: old.sec || '', n: old.n || 0, g: old.g || 0, aviso: aviso };
+                if (aviso) { c.libros[f.sig.k] = reg; return; }
+                return saveRegistro(p).then(function () { reg.sec = p.seccion; reg.n = p.students.length; reg.g = p.grades.length; c.libros[f.sig.k] = reg; done.push(p.seccion); });
+              }).catch(function () { falla++; });   // libro abierto o sin conexión: se reintenta en la próxima revisión
+            }, Promise.resolve());
+          }).then(function () {
+            c.fecha = Date.now();
+            Object.keys(c.libros).forEach(function (k) { if (c.libros[k].aviso && !files.some(function (f) { return f.sig.k === k; })) delete c.libros[k]; });
+            return dirGet().then(function (now) { return now && now.activa ? dirPut(c) : null; });
+          }).then(function () {
+            DIR.msg = falla ? falla + ' libro(s) no se pudieron leer o guardar; se reintentará.' : '';
+            if (done.length) { log('registro digital actualizado', done.join(', ')); toast('Notas actualizadas: ' + done.join(', ')); if ($('#r-list')) studentsList(); }
+          });
+        });
+      });
+    }).catch(function () { DIR.msg = 'No se pudo leer la carpeta. Comprueba que OneDrive esté abierto o vuelve a conectarla.'; })
+      .then(function () { DIR.busy = false; dirPanel(); });
+  }
+  function dirAuto() { if (!DIR.timer) DIR.timer = setInterval(dirSync, 15 * 60 * 1000); }
+  function dirReview(h, btn) { return dirWalk(h, h.name, [], 0).then(function (fs) { if (!fs.length) throw new Error('No hay libros de Excel (.xlsx) en esa carpeta'); return loadRegistros(fs, btn); }); }
+  function dirPanel() {
+    var el = $('#r-dir'); if (!el) return;
+    if (!window.showDirectoryPicker || !window.indexedDB) { el.innerHTML = '<h3>Carpeta sincronizada</h3><p class="jp-small">Para conectar la carpeta de OneDrive, entra desde Chrome o Edge en una computadora.</p>'; return; }
+    dirGet().then(function (c) {
+      return (c ? c.h.queryPermission({ mode: 'read' }) : Promise.resolve('')).then(function (st) {
+        var av = c && c.libros ? Object.keys(c.libros).filter(function (k) { return c.libros[k].aviso; }) : [], txt, bt;
+        if (!c) { txt = 'Elige la carpeta del Registro Digital que OneDrive sincroniza en esta computadora. El portal solo la lee; nunca cambia los Excel.'; bt = '<button class="btn" type="button" data-d="new">Conectar carpeta</button>'; }
+        else if (st !== 'granted') { txt = 'La carpeta «' + esc(c.h.name) + '» necesita permiso. Elige «Permitir en cada visita» para no repetirlo.'; bt = '<button class="btn" type="button" data-d="ok">Dar permiso</button>'; }
+        else if (!c.activa) { txt = 'Carpeta «' + esc(c.h.name) + '» conectada. Revisa los libros y guarda una vez para activar la actualización.'; bt = '<button class="btn" type="button" data-d="all">Revisar libros</button>'; }
+        else { txt = 'Carpeta «' + esc(c.h.name) + '» conectada. Última revisión: ' + esc(fecha(c.fecha)).replace(/\.?$/, '.') + ' Se revisa al entrar y cada 15 minutos mientras el portal esté abierto.'; bt = '<button class="btn" type="button" data-d="now"' + (DIR.busy ? ' disabled' : '') + '>Actualizar ahora</button><button class="btn ghost-d" type="button" data-d="all">Revisar todos los libros</button>'; }
+        el.innerHTML = '<h3>Carpeta sincronizada</h3><p class="jp-small">' + txt + '</p>' + (DIR.msg ? '<p class="jp-small"><b>' + esc(DIR.msg) + '</b></p>' : '') +
+          (av.length ? '<p class="jp-small"><b>Libros omitidos; se conservan las notas anteriores:</b><br>' + av.map(function (k) { return esc(k.split('/').pop() + ': ' + c.libros[k].aviso); }).join('<br>') + '</p>' : '') +
+          '<div class="jp-actions">' + bt + (c ? '<button class="btn ghost-d" type="button" data-d="off">Desconectar</button>' : '') + '</div>';
+        $$('[data-d]', el).forEach(function (b) {
+          b.addEventListener('click', function () {
+            var a = b.dataset.d;
+            if (a === 'new') window.showDirectoryPicker({ id: 'registro', mode: 'read' }).then(function (h) { return dirPut({ h: h, libros: {}, activa: false }).then(function () { return dirReview(h, b); }).then(dirPanel); }).catch(function (e) { if (e.name !== 'AbortError') fail(e); dirPanel(); });
+            else if (a === 'ok') c.h.requestPermission({ mode: 'read' }).then(function () { dirPanel(); return dirSync(); }).catch(fail);
+            else if (a === 'all') dirReview(c.h, b).catch(fail);
+            else if (a === 'now') dirSync();
+            else dirPut(null).then(function () { DIR.msg = ''; dirPanel(); }).catch(fail);
+          });
+        });
+      });
+    }).catch(function () { el.innerHTML = '<h3>Carpeta sincronizada</h3><p class="jp-small">Este navegador no permite recordar la carpeta (¿ventana privada?).</p>'; });
+  }
+
   function viewStudentsAdmin() {
-    body('<div class="jp-drop" id="r-drop"><h3>Actualizar notas desde el Registro Digital</h3>' +
+    body('<section class="jp-card" id="r-dir"></section>' +
+      '<div class="jp-drop" id="r-drop"><h3>Actualizar notas desde el Registro Digital</h3>' +
       '<ol class="jp-steps"><li>Abre la carpeta en OneDrive y pulsa <b>Descargar</b>: obtendrás un archivo ZIP.</li><li>Arrastra el ZIP aquí, o elígelo con el botón. No hace falta descomprimirlo.</li><li>Revisa la vista previa y guarda.</li></ol>' +
       '<div class="jp-actions"><a class="btn ghost-d" id="r-od" target="_blank" rel="noopener" hidden>Abrir carpeta en OneDrive</a><button class="btn" type="button" id="r-imp">Elegir ZIP o Excel</button><button class="btn ghost-d" type="button" id="r-link">Vincular correos de estudiantes</button></div>' +
       '<p class="jp-small">El portal guarda solo los promedios por período, la calificación final y el avance de los módulos. Repite la carga cuando los docentes actualicen las notas.</p></div>' +
@@ -439,7 +557,7 @@
     d.addEventListener('drop', function (e) { e.preventDefault(); d.classList.remove('over'); if (!btn.disabled) loadRegistros(Array.prototype.slice.call(e.dataTransfer.files), btn); });
     $('#r-link').addEventListener('click', linkEmails);
     getRegistros().then(function (o) { var a = $('#r-od'); if (a && o.base) { a.href = o.base; a.hidden = false; } });
-    studentsList();
+    studentsList(); dirPanel();
   }
   function studentsList() {
     Promise.all([getStudents(), getRegistros()]).then(function (rs) {
@@ -991,6 +1109,7 @@
       var saved = ''; try { saved = sessionStorage.getItem('jpd-view') || ''; } catch (e) {}
       VIEW = (list.filter(function (x) { return x[0] === saved; })[0] || list[0] || [''])[0];
       shell('Hola, ' + ME.nombre.split(' ')[0], ME.rol === 'admin' ? 'Panel de administración de la plataforma' : (ME.area || 'Plataforma JPD Digital'), list.length > 1 ? list.map(function (x) { return [x[0], x[1]]; }) : null);
+      if (ME.rol === 'admin') { dirSync(); dirAuto(); }
       try { if (ME.rol === 'admin') localStorage.setItem('jpd-novis', '1'); } catch (e) {}
       go(VIEW); startLive(); loadMinis(); if (ME.clave_pendiente) passModal();
     }).catch(function (e) { fail(e); renderLogin(); });
