@@ -95,8 +95,9 @@
   function shell(title, sub, tabs) {
     var t = tabs ? '<nav class="jp-tabs" role="tablist">' + tabs.map(function (x) { return '<button type="button" role="tab" data-v="' + x[0] + '"' + (x[0] === VIEW ? ' aria-selected="true"' : '') + '>' + esc(x[1]) + '</button>'; }).join('') + '</nav>' : '';
     root.innerHTML = '<div class="jp-app"><header class="jp-head"><button type="button" class="jp-me" id="jp-me" aria-label="Abrir mi perfil">' + ava(ME.correo, ME.nombre, 'lg') + '</button><div class="jp-hi"><p class="kicker">' + esc(ROLES[ME.rol] || '') + '</p><h2>' + esc(title) + '</h2><p class="jp-sub">' + esc(sub) + '</p></div>' +
-      '<div class="jp-head-act"><button class="jp-bell" type="button" id="jp-bell" aria-expanded="false" aria-controls="jp-pop" aria-label="Notificaciones">' + BELL + '<span class="jp-badge" hidden></span></button><button class="btn ghost-d" type="button" id="jp-out">Cerrar sesión</button><div class="jp-pop" id="jp-pop" role="region" aria-label="Notificaciones" hidden></div></div></header>' + t + '<div id="jp-nag" class="jp-nag" hidden></div><div id="jp-body" class="jp-body"><p class="jp-load">Cargando…</p></div></div>';
+      '<div class="jp-head-act">' + (ME.rol === 'admin' && window.showDirectoryPicker && window.indexedDB ? '<button class="btn" type="button" id="jp-sync" title="Trae al instante los cambios del Registro Digital">Actualizar notas</button>' : '') + '<button class="jp-bell" type="button" id="jp-bell" aria-expanded="false" aria-controls="jp-pop" aria-label="Notificaciones">' + BELL + '<span class="jp-badge" hidden></span></button><button class="btn ghost-d" type="button" id="jp-out">Cerrar sesión</button><div class="jp-pop" id="jp-pop" role="region" aria-label="Notificaciones" hidden></div></div></header>' + t + '<div id="jp-nag" class="jp-nag" hidden></div><div id="jp-body" class="jp-body"><p class="jp-load">Cargando…</p></div></div>';
     $('#jp-out').addEventListener('click', function () { stopLive(); SB.auth.signOut().then(function () { location.hash = ''; renderLogin('Cerraste la sesión.'); }); });
+    if ($('#jp-sync')) $('#jp-sync').addEventListener('click', dirNow);
     wireBell(); $('#jp-me').addEventListener('click', function () { go('perfil'); });
     $$('.jp-tabs button').forEach(function (b) { b.addEventListener('click', function () { go(b.dataset.v); }); });
   }
@@ -474,13 +475,15 @@
     }).then(function () { DIR.msg = ''; dirPanel(); dirAuto(); }).catch(function () { toast('Las notas se guardaron, pero no se pudo recordar la carpeta.', true); });
   }
   function dirSync() {
-    if (DIR.busy || !ME || ME.rol !== 'admin' || !window.indexedDB) return Promise.resolve();
-    DIR.busy = true;
+    if (DIR.busy) return DIR.run;
+    if (!ME || ME.rol !== 'admin' || !window.indexedDB) return Promise.resolve();
+    DIR.busy = true; DIR.res = null; dirBtn();
     var c;
-    return dirGet().then(function (v) {
+    DIR.run = dirGet().then(function (v) {
       c = v; if (!c || !c.activa) return;
       return c.h.queryPermission({ mode: 'read' }).then(function (st) {
         if (st !== 'granted') return;
+        DIR.res = { done: [], falla: 0, omit: 0 };
         DIR.msg = 'Buscando cambios…'; dirPanel();
         return dirWalk(c.h, c.h.name, [], 0).then(function (files) {
           var ch = files.filter(function (f) { var o = c.libros[f.sig.k]; return !o || o.m !== f.sig.m || o.s !== f.sig.s; }), done = [], falla = 0;
@@ -497,7 +500,7 @@
                 else if (old.sec && old.sec !== p.seccion) aviso = 'El libro cambió de sección.';
                 else if (p.students.length < (old.n || 0) * 0.8 || p.grades.length < (old.g || 0) * 0.8) aviso = 'Tiene muchos menos datos que antes.';
                 var reg = { m: f.sig.m, s: f.sig.s, sec: old.sec || '', n: old.n || 0, g: old.g || 0, aviso: aviso };
-                if (aviso) { c.libros[f.sig.k] = reg; return; }
+                if (aviso) { c.libros[f.sig.k] = reg; DIR.res.omit++; return; }
                 return saveRegistro(p).then(function () { reg.sec = p.seccion; reg.n = p.students.length; reg.g = p.grades.length; c.libros[f.sig.k] = reg; done.push(p.seccion); });
               }).catch(function () { falla++; });   // libro abierto o sin conexión: se reintenta en la próxima revisión
             }, Promise.resolve());
@@ -506,13 +509,31 @@
             Object.keys(c.libros).forEach(function (k) { if (c.libros[k].aviso && !files.some(function (f) { return f.sig.k === k; })) delete c.libros[k]; });
             return dirGet().then(function (now) { return now && now.activa ? dirPut(c) : null; });
           }).then(function () {
+            DIR.res.done = done; DIR.res.falla = falla;
             DIR.msg = falla ? falla + ' libro(s) no se pudieron leer o guardar; se reintentará.' : '';
-            if (done.length) { log('registro digital actualizado', done.join(', ')); toast('Notas actualizadas: ' + done.join(', ')); if ($('#r-list')) studentsList(); }
+            if (done.length) { log('registro digital actualizado', done.join(', ')); toast('Notas actualizadas: ' + done.join(', ')); if ($('#r-list')) studentsList(); var on = $('#jp-list button.on'); if (on) on.click(); }
           });
         });
       });
-    }).catch(function () { DIR.msg = 'No se pudo leer la carpeta. Comprueba que OneDrive esté abierto o vuelve a conectarla.'; })
-      .then(function () { DIR.busy = false; dirPanel(); });
+    }).catch(function () { DIR.res = { error: true }; DIR.msg = 'No se pudo leer la carpeta. Comprueba que OneDrive esté abierto o vuelve a conectarla.'; })
+      .then(function () { DIR.busy = false; dirBtn(); dirPanel(); });
+    return DIR.run;
+  }
+  function dirBtn() { var b = $('#jp-sync'); if (b) { b.disabled = DIR.busy; b.textContent = DIR.busy ? 'Actualizando…' : 'Actualizar notas'; } }
+  /* Actualización inmediata a pedido: siempre termina diciendo qué pasó */
+  function dirNow() {
+    return (DIR.busy ? DIR.run : Promise.resolve()).then(dirGet).then(function (c) {
+      if (!c || !c.activa) { toast('Primero conecta la carpeta del Registro Digital en esta computadora.', true); go('estudiantes'); return; }
+      return c.h.queryPermission({ mode: 'read' }).then(function (st) { return st === 'granted' ? st : c.h.requestPermission({ mode: 'read' }); }).then(function (st) {
+        if (st !== 'granted') { toast('Falta el permiso para leer la carpeta. Pulsa de nuevo y elige «Permitir en cada visita».', true); dirPanel(); return; }
+        return dirSync().then(function () {
+          var r = DIR.res;
+          if (!r || r.error) toast('No se pudo leer la carpeta. Comprueba que OneDrive esté abierto.', true);
+          else if (r.falla || r.omit) toast((r.falla ? r.falla + ' libro(s) no se pudieron leer. ' : '') + (r.omit ? r.omit + ' libro(s) omitidos. ' : '') + 'Mira el detalle en «Estudiantes y notas».', true);
+          else if (!r.done.length) toast('Todo está al día: no hay cambios nuevos en esta computadora.');
+        });
+      });
+    }).catch(fail);
   }
   function dirAuto() { if (!DIR.timer) DIR.timer = setInterval(dirSync, 15 * 60 * 1000); }
   function dirReview(h, btn) { return dirWalk(h, h.name, [], 0).then(function (fs) { if (!fs.length) throw new Error('No hay libros de Excel (.xlsx) en esa carpeta'); return loadRegistros(fs, btn); }); }
@@ -535,7 +556,7 @@
             if (a === 'new') window.showDirectoryPicker({ id: 'registro', mode: 'read' }).then(function (h) { return dirPut({ h: h, libros: {}, activa: false }).then(function () { return dirReview(h, b); }).then(dirPanel); }).catch(function (e) { if (e.name !== 'AbortError') fail(e); dirPanel(); });
             else if (a === 'ok') c.h.requestPermission({ mode: 'read' }).then(function () { dirPanel(); return dirSync(); }).catch(fail);
             else if (a === 'all') dirReview(c.h, b).catch(fail);
-            else if (a === 'now') dirSync();
+            else if (a === 'now') dirNow();
             else dirPut(null).then(function () { DIR.msg = ''; dirPanel(); }).catch(fail);
           });
         });

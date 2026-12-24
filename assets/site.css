@@ -758,7 +758,7 @@ button.jp-av:hover{background:var(--panel)}
   .jp-req,.jp-two{grid-template-columns:minmax(0,1fr)}
   .jp-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.jp-kpis div:nth-child(3){border-left:0}.jp-kpis div:nth-child(n+3){border-top:1px solid var(--line)}
   .jp-chat{grid-template-columns:minmax(0,1fr);height:auto}.jp-chat .jp-list{max-height:210px}.jp-chat section{height:min(520px,70vh)}
-  .jp-head-act{width:100%}.jp-pop{right:auto;left:0}
+  .jp-head-act{width:100%;flex-wrap:wrap}.jp-pop{right:auto;left:0}
 }
 
 /* perfil, fotos y contraseña */
