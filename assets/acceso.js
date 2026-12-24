@@ -445,7 +445,7 @@
     act.forEach(function (a) { if (secs.indexOf(a.seccion) < 0) secs.push(a.seccion); }); secs.sort();
     if (secs.indexOf(AVS.sec) < 0) AVS.sec = '';
     var ver = act.filter(function (a) { return !AVS.sec || a.seccion === AVS.sec; }), n = function (k, l) { return l.filter(function (a) { return a.g === k; }).length; };
-    // cada asignatura cuenta una sola vez por sección, aunque le falten notas de varios períodos
+    // un registro = una asignatura en una sección; cuenta una sola vez aunque le falten notas de varios períodos
     var unicos = function (l) { return l.filter(function (x, i) { return l.indexOf(x) === i; }); }, pend = act.filter(function (a) { return a.g === 'pendiente'; });
     var pen = unicos(pend.map(function (a) { return a.seccion + '|' + a.asignatura; })), penS = unicos(pend.map(function (a) { return a.seccion; }));
     var grave = n('error', act), item = function (a) {
@@ -456,7 +456,7 @@
     el.hidden = false; el.className = 'jp-avisos' + (grave ? ' mal' : act.length ? '' : ' ok');
     if (!act.length && !desc.length) { el.innerHTML = '<div class="jp-av-h"><div><h3>Avisos del Registro Digital</h3><p>Sin errores detectados' + (ME.rol === 'docente' ? ' en tus secciones' : '') + '. Última revisión: ' + esc(fecha(rev)) + '</p></div></div>'; return; }
     var abierto = AVS.abierto == null ? grave > 0 : AVS.abierto;
-    el.innerHTML = '<div class="jp-av-h"><div><h3>Avisos del Registro Digital</h3><p>' + (['error', 'revisar', 'hecho', 'pendiente'].filter(function (k) { return n(k, act); }).map(function (k) { return '<span class="jp-av-n ' + k + '"><b>' + (k === 'pendiente' ? pen.length : n(k, act)) + '</b> ' + (k === 'pendiente' ? (pen.length === 1 ? 'asignatura' : 'asignaturas') + ' con notas pendientes en ' + penS.length + (penS.length === 1 ? ' sección' : ' secciones') : AVN[k][0].toLowerCase()) + '</span>'; }).join('') || 'Sin avisos vigentes.') + '</p></div>' +
+    el.innerHTML = '<div class="jp-av-h"><div><h3>Avisos del Registro Digital</h3><p>' + (['error', 'revisar', 'hecho', 'pendiente'].filter(function (k) { return n(k, act); }).map(function (k) { return '<span class="jp-av-n ' + k + '"><b>' + (k === 'pendiente' ? pen.length : n(k, act)) + '</b> ' + (k === 'pendiente' ? (pen.length === 1 ? 'registro de notas incompleto' : 'registros de notas incompletos') + ' en ' + penS.length + (penS.length === 1 ? ' sección' : ' secciones') : AVN[k][0].toLowerCase()) + '</span>'; }).join('') || 'Sin avisos vigentes.') + '</p></div>' +
       '<button type="button" class="btn ghost-d" id="av-tg" aria-expanded="' + abierto + '" aria-controls="av-b">' + (abierto ? 'Ocultar' : 'Ver avisos') + '</button></div>' +
       '<div id="av-b"' + (abierto ? '' : ' hidden') + '><div class="jp-av-f">' + (secs.length > 1 ? '<label>Sección <select id="av-s"><option value="">Todas</option>' + secs.map(function (s) { return '<option' + (s === AVS.sec ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select></label>' : '') +
       '<small>Se corrigen en el Excel de OneDrive. El aviso desaparece solo en la siguiente revisión. Última: ' + esc(fecha(rev)) + '</small></div>' +
