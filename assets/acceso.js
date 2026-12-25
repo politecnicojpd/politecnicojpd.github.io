@@ -18,7 +18,7 @@
   function fecha(t) { if (!t) return '—'; var d = new Date(t); return d.toLocaleDateString('es-DO', { day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + d.toLocaleTimeString('es-DO', { hour: 'numeric', minute: '2-digit' }); }
   function okMail(m) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m || ''); }
   /* Icono del diseño ilustrado (oculto en el clásico) */
-  var IC = { inicio: 'home', usuarios: 'users', solicitudes: 'userplus', estudiantes: 'report', consulta: 'grad', mias: 'grad', tutores: 'family', mensajes: 'inbox', chat: 'chat', visitas: 'chart', config: 'admin', bitacora: 'log', perfil: 'user',
+  var IC = { inicio: 'home', usuarios: 'users', solicitudes: 'userplus', estudiantes: 'report', consulta: 'grad', cumples: 'cake', mias: 'grad', tutores: 'family', mensajes: 'inbox', chat: 'chat', visitas: 'chart', config: 'admin', bitacora: 'log', perfil: 'user',
     news: 'news', events: 'star', calendar: 'cal', albums: 'photo', videos: 'play', honors: 'medal', testimonials: 'quote', docs: 'folder', programs: 'book', staff: 'team', birthdays: 'cake', faq: 'help', admissions: 'form', links: 'web', site: 'school' };
   function ico(k) { var d = (window.JPD_IC || {})[IC[k] || k]; return d ? '<svg class="ic il" viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>' : ''; }
   function toast(msg, bad) {
@@ -38,6 +38,7 @@
     var m = norm(t).match(/^(?:(PRIMERO|SEGUNDO|TERCERO|CUARTO|QUINTO|SEXTO)|([1-6]) ?(?:RO|ERO|ER|DO|TO|O)?) ?([A-H])$/);
     return m ? ORD[m[1] ? GR[m[1]] : +m[2]] + ' ' + m[3] : '';
   }
+  function grado(t) { var m = norm(t).match(/^(?:(PRIMERO|SEGUNDO|TERCERO|CUARTO|QUINTO|SEXTO)|([1-6]) ?(?:RO|ERO|ER|DO|TO|O)?)$/); return m ? ORD[m[1] ? GR[m[1]] : +m[2]] : ''; }
   /* Registro Digital en OneDrive: el portal solo abre el archivo original; OneDrive decide quién puede entrar. */
   function getRegistros() {
     return SB.from('config').select('clave,valor').in('clave', ['registros_base', 'registros_rutas']).then(function (r) {
@@ -114,7 +115,7 @@
   }
   /* Retirados: { id: fila } solo para el personal; los demás roles no reciben nada */
   function getRetiros() {
-    return SB.from('retiros').select('estudiante_id,desde,marcado_por,marcado_nombre,marcado_en,estudiantes(seccion,nombre)').eq('retirado', true).limit(1000).then(function (r) {
+    return SB.from('retiros').select('estudiante_id,desde,marcado_por,marcado_nombre,marcado_en,estado,validado_nombre,estudiantes(seccion,nombre)').eq('retirado', true).limit(1000).then(function (r) {
       if (r.error) throw r.error; var o = {}; r.data.forEach(function (x) { o[x.estudiante_id] = x; }); return o;
     });
   }
@@ -166,7 +167,7 @@
         var todas = est === 'ret' || est === 'pos', nt = $('#jp-est-n'); $('#jp-sec').disabled = todas; nt.hidden = !todas;
         nt.textContent = est === 'pos' ? 'No tienen ninguna nota, aunque la mayoría de su sección sí. Puede que se hayan retirado o que falte publicarles: confírmalo antes de marcarlos. Se muestran todas las secciones.' : 'Se muestran los retirados de todas las secciones. Si alguno regresa, ábrelo y pulsa «Reactivar».';
         $('#jp-list').innerHTML = sts.filter(function (s) { return (est === 'ret' ? ret[s.id] : est === 'pos' ? pos.indexOf(s.id) > -1 && !ret[s.id] : est === 'act' ? !ret[s.id] : true) && (q ? norm(s.nombre).indexOf(q) > -1 : todas || s.seccion === sec); }).map(function (s) {
-          return '<li><button type="button" data-id="' + s.id + '"' + (sel && sel.id === s.id ? ' class="on"' : '') + '>' + (ret[s.id] ? '<span class="jp-pill off">Retirado</span>' : '') + '<b>' + esc(s.nombre) + '</b><small>' + esc(s.seccion) + (s.correo ? ' · ' + esc(s.correo) : '') + '</small></button></li>';
+          return '<li><button type="button" data-id="' + s.id + '"' + (sel && sel.id === s.id ? ' class="on"' : '') + '>' + (ret[s.id] ? '<span class="jp-pill ' + (ret[s.id].estado === 'pendiente' ? 'warn">Por validar' : 'off">Retirado') + '</span>' : '') + '<b>' + esc(s.nombre) + '</b><small>' + esc(s.seccion) + (s.correo ? ' · ' + esc(s.correo) : '') + '</small></button></li>';
         }).join('') || '<li class="jp-empty">Sin resultados.</li>';
       }
       $('#jp-sec', b).addEventListener('change', list); $('#jp-q', b).addEventListener('input', list);
@@ -176,19 +177,20 @@
       }
       function ficha() { if (!sel || !$('#jp-det')) return; $('#jp-det').innerHTML = '<div id="jp-ret"></div>' + gradeTable(sel, selG, !!ret[sel.id]); caja(); }
       function caja() {   // estado del estudiante elegido, con el botón para cambiarlo
-        var c = $('#jp-ret'); if (!c || !sel) return; var r = ret[sel.id];
+        var c = $('#jp-ret'); if (!c || !sel) return; var r = ret[sel.id], pv = r && r.estado === 'pendiente', mio = porValidar(sel.id);
         c.className = 'jp-ret' + (r ? ' si' : '');
-        c.innerHTML = '<p>' + (r ? '<b>Retirado</b> desde el ' + esc(dia(r.desde)) + '. <small>Marcado por ' + esc(r.marcado_nombre || r.marcado_por) + ' el ' + esc(fecha(r.marcado_en).replace(/\.$/, '')) + '. No cuenta en las notas pendientes.</small>' : '<b>Activo.</b> <small>Márcalo como retirado solo si dejó de asistir al centro. No lo uses por ausencias cortas ni porque falten notas.</small>') + '</p><button type="button" class="btn ghost-d">' + (r ? 'Reactivar' : 'Marcar como retirado') + '</button>';
+        c.innerHTML = '<p>' + (r ? '<b>Retirado</b> desde el ' + esc(dia(r.desde)) + '. <small>Marcado por ' + esc(r.marcado_nombre || r.marcado_por) + ' el ' + esc(fecha(r.marcado_en).replace(/\.$/, '')) + '. ' + (pv ? '<b>Falta que lo valide</b> el coordinador de la sección o la administración.' : r.validado_nombre && r.validado_nombre !== r.marcado_nombre ? 'Validado por ' + esc(r.validado_nombre) + '.' : 'No cuenta en las notas pendientes.') + '</small>' : '<b>Activo.</b> <small>Márcalo como retirado solo si dejó de asistir al centro. No lo uses por ausencias cortas ni porque falten notas.</small>') + '</p><button type="button" class="btn ghost-d">' + (r ? 'Reactivar' : 'Marcar como retirado') + '</button>' + (mio ? '<button type="button" class="btn" data-val>Revisar y validar</button>' : '');
         $('button', c).addEventListener('click', function () { cambia(sel, !r); });
+        if (mio) $('[data-val]', c).addEventListener('click', function () { validar(mio); });
       }
       function cambia(st, si) {
         var h = new Date(), hoy = h.getFullYear() + '-' + ('0' + (h.getMonth() + 1)).slice(-2) + '-' + ('0' + h.getDate()).slice(-2);
-        modal(si ? '<h3>Marcar como retirado</h3><p><b>' + esc(st.nombre) + '</b> · ' + esc(st.seccion) + '</p><label>No asiste desde<input name="f" type="date" required max="' + hoy + '" value="' + hoy + '"></label><div class="jp-adv" role="note"><b>Atención: revisa antes de confirmar</b><ul><li>Comprueba que sea el estudiante y la sección correctos.</li><li>No lo marques por ausencias cortas ni porque un docente aún no haya publicado sus notas.</li><li>El cambio lo verá todo el personal de la sección, y el estudiante dejará de contar en las notas pendientes.</li></ul><p>No borra sus notas. Si te equivocas o el estudiante regresa, pulsa «Reactivar».</p></div><label class="jp-check"><input type="checkbox" required> Confirmo que este estudiante dejó de asistir al centro</label>'
+        modal(si ? '<h3>Marcar como retirado</h3><p><b>' + esc(st.nombre) + '</b> · ' + esc(st.seccion) + '</p><label>No asiste desde<input name="f" type="date" required max="' + hoy + '" value="' + hoy + '"></label><div class="jp-adv" role="note"><b>Atención: revisa antes de confirmar</b><ul><li>Comprueba que sea el estudiante y la sección correctos.</li><li>No lo marques por ausencias cortas ni porque un docente aún no haya publicado sus notas.</li><li>El cambio lo verá todo el personal de la sección, y el estudiante dejará de contar en las notas pendientes.</li><li>El coordinador de la sección y la administración recibirán un aviso para validarlo.</li></ul><p>No borra sus notas. Si te equivocas o el estudiante regresa, pulsa «Reactivar».</p></div><label class="jp-check"><input type="checkbox" required> Confirmo que este estudiante dejó de asistir al centro</label>'
           : '<h3>Reactivar estudiante</h3><p><b>' + esc(st.nombre) + '</b> · ' + esc(st.seccion) + '</p><p class="jp-small">Volverá a contar en las notas pendientes y en el progreso de sus docentes.</p>', function (d) {
           var bt = $('[type=submit]', d); busy(bt, true, 'Guardando…');
           rpc('estudiante_retiro', { p_id: st.id, p_si: si, p_desde: si ? $('form', d).f.value : null }).then(function () {
             log(si ? 'estudiante marcado como retirado' : 'estudiante reactivado', st.nombre + ' (' + st.seccion + ')'); d.close();
-            toast(si ? 'Marcado como retirado' : 'Estudiante reactivado'); avisos(); progreso(); return refresca();
+            toast(si ? 'Marcado como retirado' : 'Estudiante reactivado'); poll(); avisos(); progreso(); return refresca();
           }).catch(function (e) { busy(bt, false); fail(e); });
         }, si ? 'Sí, marcar como retirado' : 'Reactivar');
       }
@@ -208,9 +210,10 @@
 
   /* ---------- panel de administración ---------- */
   function viewUsers() {
-    Promise.all([SB.from('perfiles').select('*').order('rol').order('nombre'), SB.from('secciones_docente').select('*')]).then(function (rs) {
+    Promise.all([SB.from('perfiles').select('*').order('rol').order('nombre'), SB.from('secciones_docente').select('*'), SB.from('coordinaciones').select('*')]).then(function (rs) {
       if (rs[0].error) throw rs[0].error;
-      var users = rs[0].data, secs = rs[1].data || [];
+      var users = rs[0].data, secs = rs[1].data || [], coos = rs[2].data || [];
+      var cooOf = function (m) { return coos.filter(function (s) { return s.correo === m; }).map(function (s) { return s.seccion; }).sort().join(', '); };
       var secOf = function (m) { return secs.filter(function (s) { return s.correo === m; }).map(function (s) { return s.seccion; }).join(', '); };
       body('<div class="jp-bar-tools"><label>Buscar <input id="u-q" type="search" placeholder="Nombre o correo"></label>' +
         '<label>Rol <select id="u-r"><option value="">Todos</option>' + Object.keys(ROLES).map(function (k) { return '<option value="' + k + '">' + ROLES[k] + '</option>'; }).join('') + '</select></label>' +
@@ -226,7 +229,7 @@
         }).map(function (u) {
           return '<tr data-m="' + esc(u.correo) + '"><td><input type="checkbox" class="u-ck" aria-label="Seleccionar ' + esc(u.nombre) + '"></td><td><span class="jp-who">' + ava(u.correo, u.nombre, 'sm') + '<b>' + esc(u.nombre) + '</b></span></td><td>' + esc(u.correo) + '<br><small>' + (u.tiene_clave ? 'Entra con contraseña' : u.clave_pendiente ? 'Contraseña por crear' : 'Entra con enlace') + '</small></td>' +
             '<td><select class="u-rol" aria-label="Rol">' + Object.keys(ROLES).map(function (k) { return '<option value="' + k + '"' + (u.rol === k ? ' selected' : '') + '>' + ROLES[k] + '</option>'; }).join('') + '</select></td>' +
-            '<td>' + esc(u.area || '') + (secOf(u.correo) ? '<br><small>Secciones: ' + esc(secOf(u.correo)) + '</small>' : '') + '</td>' +
+            '<td>' + esc(u.area || '') + (secOf(u.correo) ? '<br><small>Secciones: ' + esc(secOf(u.correo)) + '</small>' : '') + (cooOf(u.correo) ? '<br><small>Coordina: ' + esc(cooOf(u.correo)) + '</small>' : '') + '</td>' +
             '<td><label class="jp-sw"><input type="checkbox" class="u-hab"' + (u.habilitado ? ' checked' : '') + '><span></span></label></td>' +
             '<td>' + fecha(u.invitado_en) + '</td><td>' + fecha(u.ultimo_acceso) + '</td>' +
             '<td class="jp-row-act"><button type="button" class="link u-one">Enviar enlace</button><button type="button" class="link u-edit">Editar</button><button type="button" class="link u-pass">Restablecer contraseña</button><button type="button" class="link danger u-del">Quitar</button></td></tr>';
@@ -267,7 +270,7 @@
         var tr = e.target.closest('tr'); if (!tr) return; var m = tr.dataset.m, u = users.filter(function (x) { return x.correo === m; })[0];
         if (e.target.classList.contains('u-one')) sendMany([m], e.target);
         if (e.target.classList.contains('u-pass')) resetPass(u);
-        if (e.target.classList.contains('u-edit')) userForm(u, secOf(m));
+        if (e.target.classList.contains('u-edit')) userForm(u, secOf(m), cooOf(m));
         if (e.target.classList.contains('u-del') && confirm('¿Quitar a ' + u.nombre + ' de la plataforma? Perderá el acceso.')) {
           SB.from('perfiles').delete().eq('correo', m).then(function (r) { if (r.error) throw r.error; log('usuario quitado', m); users = users.filter(function (x) { return x.correo !== m; }); rows(); toast('Usuario quitado'); }).catch(fail);
         }
@@ -275,7 +278,7 @@
       $('#u-en').addEventListener('click', function () { var l = picked(); Promise.all(l.map(function (m) { return upd(m, { habilitado: true }); })).then(function () { log('usuarios habilitados', l.length + ''); rows(); toast(l.length + ' habilitado(s)'); }).catch(fail); });
       $('#u-dis').addEventListener('click', function () { var l = picked(); Promise.all(l.map(function (m) { return upd(m, { habilitado: false }); })).then(function () { log('usuarios deshabilitados', l.length + ''); rows(); toast(l.length + ' deshabilitado(s)'); }).catch(fail); });
       $('#u-send').addEventListener('click', function () { sendMany(picked(), this); });
-      $('#u-add').addEventListener('click', function () { userForm(null, ''); });
+      $('#u-add').addEventListener('click', function () { userForm(null, '', ''); });
       $('#u-imp').addEventListener('click', importUsers);
       rows();
     }).catch(fail);
@@ -290,7 +293,7 @@
     $('form', d).addEventListener('submit', function (e) { e.preventDefault(); onSubmit(d); });
     return d;
   }
-  function userForm(u, secs) {
+  function userForm(u, secs, coos) {
     var nuevo = !u; u = u || { correo: '', nombre: '', rol: 'docente', area: '', habilitado: false };
     modal('<h3>' + (nuevo ? 'Agregar usuario' : 'Editar usuario') + '</h3>' +
       '<label>Correo<input name="correo" type="email" required value="' + esc(u.correo) + '"' + (nuevo ? '' : ' readonly') + '></label>' +
@@ -298,6 +301,7 @@
       '<label>Rol<select name="rol">' + Object.keys(ROLES).map(function (k) { return '<option value="' + k + '"' + (u.rol === k ? ' selected' : '') + '>' + ROLES[k] + '</option>'; }).join('') + '</select></label>' +
       '<label>Área o cargo<input name="area" value="' + esc(u.area || '') + '"></label>' +
       '<label>Secciones que imparte (docentes, separadas por comas)<input name="secs" placeholder="4TO A, 4TO B" value="' + esc(secs) + '"></label>' +
+      '<label>Secciones o grados que coordina (solo directivos, separados por comas)<input name="coos" placeholder="1RO, 2DO, 3RO A" value="' + esc(coos) + '"></label>' +
       '<label>Teléfono<input name="tel" type="tel" maxlength="20" value="' + esc(u.telefono || '') + '"></label>' +
       (MINIS[u.correo] ? '<label class="jp-check"><input type="checkbox" name="sinfoto"> Quitar su foto de perfil</label>' : '') +
       '<label class="jp-check"><input type="checkbox" name="hab"' + (u.habilitado ? ' checked' : '') + '> Habilitado para entrar</label>', function (d) {
@@ -305,8 +309,18 @@
       if (!okMail(m)) { alert('Correo no válido'); return; }
       var row = { correo: m, nombre: f.nombre.value.trim(), rol: f.rol.value, area: f.area.value.trim() || null, telefono: f.tel.value.trim() || null, habilitado: f.hab.checked };
       var list = f.secs.value.split(',').map(function (s) { return secCode(s) || s.trim().toUpperCase().replace(/\s+/g, ' '); }).filter(function (s, i, a) { return s && a.indexOf(s) === i; });
+      var cl = f.coos.value.split(',').map(function (s) { return secCode(s) || grado(s); });
+      if (f.coos.value.trim() && cl.some(function (s) { return !s; })) { alert('Revisa las secciones que coordina. Escribe un grado completo (4TO) o una sección (4TO A), separados por comas.'); return; }
+      cl = cl.filter(function (s, i, a) { return s && a.indexOf(s) === i; });
+      if (cl.length && row.rol !== 'directivo') { alert('Para coordinar secciones, la persona debe tener el rol «Directivo».'); return; }
       SB.from('perfiles').upsert(row).then(function (r) {
         if (r.error) throw r.error;
+        return SB.from('coordinaciones').delete().eq('correo', m);
+      }).then(function (r) {
+        if (r.error) throw r.error;
+        return cl.length ? SB.from('coordinaciones').insert(cl.map(function (s) { return { correo: m, seccion: s }; })) : null;
+      }).then(function (r) {
+        if (r && r.error) throw r.error;
         return SB.from('secciones_docente').delete().eq('correo', m);
       }).then(function () {
         return list.length ? SB.from('secciones_docente').insert(list.map(function (s) { return { correo: m, seccion: s }; })) : null;
@@ -1012,15 +1026,34 @@
 
   function poll() {
     if (!ME) return Promise.resolve();
-    return rpc('mis_avisos').then(function (a) { if (!a || !ME) return; AV = a; paintBell(); }).catch(function (e) { console.warn('avisos', e); });
+    return rpc('mis_avisos').then(function (a) { if (!a || !ME) return; a.retiros = AV && AV.retiros || []; AV = a; paintBell();
+      if (ME.rol === 'admin' || ME.rol === 'directivo') return rpc('retiros_por_validar').then(function (l) { if (!AV) return; var antes = AV.retiros.length; AV.retiros = l || []; paintBell(); if (antes !== AV.retiros.length && VIEW === 'consulta' && CACHE.retiros) CACHE.retiros().catch(function () {}); });
+    }).catch(function (e) { console.warn('avisos', e); });
+  }
+  function porValidar(id) { return ((AV && AV.retiros) || []).filter(function (x) { return x.id === id; })[0]; }
+  function validar(x) {
+    var q = x.retirado ? 'retiro' : 'reingreso';
+    function fin(ok, d, bt) {
+      var nota = $('form', d).nota.value.trim();
+      if (!ok && nota.length < 5) { $('.jp-msg', d).textContent = 'Para devolverlo, escribe el motivo: le llegará a quien lo marcó.'; $('form', d).nota.focus(); return; }
+      busy(bt, true, 'Guardando…');
+      rpc('retiro_resolver', { p_id: x.id, p_ok: ok, p_nota: nota || null }).then(function () {
+        d.close(); toast(ok ? (x.retirado ? 'Retiro validado' : 'Reingreso validado') : 'Devuelto: el estudiante volvió a su estado anterior'); poll(); avisos(); progreso(); if (VIEW === 'consulta' && CACHE.retiros) CACHE.retiros().catch(function () {});
+      }).catch(function (e) { busy(bt, false); $('.jp-msg', d).textContent = e.message || 'No se pudo guardar.'; poll(); });
+    }
+    var d = modal('<h3>Validar ' + q + '</h3><p><b>' + esc(x.nombre) + '</b> · ' + esc(x.seccion) + '</p><p>' + esc(x.por || 'Un miembro del personal') + (x.retirado ? ' lo marcó como retirado. No asiste desde el ' + esc(dia(x.desde)) + '.' : ' indicó que volvió al centro.') + ' <small>' + hace(x.en) + '</small></p>' +
+      '<div class="jp-adv" role="note"><b>Antes de validar</b><ul><li>' + (x.retirado ? 'Confirma con el registro del centro o con la familia que dejó de asistir.' : 'Confirma que el estudiante está asistiendo de nuevo.') + '</li><li>Si lo devuelves, el estudiante vuelve a su estado anterior y se avisa a quien lo marcó.</li></ul></div>' +
+      '<label>Nota (obligatoria si lo devuelves)<textarea name="nota" rows="2" maxlength="400"></textarea></label><p class="jp-msg" role="alert"></p>', function (d) { fin(true, d, $('[type=submit]', d)); }, 'Validar ' + q);
+    var no = document.createElement('button'); no.type = 'button'; no.className = 'btn ghost-d'; no.textContent = 'Devolver';
+    $('[type=submit]', d).before(no); no.addEventListener('click', function () { fin(false, d, no); });
   }
   function paintBell() {
     var b = $('#jp-bell'); if (!b || !AV) return;
-    var nc = chatCount(AV), n = AV.n_solicitudes + AV.n_mensajes + nc, i = $('.jp-badge', b);
+    var nc = chatCount(AV), nr = AV.retiros.length, n = AV.n_solicitudes + AV.n_mensajes + nc + nr, i = $('.jp-badge', b);
     i.textContent = n > 99 ? '99+' : n; i.hidden = !n; b.classList.toggle('on', !!n);
     b.setAttribute('aria-label', n ? 'Notificaciones: ' + n + ' sin atender' : 'Notificaciones: ninguna pendiente');
     document.title = (n ? '(' + n + ') ' : '') + document.title.replace(/^\(\d+\) /, '');
-    [['solicitudes', AV.n_solicitudes], ['mensajes', AV.n_mensajes], ['chat', nc]].forEach(function (x) {
+    [['solicitudes', AV.n_solicitudes], ['consulta', nr], ['mensajes', AV.n_mensajes], ['chat', nc]].forEach(function (x) {
       var t = $('.jp-tabs [data-v="' + x[0] + '"]'); if (!t) return;
       var s = $('.jp-dot', t); if (!s) { s = document.createElement('span'); s.className = 'jp-dot'; t.appendChild(s); }
       s.textContent = x[1]; s.hidden = !x[1];
@@ -1033,6 +1066,7 @@
       return '<div class="jp-av"><b>' + esc(s.nombre) + '</b><small>' + esc(s.correo) + '</small><small>' + esc(ROLES[s.rol] || s.rol) + ' · ' + (s.tipo === 'clave' ? 'olvidó su contraseña' : s.en_listado ? 'está en tu listado' : 'no está en tu listado') + ' · ' + hace(s.creado_en) + '</small>' +
         '<span class="jp-av-act"><button type="button" class="btn" data-ap="' + s.id + '">' + (s.tipo === 'clave' ? 'Enviar código' : 'Aprobar') + '</button><button type="button" class="btn ghost-d" data-re="' + s.id + '">Rechazar</button></span></div>';
     }).join('') + (AV.n_solicitudes > AV.solicitudes.length ? '<button type="button" class="link" data-go="solicitudes">Ver las ' + AV.n_solicitudes + ' solicitudes</button>' : '');
+    if (AV.retiros.length) h += '<h4>Retirados por validar</h4>' + AV.retiros.slice(0, 8).map(function (x) { return '<button type="button" class="jp-av" data-val="' + esc(x.id) + '"><b>' + esc(x.nombre) + '</b><small>' + esc(x.seccion) + ' · ' + (x.retirado ? 'marcado como retirado' : 'volvió al centro') + '</small><small>' + esc(x.por) + ' · ' + hace(x.en) + '</small></button>'; }).join('') + (AV.retiros.length > 8 ? '<p class="jp-small">Y ' + (AV.retiros.length - 8) + ' más. Aparecerán al atender estos.</p>' : '');
     if (AV.n_mensajes) h += '<h4>Mensajes</h4>' + AV.mensajes.map(function (m) { return '<button type="button" class="jp-av" data-go="mensajes" data-msg="' + m.id + '"><b>' + esc(m.asunto) + '</b><small>' + esc(m.de_nombre) + ' · ' + hace(m.creado_en) + '</small></button>'; }).join('');
     if (AV.chat.length) h += '<h4>Sala docente</h4>' + AV.chat.map(function (c) { return '<button type="button" class="jp-av" data-go="chat" data-con="' + esc(c.con) + '"><b>' + (c.con ? esc(c.nombre) : 'Sala general') + '</b><small>' + c.n + (c.n === 1 ? ' mensaje nuevo' : ' mensajes nuevos') + ' · ' + hace(c.ultimo) + '</small></button>'; }).join('');
     $('#jp-pop').innerHTML = '<header><h3>Notificaciones</h3></header>' + (h || '<p class="jp-empty">Estás al día. No hay nada pendiente.</p>');
@@ -1043,6 +1077,7 @@
     b.addEventListener('click', function () { var o = p.hidden; if (!o) { close(); return; } p.hidden = false; b.setAttribute('aria-expanded', 'true'); if (AV) paintPop(); else p.innerHTML = '<p class="jp-load">Cargando…</p>'; poll(); });
     p.addEventListener('click', function (e) {
       var x = e.target.closest('button'); if (!x) return;
+      if (x.dataset.val) { var v = porValidar(x.dataset.val); close(); if (v) validar(v); return; }
       var id = +(x.dataset.ap || x.dataset.re || 0);
       if (id) { var s = AV.solicitudes.filter(function (q) { return q.id === id; })[0]; close(); if (s) solve(s, !!x.dataset.ap); return; }
       if (x.dataset.go) { close(); if (x.dataset.go === 'chat') CH.para = x.dataset.con || ''; if (x.dataset.msg) MEDIT.sel = +x.dataset.msg; go(x.dataset.go); }
@@ -1053,7 +1088,7 @@
   function startLive() {
     stopLive(); poll(); TIMER = setInterval(poll, 45000);
     var t = 0;
-    var tr = 0; function pingRet() { clearTimeout(tr); tr = setTimeout(function () { if (!ME || !isStaff(ME.rol)) return; avisos(); progreso(); if (VIEW === 'consulta' && CACHE.retiros) CACHE.retiros().catch(function () {}); }, 400); }
+    var tr = 0; function pingRet() { clearTimeout(tr); tr = setTimeout(function () { if (!ME || !isStaff(ME.rol)) return; poll(); avisos(); progreso(); if (VIEW === 'consulta' && CACHE.retiros) CACHE.retiros().catch(function () {}); }, 400); }
     function ping(x) { clearTimeout(t); t = setTimeout(function () { poll(); if (x === 'chat' && VIEW === 'chat') thread(); if (x === 'sol' && VIEW === 'solicitudes') viewRequests(); }, 250); }
     CHAN = SB.channel('jpd-avisos')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'mensajes' }, function () { ping('men'); })
@@ -1396,9 +1431,39 @@
     }).catch(fail);
   }
 
+  /* ---------- cumpleaños (lista privada) ---------- */
+  var MES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  function viewCumples() {
+    SB.from('cumpleanos').select('*').order('mes').order('dia').order('nombre').then(function (r) {
+      if (r.error) throw r.error; var l = r.data;
+      var b = body('<div class="jp-actions"><button class="btn" type="button" id="cu-add">Agregar cumpleaños</button><span class="jp-small">' + l.length + (l.length === 1 ? ' persona' : ' personas') + '</span></div>' + (l.length ? '<div class="jp-scroll"><table class="jp-t"><thead><tr><th>Fecha</th><th>Nombre</th><th>Cargo</th><th></th></tr></thead><tbody>' +
+        l.map(function (c) { return '<tr><td>' + c.dia + ' de ' + MES[c.mes - 1].toLowerCase() + '</td><th scope="row">' + esc(c.nombre) + '</th><td>' + esc(c.cargo || '') + '</td><td class="jp-row-act"><button type="button" class="link" data-ed="' + esc(c.id) + '">Editar</button><button type="button" class="link danger" data-qu="' + esc(c.id) + '">Quitar</button></td></tr>'; }).join('') + '</tbody></table></div>' : '<p class="jp-empty">Todavía no hay cumpleaños.</p>'));
+      $('#cu-add').addEventListener('click', function () { form(null); });
+      b.querySelectorAll('[data-ed],[data-qu]').forEach(function (x) {
+        x.addEventListener('click', function () {
+          var c = l.filter(function (y) { return y.id === (x.dataset.ed || x.dataset.qu); })[0];
+          if (x.dataset.ed) return form(c);
+          modal('<h3>Quitar cumpleaños</h3><p>Se quitará a <b>' + esc(c.nombre) + '</b> de la lista y no se publicará su felicitación.</p>', function (d) {
+            SB.from('cumpleanos').delete().eq('id', c.id).then(function (q) { if (q.error) throw q.error; log('cumpleaños quitado', c.nombre); d.close(); toast('Quitado'); viewCumples(); }).catch(fail);
+          }, 'Sí, quitar');
+        });
+      });
+      function form(c) {
+        var n = c || { nombre: '', cargo: '', mes: new Date().getMonth() + 1, dia: new Date().getDate(), mensaje: '' };
+        modal('<h3>' + (c ? 'Editar' : 'Agregar') + ' cumpleaños</h3><label>Nombre, igual que en «Equipo»<input name="nombre" required minlength="3" maxlength="120" value="' + esc(n.nombre) + '"></label><label>Cargo o área<input name="cargo" maxlength="120" value="' + esc(n.cargo || '') + '"></label>' +
+          '<label>Día<input name="dia" type="number" min="1" max="31" required value="' + n.dia + '"></label><label>Mes<select name="mes">' + MES.map(function (m, i) { return '<option value="' + (i + 1) + '"' + (n.mes === i + 1 ? ' selected' : '') + '>' + m + '</option>'; }).join('') + '</select></label>' +
+          '<label>Mensaje (opcional)<textarea name="mensaje" rows="2" maxlength="400">' + esc(n.mensaje || '') + '</textarea></label><p class="jp-msg" role="alert"></p>', function (d) {
+          var f = $('form', d), row = { nombre: f.nombre.value.trim(), cargo: f.cargo.value.trim() || null, dia: +f.dia.value, mes: +f.mes.value, mensaje: f.mensaje.value.trim() || null };
+          if (row.dia > new Date(2024, row.mes, 0).getDate()) { $('.jp-msg', d).textContent = 'Ese día no existe en ' + MES[row.mes - 1].toLowerCase() + '.'; return; }
+          (c ? SB.from('cumpleanos').update(row).eq('id', c.id) : SB.from('cumpleanos').insert(row)).then(function (q) { if (q.error) throw q.error; log(c ? 'cumpleaños editado' : 'cumpleaños agregado', row.nombre); d.close(); toast('Guardado'); viewCumples(); }).catch(fail);
+        });
+      }
+    }).catch(fail);
+  }
+
   /* ---------- accesos directos del administrador ---------- */
-  var SITIO = [['news', 'Noticias', 'Publicar y editar noticias'], ['events', 'Agenda', 'Próximas actividades'], ['calendar', 'Calendario escolar', 'Fechas del año escolar'], ['albums', 'Álbumes', 'Fotos de la galería'], ['videos', 'Videos', 'Videos de otras plataformas'], ['honors', 'Cuadro de honor', 'Reconocimientos por período'], ['testimonials', 'Testimonios', 'Familias, estudiantes y egresados'], ['docs', 'Recursos', 'Documentos y archivos'], ['programs', 'Oferta académica', 'Programas del centro'], ['staff', 'Equipo', 'Personal del centro'], ['birthdays', 'Cumpleaños', 'Felicitaciones del personal'], ['faq', 'Preguntas frecuentes', 'Dudas de las familias'], ['admissions', 'Inscripciones', 'Pasos y requisitos'], ['links', 'Enlaces de interés', 'Sitios recomendados'], ['site', 'Datos del centro', 'Portada, contacto y avisos']];
-  var PLAT = { usuarios: 'Cuentas, roles y enlaces', solicitudes: 'Aprobar o rechazar accesos', estudiantes: 'Listados y registros', consulta: 'Calificaciones por sección', tutores: 'Familias vinculadas', mensajes: 'Escribir a los miembros', chat: 'Conversación del personal', visitas: 'Estadísticas del portal', config: 'Ajustes de acceso', bitacora: 'Registro de actividad', perfil: 'Tu foto y contraseña' };
+  var SITIO = [['news', 'Noticias', 'Publicar y editar noticias'], ['events', 'Agenda', 'Próximas actividades'], ['calendar', 'Calendario escolar', 'Fechas del año escolar'], ['albums', 'Álbumes', 'Fotos de la galería'], ['videos', 'Videos', 'Videos de otras plataformas'], ['honors', 'Cuadro de honor', 'Reconocimientos por período'], ['testimonials', 'Testimonios', 'Familias, estudiantes y egresados'], ['docs', 'Recursos', 'Documentos y archivos'], ['programs', 'Oferta académica', 'Programas del centro'], ['staff', 'Equipo', 'Personal del centro'], ['faq', 'Preguntas frecuentes', 'Dudas de las familias'], ['admissions', 'Inscripciones', 'Pasos y requisitos'], ['links', 'Enlaces de interés', 'Sitios recomendados'], ['site', 'Datos del centro', 'Portada, contacto y avisos']];
+  var PLAT = { cumples: 'Felicitaciones del personal', usuarios: 'Cuentas, roles y enlaces', solicitudes: 'Aprobar o rechazar accesos', estudiantes: 'Listados y registros', consulta: 'Calificaciones por sección', tutores: 'Familias vinculadas', mensajes: 'Escribir a los miembros', chat: 'Conversación del personal', visitas: 'Estadísticas del portal', config: 'Ajustes de acceso', bitacora: 'Registro de actividad', perfil: 'Tu foto y contraseña' };
   function viewHome() {
     var b = body('<section class="jp-dir"><h3>Contenido del sitio</h3><p class="jp-small">Se abre en el panel de contenido, que pide tu llave de GitHub si no la has guardado en este dispositivo.</p><div class="jp-tiles">' +
       SITIO.map(function (x) { return '<a class="jp-tile" href="../admin/#' + x[0] + '" target="jpd-admin">' + ico(x[0]) + '<b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></a>'; }).join('') +
@@ -1409,7 +1474,7 @@
 
   /* ---------- navegación por rol ---------- */
   var VIEWS = {
-    admin: [['inicio', 'Administrar portal', viewHome], ['usuarios', 'Usuarios', viewUsers], ['solicitudes', 'Solicitudes', viewRequests], ['estudiantes', 'Estudiantes y notas', viewStudentsAdmin], ['consulta', 'Consultar notas', viewSections], ['tutores', 'Padres y tutores', viewTutors], ['mensajes', 'Mensajes', viewMessages], ['chat', 'Sala docente', viewChat], ['visitas', 'Visitas', viewVisits], ['config', 'Configuración', viewConfig], ['bitacora', 'Bitácora', viewLog], ['perfil', 'Mi perfil', viewProfile]],
+    admin: [['inicio', 'Administrar portal', viewHome], ['usuarios', 'Usuarios', viewUsers], ['solicitudes', 'Solicitudes', viewRequests], ['estudiantes', 'Estudiantes y notas', viewStudentsAdmin], ['consulta', 'Consultar notas', viewSections], ['tutores', 'Padres y tutores', viewTutors], ['mensajes', 'Mensajes', viewMessages], ['chat', 'Sala docente', viewChat], ['cumples', 'Cumpleaños', viewCumples], ['visitas', 'Visitas', viewVisits], ['config', 'Configuración', viewConfig], ['bitacora', 'Bitácora', viewLog], ['perfil', 'Mi perfil', viewProfile]],
     directivo: [['consulta', 'Calificaciones', viewSections], ['mensajes', 'Mensajes', viewMessages], ['chat', 'Sala docente', viewChat], ['perfil', 'Mi perfil', viewProfile]],
     administrativo: [['consulta', 'Calificaciones', viewSections], ['mensajes', 'Mensajes', viewMessages], ['chat', 'Sala docente', viewChat], ['perfil', 'Mi perfil', viewProfile]],
     docente: [['consulta', 'Mis secciones', viewSections], ['mensajes', 'Mensajes', viewMessages], ['chat', 'Sala docente', viewChat], ['perfil', 'Mi perfil', viewProfile]],
@@ -1422,11 +1487,12 @@
     usuarios: ['Aquí decides quién puede entrar y con qué rol.', ['«Agregar usuario» crea la cuenta con su rol y secciones.', 'Marca a la persona y pulsa «Habilitar»: sin esto no puede entrar.', '«Enviar enlace de acceso» le manda un correo para entrar.', '«Deshabilitar» le quita el acceso sin borrar su cuenta.']],
     solicitudes: ['Personas que pidieron entrar a la plataforma.', ['Comprueba el nombre, el correo y el rol antes de aprobar.', 'Si no reconoces a la persona, recházala o confirma primero con el centro.']],
     estudiantes: ['Aquí se cargan los listados y las notas del Registro Digital.', ['Con la carpeta conectada, basta con pulsar «Actualizar notas».', 'Sin la carpeta, descarga el ZIP de OneDrive y arrástralo aquí.', 'Las notas se corrigen siempre en el Excel, no en el portal.']],
-    consulta: ['Consulta las notas y el estado de cada estudiante.', ['Elige la sección y pulsa el nombre del estudiante para ver sus notas.', 'El guion (—) significa que la nota aún no se ha publicado; no es un cero.', 'Las notas se escriben en el Excel de OneDrive, no en el portal. Ábrelo con «Abrir registro».', '«Ya lo corregí» se pulsa después de arreglar el error en el Excel. Si el error sigue, el aviso vuelve a aparecer.', '«Marcar como retirado» es solo para quien dejó de asistir al centro. Si regresa, pulsa «Reactivar».', 'El filtro «Posibles retirados» muestra estudiantes sin ninguna nota. Es una sugerencia: confirma cada caso.']],
+    consulta: ['Consulta las notas y el estado de cada estudiante.', ['Elige la sección y pulsa el nombre del estudiante para ver sus notas.', 'El guion (—) significa que la nota aún no se ha publicado; no es un cero.', 'Las notas se escriben en el Excel de OneDrive, no en el portal. Ábrelo con «Abrir registro».', '«Ya lo corregí» se pulsa después de arreglar el error en el Excel. Si el error sigue, el aviso vuelve a aparecer.', '«Marcar como retirado» es solo para quien dejó de asistir al centro. Si regresa, pulsa «Reactivar».', 'Cada cambio de estado lo valida el coordinador de la sección o la administración. «Por validar» indica que falta esa revisión.', 'El filtro «Posibles retirados» muestra estudiantes sin ninguna nota. Es una sugerencia: confirma cada caso.']],
     mias: ['Aquí ves las calificaciones publicadas por los docentes.', ['P1 a P4 son los cuatro períodos del año escolar.', 'El guion (—) significa que la nota aún no se ha publicado; no es un cero.', 'Si ves un error, comunícate con el docente o con la secretaría del centro.']],
     tutores: ['Aquí vinculas a cada familia con su estudiante.', ['Comprueba bien el nombre y la sección: el tutor verá las calificaciones de ese estudiante.', 'Después, habilita su cuenta en «Usuarios» y envíale el enlace.']],
     mensajes: ['Mensajes internos de la plataforma.', ['Pulsa un mensaje de la lista para leerlo.', 'Antes de enviar, revisa a quién va dirigido.']],
     chat: ['Conversación privada del personal del centro.', ['Elige a la izquierda con quién hablar y comprueba el nombre arriba antes de escribir.', 'Enter envía el mensaje; Mayús + Enter baja de línea.', 'Los estudiantes y las familias no ven esta sala.']],
+    cumples: ['La lista es privada: solo la ven los administradores.', ['El día del cumpleaños, el portal publica la felicitación con nombre, cargo y foto. Al día siguiente desaparece.', 'La foto se toma de «Equipo», buscando el mismo nombre.', 'Si agregas a alguien que cumple hoy, su felicitación sale con la próxima publicación del portal.', 'Pide permiso a la persona antes de agregarla.']],
     visitas: ['Cuántas personas visitan el portal y qué páginas ven.', ['Solo los administradores ven estos datos.']],
     config: ['Ajustes generales de acceso y del Registro Digital.', ['Los cambios afectan a todos los usuarios. Lee la explicación de cada opción antes de cambiarla.']],
     bitacora: ['Historial de lo que se ha hecho en la plataforma.', ['Muestra quién hizo cada cambio y cuándo, incluidos los estudiantes marcados como retirados.']],

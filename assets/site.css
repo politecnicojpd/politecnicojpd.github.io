@@ -982,3 +982,4 @@ html:not(.t-il) .il,html.t-il .nil{display:none!important}
 .t-il .jp-hi h2{font-family:var(--ff-d)}
 @media(min-width:1181px){.t-il .site-head .wrap{gap:9px}.t-il .brand{flex:1 1 0}.t-il .brand>span{min-width:0}.t-il .brand b{font-size:17px}}
 @media(max-width:520px){.t-il .facts .wrap>div{display:block}.t-il .facts .ich{margin-bottom:10px}.t-il .facts b{font-size:17px}}
+.jp-list .jp-pill.warn{background:#fdf3dc;color:#6f4c00}
