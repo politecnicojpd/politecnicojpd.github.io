@@ -167,9 +167,6 @@ var SECTIONS={
   testimonials:{label:'Testimonios',list:'testimonials',title:'name',sub:function(x){return (x.auth==='si'?'':'SIN PUBLICAR: falta autorización · ')+(x.kind||'')},pic:function(x){return x.img},
     add:function(){return{id:'t'+rid(),name:'',kind:'Familia',detail:'',quote:'',img:'',auth:''}},
     fields:[['name','Nombre','text',{req:1}],['auth','¿Autorizó publicar su testimonio?','select',{opts:[['','No o pendiente (no aparece en la página)'],['si','Sí']],help:'Si es menor de edad, la autorización es de su padre, madre o tutor. Consíguela antes de guardar.'}],['kind','Quién es','select',{opts:[['Familia','Familia'],['Estudiante','Estudiante'],['Egresado','Egresado'],['Egresada','Egresada']]}],['detail','Detalle','text',{help:'Por ejemplo: madre de un estudiante de 4.º, o promoción 2026.'}],['quote','Testimonio','textarea',{rows:5,req:1,help:'Sus propias palabras. Dos o tres frases. En la portada aparecen los primeros 6.'}],['img','Foto','photo',{help:'Opcional.'}]]},
-  birthdays:{label:'Cumpleaños',list:'birthdays',title:'name',sub:function(x){return (+x.day||'')+' de '+((MESES.filter(function(m){return m[0]===x.month})[0]||['',''])[1]).toLowerCase()+(x.role?' · '+x.role:'')},pic:function(x){return x.img},
-    add:function(){var h=today();return{id:'c'+rid(),name:'',role:'',day:h.slice(8,10),month:h.slice(5,7),img:'',msg:''}},
-    fields:[['name','Nombre','text',{req:1,help:'Avísale antes: su nombre, foto y día de cumpleaños serán públicos.'}],['role','Cargo o área','text'],['day','Día','select',{opts:DIAS}],['month','Mes','select',{opts:MESES,help:'No se pide el año. La felicitación sale sola ese día, se oculta a medianoche y se repite cada año.'}],['img','Foto','photo',{help:'Se muestra completa, sin recortes. Mejor vertical y de medio cuerpo. Si la dejas vacía, se usa la foto que tenga en «Equipo» con el mismo nombre.'}],['msg','Mensaje','textarea',{rows:3,help:'Opcional. Si lo dejas vacío, se usa el mensaje de felicitación del centro.'}]]},
   faq:{label:'Preguntas frecuentes',list:'faq',title:'q',sub:function(x){return x.a||''},
     add:function(){return{id:'q'+rid(),q:'',a:''}},
     fields:[['q','Pregunta','text',{req:1}],['a','Respuesta','textarea',{rows:4}]]},
@@ -190,7 +187,7 @@ var SECTIONS={
     ['address','Dirección','text'],['phone','Teléfono','text'],['email','Correo','text'],['hours','Horario','text'],['facebook','Página de Facebook','url'],['mapUrl','Enlace de Google Maps','url'],['calUrl','Calendario oficial del MINERD (PDF)','url'],
     ['motto','Frase del pie de página','text'],['mottoBy','Autor de la frase','text'],['modality','Modalidad','text'],['sector','Sector','text'],['regional','Regional','text'],['district','Distrito','text']]}
 };
-var ORDER=['news','events','calendar','albums','videos','honors','testimonials','docs','programs','staff','birthdays','faq','admissions','links','site'];
+var ORDER=['news','events','calendar','albums','videos','honors','testimonials','docs','programs','staff','faq','admissions','links','site'];
 
 /* ---------- inicio de sesión ---------- */
 function start(tok,remember){
@@ -204,7 +201,7 @@ function start(tok,remember){
     return gh(DATA);
   }).then(function(j){
     SHA=j.sha;ORIG=b64dec(j.content);D=JSON.parse(ORIG);
-    ['news','events','calendar','albums','videos','honors','testimonials','docs','programs','staff','birthdays','faq','links'].forEach(function(k){D[k]=D[k]||[]});
+    ['news','events','calendar','albums','videos','honors','testimonials','docs','programs','staff','faq','links'].forEach(function(k){D[k]=D[k]||[]});
     D.admissions=D.admissions||{steps:[],docs:[]};D.site.alert=D.site.alert||{text:'',url:'',until:''};
     if(remember){try{localStorage.setItem('jpd-admin-token',tok)}catch(e){}}else{try{sessionStorage.setItem('jpd-admin-token',tok)}catch(e){}}
     $('#login').hidden=true;$('#main').hidden=false;$('#bar').hidden=false;$('#logout').hidden=false;
