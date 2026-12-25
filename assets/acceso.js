@@ -107,22 +107,29 @@
   function getStudents() {
     return SB.from('estudiantes').select('id,seccion,numero,nombre,correo,activo').order('seccion').order('numero').limit(5000).then(function (r) { if (r.error) throw r.error; return r.data; });
   }
+  /* Retirados: { id: fila } solo para el personal; los demás roles no reciben nada */
+  function getRetiros() {
+    return SB.from('retiros').select('estudiante_id,desde,marcado_por,marcado_nombre,marcado_en,estudiantes(seccion,nombre)').eq('retirado', true).limit(1000).then(function (r) {
+      if (r.error) throw r.error; var o = {}; r.data.forEach(function (x) { o[x.estudiante_id] = x; }); return o;
+    });
+  }
+  function dia(f) { var a = String(f || '').split('-'); return a.length === 3 ? new Date(+a[0], a[1] - 1, +a[2]).toLocaleDateString('es-DO', { day: 'numeric', month: 'long', year: 'numeric' }) : '—'; }
   function getGrades(ids) {
     var q = SB.from('calificaciones').select('estudiante_id,asignatura,tipo,p1,p2,p3,p4,final,avance,actualizado_en').limit(20000);
     if (ids) q = q.in('estudiante_id', ids);
     return q.then(function (r) { if (r.error) throw r.error; return r.data; });
   }
   function cell(v) { return v == null ? '<td class="na">—</td>' : '<td class="' + (v < 70 ? 'low' : '') + '">' + esc(v) + '</td>'; }
-  function gradeTable(st, grades) {
+  function gradeTable(st, grades, retirado) {
     var ac = grades.filter(function (g) { return g.tipo !== 'modulo'; }), mo = grades.filter(function (g) { return g.tipo === 'modulo'; });
     var last = grades.reduce(function (a, g) { return g.actualizado_en > a ? g.actualizado_en : a; }, '');
     var h = '<article class="jp-card"><header><h3>' + esc(st.nombre) + '</h3><span class="jp-pill">' + esc(st.seccion) + '</span></header>';
-    if (!grades.length) return h + '<p class="jp-empty">Todavía no hay calificaciones registradas.</p></article>';
+    if (!grades.length) return h + '<p class="jp-empty">' + (retirado ? 'Sin calificaciones registradas.' : 'Notas pendientes de publicar: los docentes todavía no han registrado calificaciones.') + '</p></article>';
     if (ac.length) h += '<div class="jp-scroll"><table class="jp-t"><thead><tr><th>Asignatura</th><th>P1</th><th>P2</th><th>P3</th><th>P4</th><th>Final</th></tr></thead><tbody>' +
       ac.map(function (g) { return '<tr><th scope="row">' + esc(g.asignatura) + '</th>' + cell(g.p1) + cell(g.p2) + cell(g.p3) + cell(g.p4) + cell(g.final) + '</tr>'; }).join('') + '</tbody></table></div>';
     if (mo.length) h += '<h4>Módulos formativos</h4><div class="jp-scroll"><table class="jp-t"><thead><tr><th>Módulo</th><th>Total</th><th>Avance</th></tr></thead><tbody>' +
       mo.map(function (g) { return '<tr><th scope="row">' + esc(g.asignatura) + '</th>' + cell(!g.final && !g.avance ? null : g.final) + '<td><span class="jp-bar"><i style="width:' + Math.min(100, g.avance || 0) + '%"></i></span> ' + esc(g.avance == null ? '—' : g.avance + ' %') + '</td></tr>'; }).join('') + '</tbody></table></div>';
-    return h + '<p class="jp-small">Notas cargadas al portal: ' + fecha(last) + '. Las calificaciones oficiales son las del Registro Digital del centro.</p></article>';
+    return h + '<p class="jp-small">Notas cargadas al portal: ' + fecha(last) + '. El guion (—) indica una nota aún no publicada; no equivale a cero. Las calificaciones oficiales son las del Registro Digital del centro.</p></article>';
   }
 
   /* ---------- vistas: estudiante y tutor ---------- */
@@ -137,8 +144,8 @@
 
   /* ---------- vistas: docentes, directivos, administrativos y admin ---------- */
   function viewSections() {
-    Promise.all([getStudents(), getRegistros(), SB.from('secciones_docente').select('seccion').eq('correo', ME.correo)]).then(function (rs) {
-      var sts = rs[0], reg = rs[1], mine = (rs[2].data || []).map(function (x) { return x.seccion; }).sort();
+    Promise.all([getStudents(), getRegistros(), SB.from('secciones_docente').select('seccion').eq('correo', ME.correo), getRetiros(), rpc('posibles_retirados')]).then(function (rs) {
+      var ret = rs[3], pos = rs[4] || [], sel = null, sts = rs[0], reg = rs[1], mine = (rs[2].data || []).map(function (x) { return x.seccion; }).sort();
       CACHE.sts = sts;
       var secs = []; sts.forEach(function (s) { if (secs.indexOf(s.seccion) < 0) secs.push(s.seccion); });
       if (!secs.length) {
@@ -147,21 +154,48 @@
         return;
       }
       var b = body((ME.rol === 'docente' ? regButtons(reg, mine) : '<div id="jp-regbox"></div>') + '<div class="jp-bar-tools"><label>Sección <select id="jp-sec">' + secs.map(function (s) { return '<option>' + esc(s) + '</option>'; }).join('') + '</select></label>' +
-        '<label>Buscar <input id="jp-q" type="search" placeholder="Nombre del estudiante"></label></div><div class="jp-split"><ul id="jp-list" class="jp-list"></ul><div id="jp-det"><p class="jp-empty">Elige un estudiante para ver sus calificaciones.</p></div></div>');
+        '<label>Estado <select id="jp-est"></select></label><label>Buscar <input id="jp-q" type="search" placeholder="Nombre del estudiante"></label></div><p class="jp-small" id="jp-est-n" hidden></p><div class="jp-split"><ul id="jp-list" class="jp-list"></ul><div id="jp-det"><p class="jp-empty">Elige un estudiante para ver sus calificaciones.</p></div></div>');
       function list() {
-        var sec = $('#jp-sec').value, q = norm($('#jp-q').value), rb = $('#jp-regbox');
+        var est = $('#jp-est').value, sec = $('#jp-sec').value, q = norm($('#jp-q').value), rb = $('#jp-regbox');
         if (rb && rb.dataset.s !== sec) { rb.dataset.s = sec; rb.innerHTML = regButtons(reg, [sec]); }
-        $('#jp-list').innerHTML = sts.filter(function (s) { return q ? norm(s.nombre).indexOf(q) > -1 : s.seccion === sec; }).map(function (s) {
-          return '<li><button type="button" data-id="' + s.id + '"><b>' + esc(s.nombre) + '</b><small>' + esc(s.seccion) + (s.correo ? ' · ' + esc(s.correo) : '') + '</small></button></li>';
+        var todas = est === 'ret' || est === 'pos', nt = $('#jp-est-n'); $('#jp-sec').disabled = todas; nt.hidden = !todas;
+        nt.textContent = est === 'pos' ? 'No tienen ninguna nota, aunque la mayoría de su sección sí. Puede que se hayan retirado o que falte publicarles: confírmalo antes de marcarlos. Se muestran todas las secciones.' : 'Se muestran los retirados de todas las secciones. Si alguno regresa, ábrelo y pulsa «Reactivar».';
+        $('#jp-list').innerHTML = sts.filter(function (s) { return (est === 'ret' ? ret[s.id] : est === 'pos' ? pos.indexOf(s.id) > -1 && !ret[s.id] : est === 'act' ? !ret[s.id] : true) && (q ? norm(s.nombre).indexOf(q) > -1 : todas || s.seccion === sec); }).map(function (s) {
+          return '<li><button type="button" data-id="' + s.id + '"' + (sel && sel.id === s.id ? ' class="on"' : '') + '>' + (ret[s.id] ? '<span class="jp-pill off">Retirado</span>' : '') + '<b>' + esc(s.nombre) + '</b><small>' + esc(s.seccion) + (s.correo ? ' · ' + esc(s.correo) : '') + '</small></button></li>';
         }).join('') || '<li class="jp-empty">Sin resultados.</li>';
       }
-      $('#jp-sec', b).addEventListener('change', list); $('#jp-q', b).addEventListener('input', list); list();
+      $('#jp-sec', b).addEventListener('change', list); $('#jp-q', b).addEventListener('input', list);
+      function estados() {
+        var e = $('#jp-est'), v = e.value || 'todos', np = pos.filter(function (i) { return !ret[i]; }).length, nr = sts.filter(function (s) { return ret[s.id]; }).length;
+        e.innerHTML = [['todos', 'Todos'], ['act', 'Activos'], ['ret', 'Retirados (' + nr + ')'], ['pos', 'Posibles retirados (' + np + ')']].map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === v ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('');
+      }
+      function caja() {   // estado del estudiante elegido, con el botón para cambiarlo
+        var c = $('#jp-ret'); if (!c || !sel) return; var r = ret[sel.id];
+        c.className = 'jp-ret' + (r ? ' si' : '');
+        c.innerHTML = '<p>' + (r ? '<b>Retirado</b> desde el ' + esc(dia(r.desde)) + '. <small>Marcado por ' + esc(r.marcado_nombre || r.marcado_por) + ' el ' + esc(fecha(r.marcado_en).replace(/\.$/, '')) + '. No cuenta en las notas pendientes.</small>' : '<b>Activo</b>') + '</p><button type="button" class="btn ghost-d">' + (r ? 'Reactivar' : 'Marcar como retirado') + '</button>';
+        $('button', c).addEventListener('click', function () { cambia(sel, !r); });
+      }
+      function cambia(st, si) {
+        var h = new Date(), hoy = h.getFullYear() + '-' + ('0' + (h.getMonth() + 1)).slice(-2) + '-' + ('0' + h.getDate()).slice(-2);
+        modal(si ? '<h3>Marcar como retirado</h3><p><b>' + esc(st.nombre) + '</b> · ' + esc(st.seccion) + '</p><label>No asiste desde<input name="f" type="date" required max="' + hoy + '" value="' + hoy + '"></label><p class="jp-small">Todo el personal de la sección verá el cambio y quedará registrado quién lo hizo. Sus notas se conservan y puedes reactivarlo si regresa.</p>'
+          : '<h3>Reactivar estudiante</h3><p><b>' + esc(st.nombre) + '</b> · ' + esc(st.seccion) + '</p><p class="jp-small">Volverá a contar en las notas pendientes y en el progreso de sus docentes.</p>', function (d) {
+          var bt = $('[type=submit]', d); busy(bt, true, 'Guardando…');
+          rpc('estudiante_retiro', { p_id: st.id, p_si: si, p_desde: si ? $('form', d).f.value : null }).then(function () {
+            log(si ? 'estudiante marcado como retirado' : 'estudiante reactivado', st.nombre + ' (' + st.seccion + ')'); d.close();
+            toast(si ? 'Marcado como retirado' : 'Estudiante reactivado'); avisos(); progreso(); return refresca();
+          }).catch(function (e) { busy(bt, false); fail(e); });
+        }, si ? 'Marcar como retirado' : 'Reactivar');
+      }
+      function refresca() {
+        return Promise.all([getRetiros(), rpc('posibles_retirados')]).then(function (x) { if (!document.body.contains(b) || !$('#jp-est')) return; ret = x[0]; pos = x[1] || []; estados(); list(); caja(); });
+      }
+      CACHE.retiros = refresca; $('#jp-est', b).addEventListener('change', list); estados(); list();
       $('#jp-list').addEventListener('click', function (e) {
         var x = e.target.closest('[data-id]'); if (!x) return;
         $$('#jp-list button').forEach(function (y) { y.classList.toggle('on', y === x); });
         var st = sts.filter(function (s) { return s.id === x.dataset.id; })[0];
-        $('#jp-det').innerHTML = '<p class="jp-load">Cargando…</p>';
-        getGrades([st.id]).then(function (gs) { $('#jp-det').innerHTML = gradeTable(st, gs); }).catch(fail);
+        sel = st; $('#jp-det').innerHTML = '<p class="jp-load">Cargando…</p>';
+        getGrades([st.id]).then(function (gs) { if (sel !== st || !$('#jp-det')) return; $('#jp-det').innerHTML = '<div id="jp-ret"></div>' + gradeTable(st, gs, !!ret[st.id]); caja(); }).catch(fail);
       });
     }).catch(fail);
   }
@@ -352,15 +386,27 @@
   window.JPD_parseRegistro = parseRegistro;
 
   /* ---------- avisos del Registro Digital ---------- */
-  var AV_REGLAS = 2;   // súbelo al cambiar las reglas: todos los libros se vuelven a revisar una vez
+  var AV_REGLAS = 3;   // súbelo al cambiar las reglas: todos los libros se vuelven a revisar una vez
   function parecido(a, b) {   // 0 a 1, por pares de letras
     var g = function (t) { t = norm(t).replace(/ /g, ''); var o = {}; for (var i = 0; i < t.length - 1; i++) { var k = t.substr(i, 2); o[k] = (o[k] || 0) + 1; } return [o, Math.max(t.length - 1, 0)]; };
     var x = g(a), y = g(b), c = 0; Object.keys(x[0]).forEach(function (k) { c += Math.min(x[0][k], y[0][k] || 0); });
     return x[1] + y[1] ? 2 * c / (x[1] + y[1]) : 0;
   }
   function lista(ns) { return ns.length > 12 ? ns.slice(0, 12).join(', ') + ' y ' + (ns.length - 12) + ' más' : ns.join(', '); }
+  function textoFalta(nos, total, per) { return (nos.length === 1 ? 'Falta 1' : 'Faltan ' + nos.length) + ' de ' + total + ' notas del ' + per + ' período: No. ' + lista(nos) + '.'; }
+  /* Quita de los avisos a los estudiantes retirados, sin esperar otra lectura del Excel */
+  function sinRetirados(l, ret) {
+    var R = {}; Object.keys(ret).forEach(function (i) { var e = ret[i].estudiantes; if (e) R[e.seccion + '|' + norm(e.nombre)] = 1; });
+    return l.filter(function (a) {
+      if (a.tipo === 'falta' || a.tipo === 'dos') return !R[a.seccion + '|' + a.clave.split('|').pop()];
+      if (a.tipo !== 'sinnota' || !a.faltan) return true;
+      var q = a.faltan.l.filter(function (x) { return !R[a.seccion + '|' + x[1]]; }), f = a.faltan.l.length - q.length;
+      if (f && q.length && a.faltan.con) a.detalle = textoFalta(q.map(function (x) { return x[0]; }), a.faltan.t - f, a.faltan.per);
+      return q.length > 0;
+    });
+  }
   function revisar(p) {
-    var A = [], put = function (nivel, tipo, asig, ref, detalle) { A.push({ clave: [tipo, p.seccion, asig, ref].join('|').slice(0, 400), seccion: p.seccion, asignatura: asig, nivel: nivel, tipo: tipo, detalle: detalle.slice(0, 1000) }); };
+    var A = [], put = function (nivel, tipo, asig, ref, detalle, faltan) { A.push({ faltan: faltan || null, clave: [tipo, p.seccion, asig, ref].join('|').slice(0, 400), seccion: p.seccion, asignatura: asig, nivel: nivel, tipo: tipo, detalle: detalle.slice(0, 1000) }); };
     var no = {}, falta = {}, PER = ['primer', 'segundo', 'tercer', 'cuarto'];
     p.students.forEach(function (s) {
       var k = norm(s.nombre);
@@ -390,7 +436,7 @@
       p.hojas.forEach(function (h, j) {
         var sin = h.filas.filter(function (r) { return r.p[i] == null && !r.txt[i] && no[norm(r.nombre)]; });
         if (!sin.length) return;
-        put('pendiente', 'sinnota', h.asignatura, i, con[j] ? (sin.length === 1 ? 'Falta 1' : 'Faltan ' + sin.length) + ' de ' + h.filas.length + ' notas del ' + per + ' período: No. ' + lista(sin.map(function (r) { return r.no; })) + '.' : 'Aún no tiene notas del ' + per + ' período.');
+        put('pendiente', 'sinnota', h.asignatura, i, con[j] ? textoFalta(sin.map(function (r) { return r.no; }), h.filas.length, per) : 'Aún no tiene notas del ' + per + ' período.', { l: sin.map(function (r) { return [r.no, norm(r.nombre)]; }), t: h.filas.length, per: per, con: con[j] });
       });
     });
     var u = {}; return A.filter(function (a) { return u[a.clave] ? false : (u[a.clave] = 1); });
@@ -430,8 +476,9 @@
     var el = $('#jp-avisos'); if (!el || !ME) return;
     if (['admin', 'directivo', 'administrativo', 'docente'].indexOf(ME.rol) < 0 || ['inicio', 'consulta', 'estudiantes'].indexOf(VIEW) < 0) { el.hidden = true; return; }
     if (!AVS.timer) AVS.timer = setInterval(function () { if (ME && !document.hidden && !document.querySelector('dialog[open]')) { avisos(); progreso(); } }, 5 * 60 * 1000);
-    Promise.all([SB.from('avisos_registro').select('*').order('seccion').order('asignatura').order('id').limit(1000), getRegistros(), SB.from('config').select('valor').eq('clave', 'registros_revision').maybeSingle(), ME.rol === 'docente' ? SB.from('docente_asignaturas').select('seccion,asignatura').eq('correo', ME.correo) : { data: [] }]).then(function (rs) {
+    Promise.all([SB.from('avisos_registro').select('*').order('seccion').order('asignatura').order('id').limit(1000), getRegistros(), SB.from('config').select('valor').eq('clave', 'registros_revision').maybeSingle(), ME.rol === 'docente' ? SB.from('docente_asignaturas').select('seccion,asignatura').eq('correo', ME.correo) : { data: [] }, getRetiros()]).then(function (rs) {
       if (rs[0].error) throw rs[0].error;
+      rs[0].data = sinRetirados(rs[0].data || [], rs[4]);
       var mias = rs[3].data || [];   // con asignaturas asignadas, el docente ve las suyas y los avisos generales de la sección
       if (mias.length) rs[0].data = rs[0].data.filter(function (a) { return !a.asignatura || mias.some(function (m) { return m.seccion === a.seccion && m.asignatura === a.asignatura; }); });
       if (!ME || $('#jp-avisos') !== el) return;
@@ -482,15 +529,18 @@
   }
 
   /* ---------- progreso de calificaciones ---------- */
-  function putProgreso(p) {   // solo conteos; periodo 0 = avance medio de un módulo técnico
+  function putProgreso(p) {   // solo conteos, sin los retirados; periodo 0 = avance medio de un módulo técnico
+    return getRetiros().then(function (ret) { var R = {}; Object.keys(ret).forEach(function (i) { var e = ret[i].estudiantes; if (e && e.seccion === p.seccion) R[norm(e.nombre)] = 1; }); return putConteos(p, R); });
+  }
+  function putConteos(p, R) {
     var stamp = new Date().toISOString(), no = {}, rows = [], add = function (a, i, c, t) { rows.push({ seccion: p.seccion, asignatura: a, periodo: i, con: c, total: t, actualizado_en: stamp }); };
-    p.students.forEach(function (s) { no[norm(s.nombre)] = 1; });
+    p.students.forEach(function (s) { if (!R[norm(s.nombre)]) no[norm(s.nombre)] = 1; });
     p.hojas.forEach(function (h) {
       if (rows.some(function (r) { return r.asignatura === h.asignatura; })) return;
       var F = h.filas.filter(function (r) { return no[norm(r.nombre)]; });
       [0, 1, 2, 3].forEach(function (i) { add(h.asignatura, i + 1, F.filter(function (r) { return r.p[i] != null; }).length, F.length); });
     });
-    var mo = {}; p.grades.forEach(function (g) { if (g.tipo === 'modulo') (mo[g.asignatura] = mo[g.asignatura] || []).push(Math.max(0, Math.min(100, g.avance || 0))); });
+    var mo = {}; p.grades.forEach(function (g) { if (g.tipo === 'modulo' && !R[norm(g.nombre)]) (mo[g.asignatura] = mo[g.asignatura] || []).push(Math.max(0, Math.min(100, g.avance || 0))); });
     Object.keys(mo).forEach(function (a) { add(a, 0, Math.round(mo[a].reduce(function (x, y) { return x + y; }, 0) / mo[a].length), 100); });
     return (rows.length ? SB.from('progreso_registro').upsert(rows, { onConflict: 'seccion,asignatura,periodo' }) : Promise.resolve({})).then(function (x) {
       if (x.error) throw x.error;
@@ -835,12 +885,12 @@
     studentsList(); dirPanel();
   }
   function studentsList() {
-    Promise.all([getStudents(), getRegistros()]).then(function (rs) {
-      var sts = rs[0], reg = rs[1]; CACHE.sts = sts;
+    Promise.all([getStudents(), getRegistros(), getRetiros()]).then(function (rs) {
+      var sts = rs[0], reg = rs[1], ret = rs[2]; CACHE.sts = sts;
       var by = {}; sts.forEach(function (s) { (by[s.seccion] = by[s.seccion] || []).push(s); });
       var keys = Object.keys(by);
       $('#r-list').innerHTML = keys.length ? '<div class="jp-scroll"><table class="jp-t"><thead><tr><th>Sección</th><th>Estudiantes</th><th>Con correo vinculado</th><th>Registro Digital</th></tr></thead><tbody>' +
-        keys.map(function (k) { return '<tr><th scope="row">' + esc(k) + '</th><td>' + by[k].length + '</td><td>' + by[k].filter(function (s) { return s.correo; }).length + '</td><td>' + (regUrl(reg, k) ? '<a target="_blank" rel="noopener" href="' + esc(regUrl(reg, k)) + '">Abrir registro</a>' : '—') + '</td></tr>'; }).join('') + '</tbody></table></div>' :
+        keys.map(function (k) { return '<tr><th scope="row">' + esc(k) + '</th><td>' + by[k].length + (function (n) { return n ? ' <small>(' + n + (n === 1 ? ' retirado)' : ' retirados)') + '</small>' : ''; })(by[k].filter(function (s) { return ret[s.id]; }).length) + '</td><td>' + by[k].filter(function (s) { return s.correo; }).length + '</td><td>' + (regUrl(reg, k) ? '<a target="_blank" rel="noopener" href="' + esc(regUrl(reg, k)) + '">Abrir registro</a>' : '—') + '</td></tr>'; }).join('') + '</tbody></table></div>' :
         '<p class="jp-empty">Aún no se ha cargado ningún libro del Registro Digital.</p>';
     }).catch(fail);
   }
@@ -997,11 +1047,13 @@
   function startLive() {
     stopLive(); poll(); TIMER = setInterval(poll, 45000);
     var t = 0;
+    var tr = 0; function pingRet() { clearTimeout(tr); tr = setTimeout(function () { if (!ME || !isStaff(ME.rol)) return; avisos(); progreso(); if (VIEW === 'consulta' && CACHE.retiros) CACHE.retiros().catch(function () {}); }, 400); }
     function ping(x) { clearTimeout(t); t = setTimeout(function () { poll(); if (x === 'chat' && VIEW === 'chat') thread(); if (x === 'sol' && VIEW === 'solicitudes') viewRequests(); }, 250); }
     CHAN = SB.channel('jpd-avisos')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'mensajes' }, function () { ping('men'); })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_mensajes' }, function () { ping('chat'); })
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'solicitudes' }, function () { ping('sol'); }).subscribe();
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'solicitudes' }, function () { ping('sol'); })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'retiros' }, pingRet).subscribe();
   }
   function stopLive() { clearInterval(TIMER); clearInterval(CHTIMER); if (CHAN) { SB.removeChannel(CHAN); CHAN = null; } }
   document.addEventListener('visibilitychange', function () { if (!document.hidden && ME) poll(); });

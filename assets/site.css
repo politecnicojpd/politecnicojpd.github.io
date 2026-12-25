@@ -911,3 +911,6 @@ button.jp-av:hover{background:var(--panel)}
 .jp-pg-l,.jp-pg-l ul{list-style:none;margin:8px 0 0;padding:0}.jp-pg-l li{padding:10px 0;border-top:1px solid var(--line)}.jp-pg-l summary{cursor:pointer;list-style:none}.jp-pg-l summary::-webkit-details-marker{display:none}.jp-pg-l li ul{margin:8px 0 0 18px}
 .jp-pg-t{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 16px;margin-bottom:6px}.jp-pg-t span{color:var(--muted)}.jp-pg-t small{font-weight:400;color:var(--muted)}
 #as-l{max-height:45vh;overflow:auto;padding-right:6px}.jp-modal label.jp-as{display:grid;grid-template-columns:70px 1fr;align-items:center;gap:10px;margin:6px 0}
+/* estudiantes retirados */
+.jp-pill.off{background:#e9ebef;color:#4a5160}.jp-list .jp-pill{float:right;font-size:12px;padding:3px 9px;margin-left:8px}
+.jp-ret{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:14px}.jp-ret p{margin:0;flex:1 1 220px}.jp-ret small{color:var(--muted)}.jp-ret.si{background:#f4f5f7}
