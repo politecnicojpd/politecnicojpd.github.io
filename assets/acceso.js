@@ -16,6 +16,10 @@
   function num(v) { if (v == null || v === '') return null; var n = parseFloat(String(v).replace('%', '').replace(',', '.')); return isNaN(n) ? null : Math.round(n * 100) / 100; }
   function fecha(t) { if (!t) return '—'; var d = new Date(t); return d.toLocaleDateString('es-DO', { day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + d.toLocaleTimeString('es-DO', { hour: 'numeric', minute: '2-digit' }); }
   function okMail(m) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m || ''); }
+  /* Icono del diseño ilustrado (oculto en el clásico) */
+  var IC = { inicio: 'home', usuarios: 'users', solicitudes: 'userplus', estudiantes: 'report', consulta: 'grad', mias: 'grad', tutores: 'family', mensajes: 'inbox', chat: 'chat', visitas: 'chart', config: 'admin', bitacora: 'log', perfil: 'user',
+    news: 'news', events: 'star', calendar: 'cal', albums: 'photo', videos: 'play', honors: 'medal', testimonials: 'quote', docs: 'folder', programs: 'book', staff: 'team', birthdays: 'cake', faq: 'help', admissions: 'form', links: 'web', site: 'school' };
+  function ico(k) { var d = (window.JPD_IC || {})[IC[k] || k]; return d ? '<svg class="ic il" viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>' : ''; }
   function toast(msg, bad) {
     var t = document.createElement('div'); t.className = 'jp-toast' + (bad ? ' bad' : ''); t.textContent = msg;
     document.body.appendChild(t); setTimeout(function () { t.classList.add('in'); }, 10);
@@ -93,7 +97,7 @@
   }
 
   function shell(title, sub, tabs) {
-    var t = tabs ? '<nav class="jp-tabs" role="tablist">' + tabs.map(function (x) { return '<button type="button" role="tab" data-v="' + x[0] + '"' + (x[0] === VIEW ? ' aria-selected="true"' : '') + '>' + esc(x[1]) + '</button>'; }).join('') + '</nav>' : '';
+    var t = tabs ? '<nav class="jp-tabs" role="tablist">' + tabs.map(function (x) { return '<button type="button" role="tab" data-v="' + x[0] + '"' + (x[0] === VIEW ? ' aria-selected="true"' : '') + '>' + ico(x[0]) + esc(x[1]) + '</button>'; }).join('') + '</nav>' : '';
     root.innerHTML = '<div class="jp-app"><header class="jp-head"><button type="button" class="jp-me" id="jp-me" aria-label="Abrir mi perfil">' + ava(ME.correo, ME.nombre, 'lg') + '</button><div class="jp-hi"><p class="kicker">' + esc(ROLES[ME.rol] || '') + '</p><h2>' + esc(title) + '</h2><p class="jp-sub">' + esc(sub) + '</p></div>' +
       '<div class="jp-head-act">' + (ME.rol === 'admin' && window.showDirectoryPicker && window.indexedDB ? '<button class="btn" type="button" id="jp-sync" title="Trae al instante los cambios del Registro Digital">Actualizar notas</button>' : '') + '<button class="jp-bell" type="button" id="jp-bell" aria-expanded="false" aria-controls="jp-pop" aria-label="Notificaciones">' + BELL + '<span class="jp-badge" hidden></span></button><button class="btn ghost-d" type="button" id="jp-out">Cerrar sesión</button><div class="jp-pop" id="jp-pop" role="region" aria-label="Notificaciones" hidden></div></div></header>' + t + '<div id="jp-nag" class="jp-nag" hidden></div><div id="jp-ayuda"></div><section id="jp-prog" class="jp-prog" aria-label="Progreso de calificaciones" hidden></section><section id="jp-avisos" class="jp-avisos" aria-label="Avisos del Registro Digital" hidden></section><div id="jp-body" class="jp-body"><p class="jp-load">Cargando…</p></div></div>';
     $('#jp-out').addEventListener('click', function () { stopLive(); SB.auth.signOut().then(function () { location.hash = ''; renderLogin('Cerraste la sesión.'); }); });
@@ -502,9 +506,9 @@
         (u ? '<a target="_blank" rel="noopener" href="' + esc(u) + '">Abrir registro</a>' : '') + (a.g === 'hecho' ? '<button type="button" data-cor="' + a.id + '">Deshacer</button>' : a.g === 'error' || a.g === 'revisar' ? '<button type="button" data-cor="' + a.id + '">Ya lo corregí</button>' : '') + (admin && a.g !== 'hecho' ? '<button type="button" data-des="' + a.id + '">' + (a.g === 'desc' ? 'Restaurar' : a.nivel === 'error' ? 'Quitar aviso' : 'No es un error') + '</button>' : '') + '</div></li>';
     };
     el.hidden = false; el.className = 'jp-avisos' + (grave ? ' mal' : act.length ? '' : ' ok');
-    if (!act.length && !desc.length) { el.innerHTML = '<div class="jp-av-h"><div><h3>Avisos del Registro Digital</h3><p>Sin errores detectados' + (ME.rol === 'docente' ? ' en tus secciones' : '') + '. Última revisión: ' + esc(fecha(rev)) + '</p></div></div>'; return; }
+    if (!act.length && !desc.length) { el.innerHTML = '<div class="jp-av-h"><div><h3>' + ico('alert') + 'Avisos del Registro Digital</h3><p>Sin errores detectados' + (ME.rol === 'docente' ? ' en tus secciones' : '') + '. Última revisión: ' + esc(fecha(rev)) + '</p></div></div>'; return; }
     var abierto = AVS.abierto == null ? grave > 0 : AVS.abierto;
-    el.innerHTML = '<div class="jp-av-h"><div><h3>Avisos del Registro Digital</h3><p>' + (['error', 'revisar', 'hecho', 'pendiente'].filter(function (k) { return n(k, act); }).map(function (k) { return '<span class="jp-av-n ' + k + '"><b>' + (k === 'pendiente' ? pen.length : n(k, act)) + '</b> ' + (k === 'pendiente' ? (pen.length === 1 ? 'registro de notas incompleto' : 'registros de notas incompletos') + ' en ' + penS.length + (penS.length === 1 ? ' sección' : ' secciones') : AVN[k][0].toLowerCase()) + '</span>'; }).join('') || 'Sin avisos vigentes.') + '</p></div>' +
+    el.innerHTML = '<div class="jp-av-h"><div><h3>' + ico('alert') + 'Avisos del Registro Digital</h3><p>' + (['error', 'revisar', 'hecho', 'pendiente'].filter(function (k) { return n(k, act); }).map(function (k) { return '<span class="jp-av-n ' + k + '"><b>' + (k === 'pendiente' ? pen.length : n(k, act)) + '</b> ' + (k === 'pendiente' ? (pen.length === 1 ? 'registro de notas incompleto' : 'registros de notas incompletos') + ' en ' + penS.length + (penS.length === 1 ? ' sección' : ' secciones') : AVN[k][0].toLowerCase()) + '</span>'; }).join('') || 'Sin avisos vigentes.') + '</p></div>' +
       '<button type="button" class="btn ghost-d" id="av-tg" aria-expanded="' + abierto + '" aria-controls="av-b">' + (abierto ? 'Ocultar' : 'Ver avisos') + '</button></div>' +
       '<div id="av-b"' + (abierto ? '' : ' hidden') + '><div class="jp-av-f">' + (secs.length > 1 ? '<label>Sección <select id="av-s"><option value="">Todas</option>' + secs.map(function (s) { return '<option' + (s === AVS.sec ? ' selected' : '') + '>' + esc(s) + '</option>'; }).join('') + '</select></label>' : '') +
       '<small>Se corrigen en el Excel de OneDrive. El aviso desaparece solo en la siguiente revisión. Última: ' + esc(fecha(rev)) + '</small></div>' +
@@ -600,7 +604,7 @@
     }
     var ab = doc || PG.abierto;
     el.hidden = false;
-    el.innerHTML = '<div class="jp-av-h"><div><h3>' + (doc ? 'Tu progreso de calificaciones' : 'Progreso de calificaciones') + '</h3></div><div class="jp-pg-c"><label><span class="sr">Período</span><select id="pg-p">' + [1, 2, 3, 4].map(function (i) { return '<option value="' + i + '"' + (i === per ? ' selected' : '') + '>' + PERN[i] + '</option>'; }).join('') + '</select></label>' +
+    el.innerHTML = '<div class="jp-av-h"><div><h3>' + ico('progress') + (doc ? 'Tu progreso de calificaciones' : 'Progreso de calificaciones') + '</h3></div><div class="jp-pg-c"><label><span class="sr">Período</span><select id="pg-p">' + [1, 2, 3, 4].map(function (i) { return '<option value="' + i + '"' + (i === per ? ' selected' : '') + '>' + PERN[i] + '</option>'; }).join('') + '</select></label>' +
       (doc ? '' : '<button type="button" class="btn ghost-d" id="pg-tg" aria-expanded="' + ab + '">' + (ab ? 'Ocultar detalle' : 'Ver detalle') + '</button>') + '</div></div>' +
       '<div class="jp-pg-g"><strong>' + T.pct + ' %</strong><div>' + barra(T, 1) + '<p class="jp-small">' + T.con + ' de ' + T.total + ' notas registradas ' + plazo(D.cfg, per, T.pct === 100) + '</p></div></div>' + res +
       (admin ? '<div class="jp-pg-a"><button type="button" class="link" id="pg-as">Asignar docentes</button><button type="button" class="link" id="pg-fe">Período y fecha límite</button></div>' : '') +
@@ -1395,9 +1399,9 @@
   var PLAT = { usuarios: 'Cuentas, roles y enlaces', solicitudes: 'Aprobar o rechazar accesos', estudiantes: 'Listados y registros', consulta: 'Calificaciones por sección', tutores: 'Familias vinculadas', mensajes: 'Escribir a los miembros', chat: 'Conversación del personal', visitas: 'Estadísticas del portal', config: 'Ajustes de acceso', bitacora: 'Registro de actividad', perfil: 'Tu foto y contraseña' };
   function viewHome() {
     var b = body('<section class="jp-dir"><h3>Contenido del sitio</h3><p class="jp-small">Se abre en el panel de contenido, que pide tu llave de GitHub si no la has guardado en este dispositivo.</p><div class="jp-tiles">' +
-      SITIO.map(function (x) { return '<a class="jp-tile" href="../admin/#' + x[0] + '" target="jpd-admin"><b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></a>'; }).join('') +
+      SITIO.map(function (x) { return '<a class="jp-tile" href="../admin/#' + x[0] + '" target="jpd-admin">' + ico(x[0]) + '<b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></a>'; }).join('') +
       '</div></section><section class="jp-dir"><h3>Plataforma</h3><div class="jp-tiles">' +
-      VIEWS.admin.filter(function (x) { return PLAT[x[0]]; }).map(function (x) { return '<button type="button" class="jp-tile" data-go="' + x[0] + '"><b>' + esc(x[1]) + '</b><small>' + esc(PLAT[x[0]]) + '</small></button>'; }).join('') + '</div></section>');
+      VIEWS.admin.filter(function (x) { return PLAT[x[0]]; }).map(function (x) { return '<button type="button" class="jp-tile" data-go="' + x[0] + '">' + ico(x[0]) + '<b>' + esc(x[1]) + '</b><small>' + esc(PLAT[x[0]]) + '</small></button>'; }).join('') + '</div></section>');
     $$('[data-go]', b).forEach(function (x) { x.addEventListener('click', function () { go(x.dataset.go); }); });
   }
 
@@ -1428,7 +1432,7 @@
   };
   function ayuda() {
     var el = $('#jp-ayuda'), a = AYUDA[VIEW]; if (!el) return;
-    el.innerHTML = a ? '<details class="jp-ay"><summary><span>' + esc(a[0]) + '</span> <b>¿Cómo se usa?</b></summary><ul>' + a[1].map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></details>' : '';
+    el.innerHTML = a ? '<details class="jp-ay"><summary><span>' + ico('bulb') + esc(a[0]) + '</span> <b>¿Cómo se usa?</b></summary><ul>' + a[1].map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></details>' : '';
   }
   function go(v) {
     var list = VIEWS[ME.rol] || []; var it = list.filter(function (x) { return x[0] === v; })[0] || list[0];
