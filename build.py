@@ -34,7 +34,7 @@ MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
 MESC = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 KIND = {'clases': 'Clases', 'feriado': 'Feriado sin docencia', 'receso': 'Receso escolar',
         'calificaciones': 'Entrega de calificaciones', 'evaluacion': 'Evaluaciones', 'otro': 'Calendario escolar'}
-DISENO = 'clasico' if S.get('design') == 'clasico' else 'ilustrado'   # se elige en el panel, «Personalización»
+DISENO = S.get('design') if S.get('design') in ('clasico', 'academico') else 'ilustrado'   # se elige en el panel, «Personalización»
 KICK = {'Mensaje de la dirección': 'quote', 'Nuestra historia': 'history', 'Orgullo duartiano': 'trophy', 'Oferta académica': 'grad', 'Actualidad': 'mega',
         'Galería': 'photo', 'Videos': 'play', 'Agenda': 'cal', 'Admisiones': 'form', 'Contacto': 'pin', 'Familias y estudiantes': 'help',
         'Voces de nuestra comunidad': 'chat', 'Plataforma JPD Digital': 'pc', 'Año escolar': 'cal', 'Calendario escolar': 'cal', 'Nuestra gente': 'team', 'Documentos': 'folder', 'Error 404': 'compass'}
@@ -337,7 +337,7 @@ def page(path, title, body, *, cur='', desc='', image='', kind='website', extra_
     quick = ''.join(f'<li><a href="{e(href_quick(q["href"]))}">{e(q["label"])}</a></li>' for q in S.get('quick', []))
     ext = ''.join(f'<li><a href="{e(l["url"])}" rel="noopener" target="_blank">{e(l["label"])}</a></li>' for l in D.get('links', []))
     doc = f'''<!doctype html>
-<html lang="es-DO" class="{"t-il" if DISENO == "ilustrado" else "t-cl"}">
+<html lang="es-DO" class="{dict(ilustrado="t-il", clasico="t-cl", academico="t-ac")[DISENO]}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -363,9 +363,9 @@ def page(path, title, body, *, cur='', desc='', image='', kind='website', extra_
 <link rel="manifest" href="{u("manifest.webmanifest")}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500;1,9..144,600&family=Libre+Franklin:wght@600;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400..700;1,400..600&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500;1,9..144,600&family=Libre+Franklin:wght@600;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{u("assets/site.css")}?v={VER}">
-<script>(function(m){{if(m){{var c=document.documentElement.classList;c.remove('t-il','t-cl');c.add(m[1]=='clasico'?'t-cl':'t-il')}}}})(location.search.match(/[?&]diseno=(clasico|ilustrado)/));try{{var p=JSON.parse(localStorage.getItem('jpd-a11y')||'{{}}');if(p.big)document.documentElement.classList.add('big');if(p.hc)document.documentElement.classList.add('hc')}}catch(e){{}}</script>
+<script>(function(m){{if(m){{var c=document.documentElement.classList;c.remove('t-il','t-cl','t-ac');c.add('t-'+{{clasico:'cl',ilustrado:'il',academico:'ac'}}[m[1]])}}}})(location.search.match(/[?&]diseno=(clasico|ilustrado|academico)/));try{{var p=JSON.parse(localStorage.getItem('jpd-a11y')||'{{}}');if(p.big)document.documentElement.classList.add('big');if(p.hc)document.documentElement.classList.add('hc')}}catch(e){{}}</script>
 {extra_head}
 </head>
 <body data-base="{BASE}">
@@ -764,6 +764,8 @@ def build_index():
     <p class="tag">{e(S.get("tagline", ""))}</p>
     <div class="ctas"><a class="btn" href="#admisiones">{il("form")}Inscripciones</a><a class="btn ghost" href="#nosotros">{il("school")}Conoce el centro</a></div>
   </div></div></div>
+  <p class="ac hero-lema"><q>{e(S.get("motto", ""))}</q><span>{e(S.get("mottoBy", ""))}</span></p>
+  <img class="ac hero-sello" src="{LOGO}" alt="" width="150" height="150">
   <a class="hero-scroll" href="#inicio-datos" aria-label="Ir al contenido"><span></span></a>
   <div class="hero-cap"><span class="cap-t">{e(heros[0].get("cap", "") if heros else "")}</span><span class="dots">{dots}</span></div>
 </section>'''
