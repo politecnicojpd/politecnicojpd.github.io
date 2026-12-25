@@ -177,6 +177,8 @@ var SECTIONS={
   admissions:{label:'Inscripciones',obj:'admissions',fields:[['note','Aviso destacado','textarea',{rows:3}],['steps','Pasos (uno por línea)','lines'],['docs','Documentos requeridos (uno por línea)','lines']]},
   site:{label:'Datos del centro',obj:'site',fields:[
     ['alert','Aviso en la parte superior de la web','alert'],
+    ['design','Diseño de la página','select',{opts:[['ilustrado','Ilustrado (con iconos)'],['clasico','Clásico (el diseño anterior)']],help:'Cambia cómo la ve todo el público. Puedes volver al otro cuando quieras: el contenido no se pierde. El cambio tarda 1 o 2 minutos en publicarse.'}],
+    ['assistant','Asistente de ayuda','select',{opts:[['si','Visible'],['no','Oculto']],help:'El botón «Ayuda» que responde preguntas con la información del portal.'}],
     ['name','Nombre del centro','text'],['sub','Ubicación corta','text'],['slogan','Lema de la portada','text'],['tagline','Presentación','textarea',{rows:3}],
     ['heroImgs','Fotos de la portada','hero',{help:'Fotos grandes que rotan al inicio. Escribe una descripción breve para cada una.'}],
     ['director','Directora o director','text'],['directorRole','Cargo','text'],['directorMsg','Mensaje de la dirección','textarea',{rows:4}],['directorImg','Foto de la dirección','photo'],
