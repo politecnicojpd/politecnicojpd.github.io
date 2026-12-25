@@ -4,6 +4,7 @@
   var root = document.getElementById('jpd-app');
   if (!root || !window.supabase) return;
   var SB = window.supabase.createClient(root.dataset.url, root.dataset.key, { auth: { flowType: 'implicit', persistSession: true, detectSessionInUrl: true } });
+  var VEND = document.currentScript.src.replace(/acceso\.js.*$/, 'vendor/'), VQ = (document.currentScript.src.match(/\?.*$/) || [''])[0];
   var REDIRECT = location.origin + location.pathname;
   var ROLES = { admin: 'Administrador', directivo: 'Directivo', docente: 'Docente', administrativo: 'Personal administrativo', estudiante: 'Estudiante', tutor: 'Padre, madre o tutor' };
   var ME = null, VIEW = '', CACHE = {};
@@ -29,8 +30,8 @@
   function log(accion, detalle) { return SB.rpc('registrar', { p_accion: accion, p_detalle: detalle || null }).then(function () {}, function () {}); }
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function loadScript(src) { return new Promise(function (ok, ko) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = ko; document.head.appendChild(s); }); }
-  function needXLSX() { return window.XLSX ? Promise.resolve() : loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'); }
-  function needZip() { return window.JSZip ? Promise.resolve() : loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'); }
+  function needXLSX() { return window.XLSX ? Promise.resolve() : loadScript(VEND + 'xlsx.full.min.js' + VQ); }
+  function needZip() { return window.JSZip ? Promise.resolve() : loadScript(VEND + 'jszip.min.js' + VQ); }
   /* «CUARTO A», «4to a», «4TO  A» → «4TO A» */
   var GR = { PRIMERO: 1, SEGUNDO: 2, TERCERO: 3, CUARTO: 4, QUINTO: 5, SEXTO: 6 }, ORD = ['', '1RO', '2DO', '3RO', '4TO', '5TO', '6TO'];
   function secCode(t) {
@@ -1227,12 +1228,13 @@
     if (/fetch|network/i.test(m)) return 'No hay conexión. Revisa tu internet e intenta de nuevo.';
     return m;
   }
-  var REGLAS = [['8 caracteres o más', function (v) { return v.length >= 8; }], ['Una letra', function (v) { return /[a-zñáéíóú]/i.test(v); }], ['Un número', function (v) { return /\d/.test(v); }]];
+  var REGLAS = [['10 caracteres o más', function (v) { return v.length >= 10; }], ['Una letra', function (v) { return /[a-zñáéíóú]/i.test(v); }], ['Un número', function (v) { return /\d/.test(v); }]];
   function passModal() {
-    var pide = ME.tiene_clave && AMR === 'password';
+    var adm = ME.rol === 'admin', pide = !adm && ME.tiene_clave && AMR === 'password';
     var dlg = modal('<h3>' + (ME.tiene_clave ? 'Cambiar contraseña' : 'Crear contraseña') + '</h3><p class="jp-small">Con tu correo y esta contraseña entrarás sin esperar un enlace. Nadie más puede verla, ni siquiera la administración.</p>' +
       '<input type="email" name="u" autocomplete="username" value="' + esc(ME.correo) + '" hidden>' +
       (pide ? '<label>Contraseña actual<input name="old" type="password" autocomplete="current-password" required></label>' : '') +
+      (adm ? '<label>Código de tu aplicación de autenticación<input name="cod" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></label>' : '') +
       '<label>Contraseña nueva<input name="n1" type="password" autocomplete="new-password" required maxlength="72"></label><ul class="jp-rules">' + REGLAS.map(function (r) { return '<li>' + r[0] + '</li>'; }).join('') + '</ul>' +
       '<label>Repite la contraseña nueva<input name="n2" type="password" autocomplete="new-password" required maxlength="72"></label>' +
       '<label class="jp-check"><input type="checkbox" name="ver"> Mostrar las contraseñas</label><p class="jp-msg" role="alert"></p>', function (d) {
@@ -1240,7 +1242,7 @@
       if (REGLAS.some(function (r) { return !r[1](v); })) { out.textContent = 'La contraseña nueva todavía no cumple los tres requisitos.'; f.n1.focus(); return; }
       if (v !== f.n2.value) { out.textContent = 'Las dos contraseñas nuevas no coinciden.'; f.n2.focus(); return; }
       out.textContent = ''; busy(b, true, 'Guardando…');
-      (pide ? SB.auth.signInWithPassword({ email: ME.correo, password: f.old.value }) : Promise.resolve({})).then(function (r) {
+      (adm ? mfaCheck(f.cod.value) : pide ? SB.auth.signInWithPassword({ email: ME.correo, password: f.old.value }) : Promise.resolve({})).then(function (r) {
         if (r.error) throw r.error.code === 'invalid_credentials' ? { message: 'La contraseña actual no es correcta.' } : r.error;
         return SB.auth.updateUser({ password: v });
       }).then(function (r) { if (r.error) throw r.error; return rpc('marcar_clave'); }).then(function () {
@@ -1440,6 +1442,56 @@
     $$('.jp-tabs button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.v === VIEW ? 'true' : 'false'); });
     body('<p class="jp-load">Cargando…</p>'); nagPaint(); ayuda(); progreso(); avisos(); it[2]();
   }
+  /* ---------- verificación en dos pasos (obligatoria para administradores) ---------- */
+  function mfaCheck(code, id) {
+    return (id ? Promise.resolve(id) : SB.auth.mfa.listFactors().then(function (r) { if (r.error) throw r.error; return ((r.data.totp || [])[0] || {}).id; })).then(function (f) {
+      return SB.auth.mfa.challengeAndVerify({ factorId: f, code: String(code).replace(/\D/g, '') });
+    }).then(function (r) { if (r.error) throw { message: /rate|too many/i.test(r.error.message) ? 'Demasiados intentos. Espera un minuto.' : 'El código no es correcto. Espera a que cambie en la aplicación y escribe el nuevo.' }; return {}; });
+  }
+  function mfaGate() {
+    return SB.auth.mfa.getAuthenticatorAssuranceLevel().then(function (r) {
+      if (r.error) throw r.error;
+      if (r.data.currentLevel === 'aal2') return;
+      if (r.data.nextLevel === 'aal2') return mfaScreen(null);
+      return SB.auth.mfa.listFactors().then(function (l) {   // quita intentos de activación que quedaron a medias
+        if (l.error) throw l.error;
+        return Promise.all((l.data.all || []).filter(function (f) { return f.status !== 'verified'; }).map(function (f) { return SB.auth.mfa.unenroll({ factorId: f.id }); }));
+      }).then(function () { return SB.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Portal JPD', issuer: 'Portal JPD' }); })
+        .then(function (e) { if (e.error) throw e.error; return mfaScreen(e.data); });
+    });
+  }
+  function mfaScreen(nuevo) {
+    return new Promise(function (ok) {
+      root.innerHTML = '<div class="jp-login"><div class="jp-login-card"><h2>' + (nuevo ? 'Protege tu cuenta de administrador' : 'Verificación en dos pasos') + '</h2>' +
+        (nuevo ? '<p>1. Instala en tu teléfono Google Authenticator o Microsoft Authenticator.</p><p>2. Escanea este código con la aplicación:</p><p><img alt="Código QR para la aplicación de autenticación" width="190" height="190" src="' + esc(nuevo.totp.qr_code) + '"></p>' +
+          '<details><summary>No puedo escanearlo</summary><p class="jp-small">Escribe esta clave en la aplicación. No la compartas:</p><p><code style="word-break:break-all">' + esc(nuevo.totp.secret) + '</code></p></details><p>3. Escribe el código de 6 números que aparece.</p>'
+          : '<p>Abre tu aplicación de autenticación y escribe el código de 6 números de «Portal JPD».</p>') +
+        '<form id="mf" novalidate><label for="mf-c">Código</label><input id="mf-c" inputmode="numeric" autocomplete="one-time-code" maxlength="7" required><button class="btn" type="submit">' + (nuevo ? 'Activar y entrar' : 'Entrar') + '</button></form>' +
+        '<p class="jp-msg" role="status"></p><p class="jp-right"><button type="button" class="link" id="mf-x">Cerrar sesión</button></p></div></div>';
+      $('#mf-c').focus();
+      $('#mf-x').addEventListener('click', function () { SB.auth.signOut({ scope: 'local' }).then(function () { renderLogin(); }); });
+      $('#mf').addEventListener('submit', function (e) {
+        e.preventDefault(); var b = $('#mf [type=submit]'), out = $('.jp-msg'), c = $('#mf-c').value.replace(/\D/g, '');
+        if (c.length !== 6) { out.textContent = 'El código tiene 6 números.'; return; }
+        busy(b, true, 'Verificando…'); out.textContent = '';
+        mfaCheck(c, nuevo && nuevo.id).then(function () { ok(); }).catch(function (x) { busy(b, false); out.textContent = authMsg(x); $('#mf-c').select(); });
+      });
+    });
+  }
+
+  /* ---------- cierre por inactividad (equipos compartidos del centro) ---------- */
+  var ACT = 0, IDLE = 0;
+  function limite(rol) { return (rol === 'admin' ? 4 : 2) * 3600000; }
+  function ultima() { try { return +localStorage.getItem('jpd-act') || 0; } catch (e) { return 0; } }
+  function activo() { var n = Date.now(); if (ME && n - ACT > 30000) { ACT = n; try { localStorage.setItem('jpd-act', n); } catch (e) {} } }
+  function vencida(rol) { var u = Math.max(ultima(), ACT); return !!u && Date.now() - u > limite(rol); }
+  function porInactividad() { return SB.auth.signOut({ scope: 'local' }).then(function () { try { localStorage.removeItem('jpd-act'); } catch (e) {} ACT = 0; renderLogin('Cerramos tu sesión por inactividad, para proteger tus datos. Vuelve a entrar.'); }); }
+  function vigilar() {
+    if (IDLE) return;
+    ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(function (t) { document.addEventListener(t, function () { if (ME && !vencida(ME.rol)) activo(); }, { passive: true, capture: true }); });
+    IDLE = setInterval(function () { if (ME && vencida(ME.rol)) porInactividad(); }, 60000);
+  }
+
   function start(session) {
     var mail = (session.user.email || '').toLowerCase();
     SB.from('perfiles').select('*').eq('correo', mail).maybeSingle().then(function (r) {
@@ -1454,7 +1506,13 @@
         SB.auth.signOut({ scope: 'local' }).then(function () { renderLogin('Esa contraseña ya no es válida: la administración la restableció. Entra con el enlace que llegó a tu correo o pide un código.'); });
         return;
       }
-      ME = r.data;
+      var nueva = Date.now() - new Date(session.user.last_sign_in_at || 0).getTime() < 300000;
+      if (!nueva && vencida(r.data.rol)) return porInactividad();
+      return (r.data.rol === 'admin' ? mfaGate() : Promise.resolve()).then(function () { entrar(r.data); });
+    }).catch(function (e) { fail(e); started = false; renderLogin('No se pudo completar la entrada. Inténtalo de nuevo.'); });
+  }
+  function entrar(p) {
+      ME = p; ACT = 0; activo(); vigilar();
       try { if (!sessionStorage.getItem('jpd-in')) { sessionStorage.setItem('jpd-in', '1'); log('inicio de sesión'); rpc('marcar_entrada').catch(function () {}); } } catch (e) {}
       if (location.hash.indexOf('access_token') > -1) history.replaceState(null, '', location.pathname);
       var list = VIEWS[ME.rol] || [];
@@ -1464,7 +1522,6 @@
       if (ME.rol === 'admin') { dirSync(); dirAuto(); }
       try { if (ME.rol === 'admin') localStorage.setItem('jpd-novis', '1'); } catch (e) {}
       go(VIEW); startLive(); loadMinis(); if (ME.clave_pendiente) passModal();
-    }).catch(function (e) { fail(e); renderLogin(); });
   }
 
   var started = false;
