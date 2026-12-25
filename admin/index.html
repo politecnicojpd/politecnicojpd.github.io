@@ -2,6 +2,8 @@
 <html lang="es-DO">
 <head>
 <meta charset="utf-8">
+<!--CSP-->
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <title>Administración · Politécnico Juan Pablo Duarte y Díez</title>
@@ -88,7 +90,7 @@ input:focus,select:focus,textarea:focus{outline:3px solid #f2c94c;outline-offset
     <p class="muted">Área reservada para los administradores del portal. Si no eres administrador, vuelve a la <a href="../">página principal</a>.</p>
     <label for="tok">Llave de acceso</label>
     <input type="password" id="tok" autocomplete="off" placeholder="github_pat_…">
-    <label style="font-weight:400"><input type="checkbox" id="remember" checked> Recordar en este dispositivo</label>
+    <label style="font-weight:400"><input type="checkbox" id="remember"> Recordar en este dispositivo (solo si es tuyo y nadie más lo usa)</label>
     <p class="err-box" id="loginErr" hidden></p>
     <p style="margin-top:16px"><button class="btn" id="enter">Entrar</button></p>
     <p class="muted" style="font-size:14px">La llave solo se guarda en este navegador. No la compartas.</p>
