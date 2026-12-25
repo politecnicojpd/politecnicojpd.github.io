@@ -34,7 +34,7 @@ MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
 MESC = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 KIND = {'clases': 'Clases', 'feriado': 'Feriado sin docencia', 'receso': 'Receso escolar',
         'calificaciones': 'Entrega de calificaciones', 'evaluacion': 'Evaluaciones', 'otro': 'Calendario escolar'}
-DISENO = 'clasico' if S.get('design') == 'clasico' else 'ilustrado'   # se elige en el panel, «Datos del centro»
+DISENO = 'clasico' if S.get('design') == 'clasico' else 'ilustrado'   # se elige en el panel, «Personalización»
 KICK = {'Mensaje de la dirección': 'quote', 'Nuestra historia': 'history', 'Orgullo duartiano': 'trophy', 'Oferta académica': 'grad', 'Actualidad': 'mega',
         'Galería': 'photo', 'Videos': 'play', 'Agenda': 'cal', 'Admisiones': 'form', 'Contacto': 'pin', 'Familias y estudiantes': 'help',
         'Voces de nuestra comunidad': 'chat', 'Plataforma JPD Digital': 'pc', 'Año escolar': 'cal', 'Calendario escolar': 'cal', 'Nuestra gente': 'team', 'Documentos': 'folder', 'Error 404': 'compass'}
@@ -1035,7 +1035,7 @@ def build_access():
 
 
 PRIV_IC = ['home', 'users', 'userplus', 'report', 'grad', 'family', 'inbox', 'chat', 'chart', 'admin', 'log', 'user', 'news', 'star', 'cal', 'photo', 'play', 'medal', 'quote', 'folder', 'book', 'team', 'cake', 'help',
-           'form', 'web', 'school', 'alert', 'progress', 'bulb', 'exam', 'eye', 'check', 'link']
+           'form', 'web', 'school', 'alert', 'progress', 'bulb', 'exam', 'eye', 'check', 'link', 'palette']
 
 
 SUPABASE_URL = 'https://raxytyzcvmwbwljgabdp.supabase.co'
