@@ -5,6 +5,7 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
+    - cron: "7 4 * * *"     # 12:07 a. m. en RD: cumpleaños y efeméride del día
     - cron: "15 10 * * *"   # cada día, para que la agenda y los avisos vencidos se actualicen solos
 
 permissions:
