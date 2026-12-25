@@ -5,6 +5,7 @@ Lee data/site.json y las fotos de img/, y escribe el sitio completo en _site/.
 Uso:  python3 build.py            (usa la dirección configurada en data/site.json)
       BASE=/ python3 build.py     (para probarlo en la raíz de un servidor local)
 """
+import base64
 import json, os, re, shutil, html, datetime, hashlib
 from pathlib import Path
 
@@ -309,6 +310,18 @@ def asistente_html():
 <script src="{u("assets/ayuda.js")}?v={VER}" data-src="{u("ayuda.json")}" defer></script>'''
 
 
+def con_csp(doc, tipo):
+    """Política de seguridad de contenido: el navegador solo ejecuta los scripts del propio portal."""
+    en_linea = [m.group(2) for m in re.finditer(r'<script([^>]*)>(.*?)</script>', doc, re.S) if 'src=' not in m.group(1) and 'ld+json' not in m.group(1)]
+    hs = ' '.join(sorted({"'sha256-" + base64.b64encode(hashlib.sha256(x.encode('utf-8')).digest()).decode() + "'" for x in en_linea}))
+    sb = SUPABASE_URL + ' ' + SUPABASE_URL.replace('https:', 'wss:')
+    conecta, marcos = {'admin': ('https://api.github.com', "'none'"), 'acceso': (sb, "'none'"), 'publica': (sb, "'self' https:")}[tipo]
+    csp = (f"default-src 'self'; script-src 'self' {hs}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; "
+           f"img-src 'self' https: data: blob:; media-src 'self' https: blob:; connect-src 'self' {conecta}; frame-src {marcos}; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests")
+    tag = f'<meta http-equiv="Content-Security-Policy" content="{csp}">'
+    return doc.replace('<!--CSP-->', tag, 1) if '<!--CSP-->' in doc else doc.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n' + tag, 1)
+
+
 def page(path, title, body, *, cur='', desc='', image='', kind='website', extra_head='', crumbs=None, full_title=''):
     full = full_title or (title if title == S['name'] else f'{title} · {S["name"]}')
     desc = desc or S.get('tagline', '')
@@ -433,6 +446,7 @@ def page(path, title, body, *, cur='', desc='', image='', kind='website', extra_
 </html>'''
     dst = OUT / path / 'index.html' if not path.endswith('.html') else OUT / path
     dst.parent.mkdir(parents=True, exist_ok=True)
+    doc = con_csp(doc, 'acceso' if path == 'acceso/' else 'publica')
     dst.write_text(doc, encoding='utf-8')
     SITEMAP.append(path)
 
@@ -1014,7 +1028,7 @@ def build_access():
   <li>{ic("lock")}<span><b>Privado</b>Cada estudiante y su familia ven únicamente sus calificaciones.</span></li>
   <li>{ic("doc")}<span><b>Conectado</b>Las notas provienen del Registro Digital que los docentes trabajan en OneDrive.</span></li></ul>
 </div></section>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
+<script src="{u("assets/vendor/supabase.js")}?v={VER}" defer></script>
 <script>window.JPD_IC={json.dumps({k: ILP[k] for k in PRIV_IC})}</script>
 <script src="{u("assets/acceso.js")}?v={VER}" defer></script>'''
     page('acceso/', 'Acceso institucional', body, cur='acceso/', crumbs=[('Acceso institucional', '')], desc='Área privada del Politécnico Juan Pablo Duarte y Díez para estudiantes, familias, docentes y personal.')
@@ -1119,11 +1133,13 @@ def main():
         shutil.rmtree(OUT)
     OUT.mkdir()
     h = hashlib.sha1()
-    for f in ('assets/site.css', 'assets/site.js', 'assets/sw.js', 'assets/acceso.js', 'assets/ayuda.js', 'iconos.py', 'data/site.json', 'data/efemerides.json', 'build.py', 'efemerides.py'):
+    for f in ('assets/site.css', 'assets/site.js', 'assets/sw.js', 'assets/acceso.js', 'assets/ayuda.js', 'admin/index.html', 'assets/vendor/xlsx.full.min.js', 'iconos.py', 'data/site.json', 'data/efemerides.json', 'build.py', 'efemerides.py'):
         h.update((ROOT / f).read_bytes())
     VER = h.hexdigest()[:8]
     shutil.copytree(ROOT / 'assets', OUT / 'assets', ignore=shutil.ignore_patterns('sw.js'))
     shutil.copytree(ROOT / 'admin', OUT / 'admin')
+    adm = OUT / 'admin' / 'index.html'
+    adm.write_text(con_csp(adm.read_text(encoding='utf-8'), 'admin'), encoding='utf-8')
     if (ROOT / 'files').is_dir():
         shutil.copytree(ROOT / 'files', OUT / 'files')
     for f in ROOT.glob('google*.html'):
