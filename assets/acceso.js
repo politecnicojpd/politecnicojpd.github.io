@@ -969,7 +969,7 @@
   function viewConfig() {
     SB.from('config').select('*').then(function (r) {
       var c = {}; (r.data || []).forEach(function (x) { c[x.clave] = x.valor; });
-      body('<div class="jp-card"><h3>Solicitud de enlace desde la página de acceso</h3>' +
+      body('<div id="cp-box" class="jp-card" data-full="1"></div><div class="jp-card"><h3>Solicitud de enlace desde la página de acceso</h3>' +
         '<label class="jp-check"><input type="checkbox" id="c-pub"' + (c.solicitud_publica === true ? ' checked' : '') + '> Permitir que los usuarios <b>habilitados</b> pidan su propio enlace escribiendo su correo en /acceso/</label>' +
         '<p class="jp-small">Desactivado: solo tú envías los enlaces desde «Usuarios» (los administradores siempre pueden pedir el suyo). Activado: cualquier usuario habilitado puede pedir un enlace nuevo cuando lo necesite.</p></div>' +
         '<div class="jp-card"><h3>Solicitudes de acceso</h3><label class="jp-check"><input type="checkbox" id="c-sol"' + (c.solicitudes_abiertas === false ? '' : ' checked') + '> Recibir solicitudes de personas que no están en el listado</label><p class="jp-small">Pedir acceso no concede nada: cada solicitud espera tu aprobación en la campanita.</p></div>' +
@@ -978,6 +978,7 @@
         '<div class="jp-card"><h3>Carpeta del Registro Digital</h3><form id="c-reg"><label for="c-base">Dirección de la carpeta en OneDrive</label><input id="c-base" class="jp-in" type="url" value="' + esc(c.registros_base || '') + '"><div class="jp-actions"><button class="btn" type="submit">Guardar</button></div></form>' +
         '<p class="jp-small">Los botones «Abrir registro» usan esta carpeta. Cada persona entra con su cuenta institucional y solo abre los archivos que OneDrive ya le permite. Secciones con enlace: ' + esc(Object.keys(c.registros_rutas || {}).sort().join(', ') || 'ninguna todavía; se crean al cargar el ZIP') + '.</p></div>' +
         '<div class="jp-card"><h3>Correo de envío</h3><p class="jp-small">Los enlaces se envían desde el servidor de correo configurado en Supabase (Authentication → Emails → SMTP Settings). Sin un servidor propio, Supabase solo permite unos pocos correos por hora.</p></div>');
+      cpPanel();
       $('#c-reg').addEventListener('submit', function (e) {
         e.preventDefault(); var u = okBase($('#c-base').value);
         if (!u) { toast('Pega la dirección de la carpeta en OneDrive (…sharepoint.com/…).', true); return; }
@@ -1012,7 +1013,7 @@
   function fail(e) { console.error(e); var m = (e && (e.message || e.error_description)) || String(e); toast('Error: ' + m, true); var b = $('#jp-body'); if (b && /Cargando/.test(b.textContent)) b.innerHTML = '<p class="jp-empty">No se pudo cargar: ' + esc(m) + '</p>'; }
 
   /* ---------- comunicación: campanita, solicitudes, mensajes, chat del personal y visitas ---------- */
-  var AV = null, TIMER = 0, CHTIMER = 0, CHAN = null, CH = { para: '' }, DIR = [], MEDIT = { sel: null };
+  var AV = null, TIMER = 0, CHTIMER = 0, CHAN = null, CH = { para: '' }, GENTE = [], MEDIT = { sel: null };
   var BELL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 22a2.4 2.4 0 0 0 2.4-2.2H9.6A2.4 2.4 0 0 0 12 22zm7-6.2-1.7-1.9V10a5.4 5.4 0 0 0-4.1-5.3V4a1.2 1.2 0 0 0-2.4 0v.7A5.4 5.4 0 0 0 6.7 10v3.9L5 15.8v1.7h14z"/></svg>';
   var ASK = ['docente', 'administrativo', 'directivo', 'estudiante', 'tutor'];
   function isStaff(r) { return ['admin', 'directivo', 'docente', 'administrativo'].indexOf(r) > -1; }
@@ -1214,18 +1215,18 @@
     clearInterval(CHTIMER); var k = 0;
     CHTIMER = setInterval(function () { if (VIEW !== 'chat') { clearInterval(CHTIMER); return; } if (document.hidden) return; thread(); if (++k % 3 === 0) loadPeople().catch(function () {}); }, 12000);
   }
-  function loadPeople() { return rpc('directorio', { p_todos: false }).then(function (d) { DIR = d.filter(function (p) { return p.correo !== ME.correo; }); people(); }); }
+  function loadPeople() { return rpc('directorio', { p_todos: false }).then(function (d) { GENTE = d.filter(function (p) { return p.correo !== ME.correo; }); people(); }); }
   function people() {
     var ul = $('#ch-list'); if (!ul) return;
     var un = {}; ((AV && AV.chat) || []).forEach(function (c) { un[c.con] = c.n; });
-    var ord = { on: 0, away: 1, off: 2 }, l = DIR.slice().sort(function (a, b) { return ord[estado(a)] - ord[estado(b)] || a.nombre.localeCompare(b.nombre); });
+    var ord = { on: 0, away: 1, off: 2 }, l = GENTE.slice().sort(function (a, b) { return ord[estado(a)] - ord[estado(b)] || a.nombre.localeCompare(b.nombre); });
     function dot(k) { return un[k] && k !== CH.para ? '<span class="jp-dot">' + un[k] + '</span>' : ''; }
     var n = l.filter(function (p) { return estado(p) === 'on'; }).length;
     $('#ch-on').innerHTML = '<i class="st on"></i>' + (n ? n + (n === 1 ? ' colega en línea' : ' colegas en línea') : 'Solo tú en línea');
     ul.innerHTML = '<li><button type="button" data-c=""' + (CH.para ? '' : ' class="on"') + '><b>Sala general ' + dot('') + '</b><small>Todo el personal</small></button></li>' + l.map(function (p) {
       return '<li><button type="button" data-c="' + esc(p.correo) + '"' + (CH.para === p.correo ? ' class="on"' : '') + '>' + ava(p.correo, p.nombre, 'sm', estado(p)) + '<b>' + esc(p.nombre) + ' ' + dot(p.correo) + '</b><small>' + estadoTxt(p) + ' · ' + esc(p.area || ROLES[p.rol]) + '</small></button></li>';
     }).join('');
-    var c = DIR.filter(function (p) { return p.correo === CH.para; })[0];
+    var c = GENTE.filter(function (p) { return p.correo === CH.para; })[0];
     $('#ch-h').innerHTML = CH.para ? (c ? '<button type="button" class="link" id="ch-ver">Ver perfil</button>' : '') + '<b>' + esc(c ? c.nombre : CH.para) + '</b><small>' + (c ? estadoTxt(c) + ' · ' : '') + 'Conversación privada entre ustedes dos</small>' : '<b>Sala general</b><small>La ven docentes, dirección y personal administrativo</small>';
     if ($('#ch-ver')) $('#ch-ver').addEventListener('click', function () { verPerfil(CH.para); });
   }
@@ -1431,6 +1432,143 @@
     }).catch(fail);
   }
 
+  /* ---------- copias de seguridad: archivo cifrado en la computadora del administrador ---------- */
+  var CP = { busy: false, msg: '', timer: 0 }, CP_DIAS = 7, CP_MAX = 12;
+  var CP_N = { perfiles: 'Usuarios', estudiantes: 'Estudiantes', calificaciones: 'Calificaciones', secciones_docente: 'Secciones por docente', docente_asignaturas: 'Asignaturas por docente', tutores: 'Familias vinculadas', coordinaciones: 'Coordinaciones', retiros: 'Retirados', config: 'Configuración', cumpleanos: 'Cumpleaños', perfil_fotos: 'Fotos de perfil', solicitudes: 'Solicitudes', mensajes: 'Mensajes', chat_mensajes: 'Sala docente', avisos_registro: 'Avisos del Registro', progreso_registro: 'Progreso', bitacora: 'Bitácora' };
+  function cpKey() { return 'copias:' + ME.correo; }
+  function cpGet() { return window.indexedDB ? dirDB('readonly', function (o) { return o.get(cpKey()); }) : Promise.resolve(null); }
+  function cpPut(v) { return dirDB('readwrite', function (o) { return v ? o.put(v, cpKey()) : o.delete(cpKey()); }); }
+  function b64(u) { var t = ''; new Uint8Array(u).forEach(function (c) { t += String.fromCharCode(c); }); return btoa(t); }
+  function un64(t) { return Uint8Array.from(atob(t), function (c) { return c.charCodeAt(0); }); }
+  function cpClave(pw, salt) {
+    return crypto.subtle.importKey('raw', new TextEncoder().encode(pw.normalize('NFC')), 'PBKDF2', false, ['deriveKey'])
+      .then(function (k) { return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: salt, iterations: 600000 }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']); });
+  }
+  function cpFlujo(buf, T, f) { return new Response(new Blob([buf]).stream().pipeThrough(new T(f))).arrayBuffer(); }
+  function cpCifrar(datos, k) {
+    var iv = crypto.getRandomValues(new Uint8Array(12)), cab = new TextEncoder().encode(JSON.stringify({ f: 'JPD-COPIA', v: 1, fecha: datos.fecha, salt: b64(k.salt), iv: b64(iv) }) + '\n');
+    return cpFlujo(new TextEncoder().encode(JSON.stringify(datos)), CompressionStream, 'gzip').then(function (z) { return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv, additionalData: cab }, k.key, z); })
+      .then(function (c) { return new Blob([cab, c], { type: 'application/octet-stream' }); });
+  }
+  function cpAbrir(buf, clave) {   // clave: función que recibe la sal y devuelve la llave
+    var u = new Uint8Array(buf), n = u.indexOf(10), h = null;
+    try { h = JSON.parse(new TextDecoder().decode(u.slice(0, n))); } catch (e) {}
+    if (n < 0 || !h || h.f !== 'JPD-COPIA' || h.v !== 1) return Promise.reject(new Error('Ese archivo no es una copia del portal.'));
+    return Promise.resolve(clave(un64(h.salt))).then(function (key) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: un64(h.iv), additionalData: u.slice(0, n + 1) }, key, u.slice(n + 1)); })
+      .catch(function () { throw new Error('La contraseña no es correcta o el archivo está dañado.'); })
+      .then(function (z) { return cpFlujo(z, DecompressionStream, 'gzip'); }).then(function (j) { return JSON.parse(new TextDecoder().decode(j)); });
+  }
+  function cpDatos() {
+    var d = { fecha: new Date().toISOString(), por: ME.correo, tablas: {} };
+    return rpc('copia_resumen').then(function (l) {
+      return l.reduce(function (p, x) {
+        var paso = x.t === 'perfil_fotos' ? 25 : 1000; d.tablas[x.t] = [];
+        function sigue() { return rpc('copia_leer', { p_tabla: x.t, p_desde: d.tablas[x.t].length, p_n: paso }).then(function (f) { d.tablas[x.t] = d.tablas[x.t].concat(f); if (f.length === paso) return sigue(); }); }
+        return p.then(sigue).then(function () { if (d.tablas[x.t].length < x.n) throw new Error('La copia quedó incompleta (' + (CP_N[x.t] || x.t) + '). Inténtalo de nuevo.'); });
+      }, Promise.resolve());
+    }).then(function () { return d; });
+  }
+  function cpNombre(f) { var d = new Date(f), z = function (n) { return ('0' + n).slice(-2); }; return 'Copia portal JPD ' + d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + ' ' + z(d.getHours()) + z(d.getMinutes()) + '.jpdcopia'; }
+  function cpHecha(fecha) { return SB.from('config').upsert({ clave: 'registros_copia', valor: { fecha: fecha, por: ME.nombre } }).then(function (x) { if (x.error) throw x.error; return log('copia de seguridad guardada'); }); }
+  /* Guarda en la carpeta elegida, vuelve a abrir el archivo para comprobarlo y conserva las últimas 12 */
+  function cpGuardar(c) {
+    if (CP.busy) return Promise.resolve();
+    CP.busy = true; CP.msg = ''; cpPanel(); var datos, nom;
+    return cpDatos().then(function (d) { datos = d; nom = cpNombre(d.fecha); return cpCifrar(d, c); })
+      .then(function (bl) { return c.h.getFileHandle(nom, { create: true }).then(function (fh) { return fh.createWritable().then(function (w) { return w.write(bl).then(function () { return w.close(); }); }).then(function () { return fh.getFile(); }); }); })
+      .then(function (f) { return f.arrayBuffer(); }).then(function (b) { return cpAbrir(b, function () { return c.key; }); })
+      .then(function (v) { if (JSON.stringify(v) !== JSON.stringify(datos)) throw new Error('La copia no coincide con los datos. Inténtalo de nuevo.'); return cpLimpiar(c.h); })
+      .then(function () { c.fecha = datos.fecha; c.nom = nom; return cpPut(c); }).then(function () { return cpHecha(datos.fecha); })
+      .then(function () { CP.busy = false; toast('Copia de seguridad guardada y comprobada'); cpPanel(); })
+      .catch(function (e) { CP.busy = false; CP.msg = e.name === 'NotFoundError' ? 'No se encontró la carpeta. Vuelve a elegirla.' : e.message || 'No se pudo guardar la copia.'; cpPanel(); toast('No se pudo guardar la copia de seguridad: ' + CP.msg, true); });
+  }
+  function cpLimpiar(h) {
+    var l = [], it = h.values();
+    function sig() { return it.next().then(function (x) { if (x.done) return; if (x.value.kind === 'file' && /^Copia portal JPD \d{4}-\d\d-\d\d \d{4}\.jpdcopia$/.test(x.value.name)) l.push(x.value.name); return sig(); }); }
+    return sig().then(function () { return l.sort().slice(0, -CP_MAX).reduce(function (p, n) { return p.then(function () { return h.removeEntry(n); }); }, Promise.resolve()); }).catch(function () {});
+  }
+  function cpVieja(f) { return !f || Date.now() - new Date(f).getTime() > CP_DIAS * 86400000; }
+  function cpAuto() {
+    function mira() {
+      if (!ME || ME.rol !== 'admin' || CP.busy) return;
+      cpGet().then(function (c) { if (!c || !cpVieja(c.fecha)) return; return c.h.queryPermission({ mode: 'readwrite' }).then(function (st) { if (st === 'granted') return cpGuardar(c); }); }).catch(function () {});
+    }
+    setTimeout(mira, 20000); if (!CP.timer) CP.timer = setInterval(mira, 3600000);
+  }
+  function cpNueva(h) {   // contraseña de las copias; la escribe solo el administrador
+    var d = modal('<h3>Contraseña de las copias</h3><p>Cada copia se guarda cifrada. Sin esta contraseña nadie podrá abrirla, ni siquiera tú.</p><div class="jp-adv" role="note"><b>Anótala en un lugar seguro</b><p>No se guarda en el portal ni se puede recuperar. Usa una distinta de la que usas para entrar.</p></div>' +
+      '<label>Contraseña (12 caracteres o más)<input name="a" type="password" autocomplete="new-password" minlength="12" required></label><label>Repítela<input name="b" type="password" autocomplete="new-password" required></label><label class="jp-check"><input type="checkbox" required> Ya la anoté en un lugar seguro</label><p class="jp-msg" role="alert"></p>', function (d) {
+      var f = $('form', d), out = $('.jp-msg', d), salt = crypto.getRandomValues(new Uint8Array(16));
+      if (f.a.value.length < 12) { out.textContent = 'Usa 12 caracteres o más.'; return; }
+      if (f.a.value !== f.b.value) { out.textContent = 'Las dos contraseñas no coinciden.'; return; }
+      busy($('[type=submit]', d), true, 'Preparando…');
+      cpClave(f.a.value, salt).then(function (key) {
+        var c = { h: h, key: key, salt: salt, fecha: '' }; d.close();
+        if (h) return cpPut(c).then(function () { return cpGuardar(c); });
+        CP.busy = true; cpPanel();
+        return cpDatos().then(function (x) { return cpCifrar(x, c).then(function (bl) { var a = document.createElement('a'); a.href = URL.createObjectURL(bl); a.download = cpNombre(x.fecha); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000); return cpHecha(x.fecha); }); })
+          .then(function () { CP.busy = false; cpPanel(); toast('Copia descargada. Guárdala en un lugar seguro.'); });
+      }).catch(function (e) { CP.busy = false; cpPanel(); fail(e); });
+    }, h ? 'Guardar y hacer la primera copia' : 'Descargar copia');
+    return d;
+  }
+  function cpElegir() {
+    if (!window.showDirectoryPicker) return cpNueva(null);
+    window.showDirectoryPicker({ id: 'copias', mode: 'readwrite' }).then(function (h) {
+      return dirGet().catch(function () { return null; }).then(function (r) {
+        return (r && r.h ? r.h.isSameEntry(h).then(function (y) { return y || r.h.resolve(h); }) : Promise.resolve(false)).then(function (dentro) {
+          if (dentro) { toast('Esa carpeta es la del Registro Digital y la comparte todo el equipo. Elige una carpeta solo tuya.', true); return; }
+          cpNueva(h);
+        });
+      });
+    }).catch(function (e) { if (e.name !== 'AbortError') fail(e); });
+  }
+  function cpRestaurar() {
+    pickFiles('.jpdcopia').then(function (fs) {
+      if (!fs.length) return;
+      modal('<h3>Comprobar una copia</h3><p class="jp-small">' + esc(fs[0].name) + '</p><label>Contraseña de las copias<input name="p" type="password" autocomplete="off" required></label><p class="jp-msg" role="alert"></p>', function (d) {
+        var b = $('[type=submit]', d), pw = $('form', d).p.value; busy(b, true, 'Abriendo…');
+        fs[0].arrayBuffer().then(function (buf) { return cpAbrir(buf, function (salt) { return cpClave(pw, salt); }); })
+          .then(function (x) { return rpc('copia_resumen').then(function (l) { d.close(); cpComparar(x, l); }); })
+          .catch(function (e) { busy(b, false); $('.jp-msg', d).textContent = e.message; });
+      }, 'Abrir');
+    }).catch(fail);
+  }
+  function cpComparar(x, l) {
+    modal('<h3>Copia del ' + esc(fecha(x.fecha)) + '</h3><p>La copia está completa y se puede abrir.</p><div class="jp-scroll"><table class="jp-t"><thead><tr><th>Datos</th><th>En la copia</th><th>Ahora</th></tr></thead><tbody>' + l.map(function (t) { return '<tr><th scope="row">' + esc(CP_N[t.t] || t.t) + '</th><td>' + (x.tablas[t.t] || []).length + '</td><td>' + t.n + '</td></tr>'; }).join('') + '</tbody></table></div>' +
+      '<div class="jp-adv" role="note"><b>Recuperar lo que falte</b><ul><li>Agrega solo lo que se borró. No cambia ni elimina nada de lo actual.</li><li>También vuelve lo que quitaste a propósito después de esa fecha, como un usuario.</li></ul></div><label class="jp-check"><input type="checkbox" required> Entiendo y quiero recuperar lo que falte</label><p class="jp-msg" role="status"></p>', function (d) {
+      var b = $('[type=submit]', d), si = 0, no = 0; busy(b, true, 'Recuperando…');
+      l.reduce(function (p, t) {
+        var f = x.tablas[t.t] || [], paso = t.t === 'perfil_fotos' ? 25 : 500, trozos = []; for (var i = 0; i < f.length; i += paso) trozos.push(f.slice(i, i + paso));
+        return trozos.reduce(function (q, z) { return q.then(function () { $('.jp-msg', d).textContent = (CP_N[t.t] || t.t) + '…'; return rpc('copia_recuperar', { p_tabla: t.t, p_filas: z }); }).then(function (r) { si += r.agregadas; no += r.omitidas; }); }, p);
+      }, Promise.resolve()).then(function () { log('datos recuperados de una copia', si + ' agregados, ' + no + ' omitidos'); d.close(); toast(si ? (si === 1 ? 'Se recuperó 1 registro' : 'Se recuperaron ' + si + ' registros') + (no ? '; ' + no + ' no se pudieron' : '') : no ? 'No se agregó nada; ' + no + ' registros no se pudieron recuperar' : 'No faltaba nada', !si && !!no); })
+        .catch(function (e) { busy(b, false); $('.jp-msg', d).textContent = 'Se detuvo: ' + (e.message || e) + '. Puedes repetirlo sin riesgo.'; });
+    }, 'Recuperar');
+  }
+  function cpPanel() {
+    var el = $('#cp-box'); if (!el) return;
+    Promise.all([SB.from('config').select('valor').eq('clave', 'registros_copia').maybeSingle(), cpGet().catch(function () { return null; })]).then(function (rs) {
+      var u = rs[0].data && rs[0].data.valor, c = rs[1];
+      return (c ? c.h.queryPermission({ mode: 'readwrite' }) : Promise.resolve('')).then(function (st) {
+        var vieja = cpVieja(u && u.fecha), txt = u ? 'Última copia: ' + esc(fecha(u.fecha)) + (u.por ? ', por ' + esc(u.por) : '') + '.' : 'Todavía no hay ninguna copia de seguridad.', bt;
+        if (!c) { txt += window.showDirectoryPicker ? ' Elige una carpeta solo tuya, por ejemplo en tu OneDrive personal, y el portal guardará allí una copia cifrada cada semana cuando entres desde esta computadora.' : ' En este navegador puedes descargarla. Para que sea automática, entra desde Chrome o Edge en una computadora.'; bt = '<button class="btn" type="button" data-c="new">' + (window.showDirectoryPicker ? 'Elegir carpeta' : 'Descargar copia') + '</button>'; }
+        else if (st !== 'granted') { txt += ' La carpeta «' + esc(c.h.name) + '» necesita permiso. Elige «Permitir en cada visita» para que sea automática.'; bt = '<button class="btn" type="button" data-c="ok">Dar permiso y copiar</button>'; }
+        else { txt += ' Se guarda sola cada semana en «' + esc(c.h.name) + '» cuando entras desde esta computadora. Se conservan las últimas ' + CP_MAX + '.'; bt = '<button class="btn" type="button" data-c="now">Hacer copia ahora</button>'; }
+        el.className = 'jp-card' + (vieja ? ' jp-adv' : '');
+        el.innerHTML = '<h3>Copia de seguridad</h3><p class="jp-small">' + txt + '</p>' + (CP.msg ? '<p class="jp-small"><b>' + esc(CP.msg) + '</b></p>' : '') + '<div class="jp-actions">' + bt + (el.dataset.full ? '<button class="btn ghost-d" type="button" data-c="ver">Comprobar o recuperar</button>' + (c ? '<button class="btn ghost-d" type="button" data-c="new">Cambiar carpeta o contraseña</button>' : '') : '') + '</div>' +
+          (el.dataset.full ? '<p class="jp-small">Incluye usuarios, notas, configuración y mensajes generales. No incluye contraseñas, visitas ni conversaciones privadas entre otras personas.</p>' : '');
+        $$('button', el).forEach(function (b) {
+          if (CP.busy) { b.disabled = true; if (/now|ok/.test(b.dataset.c)) b.textContent = 'Guardando copia…'; }
+          b.addEventListener('click', function () {
+            var a = b.dataset.c;
+            if (a === 'new') cpElegir(); else if (a === 'ver') cpRestaurar(); else if (a === 'now') cpGuardar(c);
+            else c.h.requestPermission({ mode: 'readwrite' }).then(function (s2) { if (s2 === 'granted') return cpGuardar(c); cpPanel(); }).catch(fail);
+          });
+        });
+      });
+    }).catch(function (e) { console.warn('copias', e); });
+  }
+
   /* ---------- cumpleaños (lista privada) ---------- */
   var MES = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
   function viewCumples() {
@@ -1465,11 +1603,12 @@
   var SITIO = [['news', 'Noticias', 'Publicar y editar noticias'], ['events', 'Agenda', 'Próximas actividades'], ['calendar', 'Calendario escolar', 'Fechas del año escolar'], ['albums', 'Álbumes', 'Fotos de la galería'], ['videos', 'Videos', 'Videos de otras plataformas'], ['honors', 'Cuadro de honor', 'Reconocimientos por período'], ['testimonials', 'Testimonios', 'Familias, estudiantes y egresados'], ['docs', 'Recursos', 'Documentos y archivos'], ['programs', 'Oferta académica', 'Programas del centro'], ['staff', 'Equipo', 'Personal del centro'], ['faq', 'Preguntas frecuentes', 'Dudas de las familias'], ['admissions', 'Inscripciones', 'Pasos y requisitos'], ['links', 'Enlaces de interés', 'Sitios recomendados'], ['site', 'Datos del centro', 'Portada, contacto y avisos']];
   var PLAT = { cumples: 'Felicitaciones del personal', usuarios: 'Cuentas, roles y enlaces', solicitudes: 'Aprobar o rechazar accesos', estudiantes: 'Listados y registros', consulta: 'Calificaciones por sección', tutores: 'Familias vinculadas', mensajes: 'Escribir a los miembros', chat: 'Conversación del personal', visitas: 'Estadísticas del portal', config: 'Ajustes de acceso', bitacora: 'Registro de actividad', perfil: 'Tu foto y contraseña' };
   function viewHome() {
-    var b = body('<section class="jp-dir"><h3>Contenido del sitio</h3><p class="jp-small">Se abre en el panel de contenido, que pide tu llave de GitHub si no la has guardado en este dispositivo.</p><div class="jp-tiles">' +
+    var b = body('<div id="cp-box" class="jp-card"></div><section class="jp-dir"><h3>Contenido del sitio</h3><p class="jp-small">Se abre en el panel de contenido, que pide tu llave de GitHub si no la has guardado en este dispositivo.</p><div class="jp-tiles">' +
       SITIO.map(function (x) { return '<a class="jp-tile" href="../admin/#' + x[0] + '" target="jpd-admin">' + ico(x[0]) + '<b>' + esc(x[1]) + '</b><small>' + esc(x[2]) + '</small></a>'; }).join('') +
       '</div></section><section class="jp-dir"><h3>Plataforma</h3><div class="jp-tiles">' +
       VIEWS.admin.filter(function (x) { return PLAT[x[0]]; }).map(function (x) { return '<button type="button" class="jp-tile" data-go="' + x[0] + '">' + ico(x[0]) + '<b>' + esc(x[1]) + '</b><small>' + esc(PLAT[x[0]]) + '</small></button>'; }).join('') + '</div></section>');
     $$('[data-go]', b).forEach(function (x) { x.addEventListener('click', function () { go(x.dataset.go); }); });
+    cpPanel();
   }
 
   /* ---------- navegación por rol ---------- */
@@ -1494,7 +1633,7 @@
     chat: ['Conversación privada del personal del centro.', ['Elige a la izquierda con quién hablar y comprueba el nombre arriba antes de escribir.', 'Enter envía el mensaje; Mayús + Enter baja de línea.', 'Los estudiantes y las familias no ven esta sala.']],
     cumples: ['La lista es privada: solo la ven los administradores.', ['El día del cumpleaños, el portal publica la felicitación con nombre, cargo y foto. Al día siguiente desaparece.', 'La foto se toma de «Equipo», buscando el mismo nombre.', 'Si agregas a alguien que cumple hoy, su felicitación sale con la próxima publicación del portal.', 'Pide permiso a la persona antes de agregarla.']],
     visitas: ['Cuántas personas visitan el portal y qué páginas ven.', ['Solo los administradores ven estos datos.']],
-    config: ['Ajustes generales de acceso y del Registro Digital.', ['Los cambios afectan a todos los usuarios. Lee la explicación de cada opción antes de cambiarla.']],
+    config: ['Ajustes generales de acceso, copias de seguridad y del Registro Digital.', ['«Copia de seguridad» guarda los datos cifrados en tu computadora. Compruébala de vez en cuando con «Comprobar o recuperar».', 'Los cambios afectan a todos los usuarios. Lee la explicación de cada opción antes de cambiarla.']],
     bitacora: ['Historial de lo que se ha hecho en la plataforma.', ['Muestra quién hizo cada cambio y cuándo, incluidos los estudiantes marcados como retirados.']],
     perfil: ['Tus datos, tu foto y tu contraseña.', ['Usa una contraseña que solo tú conozcas y no la compartas.', 'En una computadora compartida, pulsa «Cerrar sesión» al terminar.']]
   };
@@ -1585,7 +1724,7 @@
       var saved = ''; try { saved = sessionStorage.getItem('jpd-view') || ''; } catch (e) {}
       VIEW = (list.filter(function (x) { return x[0] === saved; })[0] || list[0] || [''])[0];
       shell('Hola, ' + ME.nombre.split(' ')[0], ME.rol === 'admin' ? 'Panel de administración de la plataforma' : (ME.area || 'Plataforma JPD Digital'), list.length > 1 ? list.map(function (x) { return [x[0], x[1]]; }) : null);
-      if (ME.rol === 'admin') { dirSync(); dirAuto(); }
+      if (ME.rol === 'admin') { dirSync(); dirAuto(); cpAuto(); }
       try { if (ME.rol === 'admin') localStorage.setItem('jpd-novis', '1'); } catch (e) {}
       go(VIEW); startLive(); loadMinis(); if (ME.clave_pendiente) passModal();
   }
