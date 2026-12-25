@@ -6,7 +6,7 @@ Uso:  python3 build.py            (usa la dirección configurada en data/site.js
       BASE=/ python3 build.py     (para probarlo en la raíz de un servidor local)
 """
 import base64
-import json, os, re, shutil, html, datetime, hashlib
+import json, os, re, shutil, html, datetime, hashlib, urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -636,23 +636,26 @@ def testi_section():
 
 
 # ---------- cumpleaños del personal ----------
-# La página solo lleva las tarjetas de hoy y de los dos días siguientes, ocultas; site.js muestra la del día y la oculta a medianoche (hora de RD).
+# La página solo lleva las tarjetas de hoy; el portal se publica poco después de medianoche y site.js las oculta al terminar el día (hora de RD).
 CUMPLE_MSG = 'Gracias por tu entrega a nuestra comunidad educativa. ¡Que Dios te bendiga y tengas un feliz día!'
 CONFETI = [(4, 16, 20, 'g'), (4, 72, -35, 'r'), (14, 34, 50, 'n'), (19, 84, 15, 'g'), (30, 9, -20, 'n'), (44, 92, 40, 'r'), (57, 7, 25, 'g'),
            (68, 90, -30, 'g'), (78, 12, 60, 'r'), (85, 78, -15, 'n'), (91, 30, 35, 'g'), (96, 58, -50, 'r')]
 
 
-def birthdays_on(d):
-    leap = d.year % 4 == 0 and (d.year % 100 != 0 or d.year % 400 == 0)
-    keys = {(d.month, d.day)} | ({(2, 29)} if (d.month, d.day) == (2, 28) and not leap else set())
-    out = []
-    for b in D.get('birthdays', []):
-        try:
-            if b.get('name') and (int(b['month']), int(b['day'])) in keys:
-                out.append(b)
-        except (KeyError, ValueError, TypeError):
-            pass
-    return out
+def birthdays_today():
+    """Pregunta a la base privada quién cumple hoy. La lista completa no está en el repositorio."""
+    try:
+        if os.environ.get('CUMPLES'):  # para probar: CUMPLES='[{"id":"x","name":"Nombre","role":"Docente"}]' python3 build.py
+            out = json.loads(os.environ['CUMPLES'])
+        elif not os.environ.get('GITHUB_ACTIONS'):
+            return []
+        else:
+            rq = urllib.request.Request(SUPABASE_URL + '/rest/v1/rpc/cumples_hoy', data=b'{}', headers={'apikey': SUPABASE_KEY, 'Content-Type': 'application/json'})
+            out = json.loads(urllib.request.urlopen(rq, timeout=20).read())
+        return [b for b in out if isinstance(b, dict) and b.get('name')]
+    except Exception as x:  # si la base no responde, el portal se publica igual
+        print('::warning::No se pudieron consultar los cumpleaños de hoy:', type(x).__name__)
+        return []
 
 
 def birthday_photo(b):
@@ -664,11 +667,8 @@ def birthday_photo(b):
 
 def birthday_section():
     out = ''
-    for i in range(3):
-        d = TODAY + datetime.timedelta(days=i)
-        bs = birthdays_on(d)
-        if not bs:
-            continue
+    d, bs = TODAY, birthdays_today()
+    if bs:
         conf = ''.join(f'<i class="c{c}" style="left:{x}%;top:{y}%;--r:{r}deg;--d:{-(n % 6)}s"></i>' for n, (x, y, r, c) in enumerate(CONFETI))
         cards = ''
         for b in bs:
