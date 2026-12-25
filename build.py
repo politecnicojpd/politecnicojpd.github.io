@@ -26,12 +26,47 @@ except Exception:
 if os.environ.get('HOY'):  # para probar otra fecha: HOY=2027-02-27 python3 build.py
     TODAY = datetime.date.fromisoformat(os.environ['HOY'])
 import efemerides as EFM
+from iconos import svg as il, chip as ich, P as ILP
 EF = EFM.Efemerides(TODAY)
 MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
        'septiembre', 'octubre', 'noviembre', 'diciembre']
 MESC = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 KIND = {'clases': 'Clases', 'feriado': 'Feriado sin docencia', 'receso': 'Receso escolar',
         'calificaciones': 'Entrega de calificaciones', 'evaluacion': 'Evaluaciones', 'otro': 'Calendario escolar'}
+DISENO = 'clasico' if S.get('design') == 'clasico' else 'ilustrado'   # se elige en el panel, «Datos del centro»
+KICK = {'Mensaje de la dirección': 'quote', 'Nuestra historia': 'history', 'Orgullo duartiano': 'trophy', 'Oferta académica': 'grad', 'Actualidad': 'mega',
+        'Galería': 'photo', 'Videos': 'play', 'Agenda': 'cal', 'Admisiones': 'form', 'Contacto': 'pin', 'Familias y estudiantes': 'help',
+        'Voces de nuestra comunidad': 'chat', 'Plataforma JPD Digital': 'pc', 'Año escolar': 'cal', 'Calendario escolar': 'cal', 'Nuestra gente': 'team', 'Documentos': 'folder', 'Error 404': 'compass'}
+VAL_IC = {'respeto': 'respeto', 'amor': 'amor', 'equidad': 'equidad', 'oportunidad': 'oportunidad', 'responsabilidad': 'responsabilidad', 'calidad': 'calidad', 'innovacion': 'innovacion', 'solidaridad': 'solidaridad'}
+
+
+def guess(t, reglas, otro):
+    """Elige el icono por las palabras del texto, para que lo nuevo que se escriba en el panel también tenga el suyo."""
+    t = slug(t)
+    return next((k for r, k in reglas if re.search(r, t)), otro)
+
+
+def fac_ic(t):
+    return guess(t, [('informat|comput', 'pc'), ('laborat|cienc', 'flask'), ('aula', 'room'), ('enferm|salud', 'health'), ('comedor|cocina|cafet', 'food'), ('cancha|deport', 'ball'), ('verde|jardin|patio', 'tree'), ('bibliot', 'book'), ('admin|direcc|oficin', 'building')], 'school')
+
+
+def stat_ic(t):
+    return guess(t, [('docent', 'teacher'), ('personal|integrant|equipo', 'team'), ('estudiant', 'grad'), ('aula|seccion', 'room'), ('logro|premio', 'trophy'), ('foto', 'photo')], 'star')
+
+
+def prog_ic(t):
+    return guess(t, [('electric', 'plug'), ('digital|steam|robot|informat', 'robot'), ('optativ', 'compass')], 'book')
+
+
+def doc_ic(t):
+    return guess(t, [('foto', 'camera'), ('cedula|identidad', 'idcard'), ('nota|record|certific', 'report')], 'exam')
+
+
+def fecha_ic(t, k=''):
+    return guess(t, [('navid', 'pine'), ('santo|senora|corpus|reyes', 'church'), ('duarte|independ|constituc|restaura|bandera', 'flag')],
+                 {'clases': 'school', 'feriado': 'flag', 'receso': 'beach', 'calificaciones': 'report', 'evaluacion': 'exam'}.get(k, 'star'))
+
+
 GROUPS = [('gestion', 'Equipo de gestión'), ('apoyo', 'Orientación y apoyo'), ('docente', 'Cuerpo docente')]
 
 
@@ -180,14 +215,14 @@ def upcoming():
     for ev in D.get('events', []):
         d = pdate(ev.get('date'))
         if d and d >= TODAY:
-            items.append({'date': ev['date'], 'title': ev['title'], 'sub': ' · '.join(x for x in (ev.get('time'), ev.get('place')) if x)})
+            items.append({'date': ev['date'], 'title': ev['title'], 'sub': ' · '.join(x for x in (ev.get('time'), ev.get('place')) if x), 'k': 'evento'})
     for c in D.get('calendar', []):
         d, end = pdate(c.get('date')), pdate(c.get('end')) or pdate(c.get('date'))
         if d and end and end >= TODAY:
             sub = KIND.get(c.get('kind'), '')
             if c.get('end') and c['end'] != c['date']:
                 sub += f' · hasta el {fdate(c["end"])}'
-            items.append({'date': c['date'], 'title': c['title'], 'sub': sub, 'now': d < TODAY or (d == TODAY and end > d)})
+            items.append({'date': c['date'], 'title': c['title'], 'sub': sub, 'now': d < TODAY or (d == TODAY and end > d), 'k': c.get('kind')})
     items.sort(key=lambda x: x['date'])
     return items
 
@@ -246,7 +281,7 @@ def nav_html(cur):
     for p, label in NAV:
         h = u('') + p if p.startswith('#') else u(p)
         on = ' aria-current="page"' if (p == cur) else ''
-        out.append(f'<a href="{h}"{on}>{label}</a>')
+        out.append(f'<a href="{h}"{on}>{il("home") if not p else ""}{label}</a>')
     return ''.join(out)
 
 
@@ -261,6 +296,19 @@ def alert_html():
     return f'<div class="alertbar" role="status"><div class="wrap">{e(a["text"])}{link}</div></div>'
 
 
+def asistente_html():
+    if S.get('assistant') == 'no':
+        return ''
+    return f'''<button class="as-btn" type="button" id="as-btn" aria-expanded="false" aria-controls="as" aria-label="Abrir el asistente de ayuda"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{ILP["chat"]}"/></svg><span>Ayuda</span></button>
+<section class="as" id="as" role="dialog" aria-label="Asistente del portal" hidden>
+  <header><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{ILP["bot"]}"/></svg><div><b>Asistente del portal</b><small>Respuestas automáticas con la información del centro</small></div><button type="button" data-as-x aria-label="Cerrar el asistente"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{ILP["close"]}"/></svg></button></header>
+  <div class="as-log" aria-live="polite" tabindex="0" aria-label="Conversación"></div>
+  <form><input type="text" maxlength="200" placeholder="Escribe tu pregunta" aria-label="Escribe tu pregunta" autocomplete="off"><button type="submit" aria-label="Enviar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{ILP["send"]}"/></svg></button></form>
+  <p class="as-n">No escribas datos personales, notas ni contraseñas.</p>
+</section>
+<script src="{u("assets/ayuda.js")}?v={VER}" data-src="{u("ayuda.json")}" defer></script>'''
+
+
 def page(path, title, body, *, cur='', desc='', image='', kind='website', extra_head='', crumbs=None, full_title=''):
     full = full_title or (title if title == S['name'] else f'{title} · {S["name"]}')
     desc = desc or S.get('tagline', '')
@@ -272,10 +320,11 @@ def page(path, title, body, *, cur='', desc='', image='', kind='website', extra_
         parts = [f'<a href="{u("")}">Inicio</a>'] + [f'<a href="{h}">{e(t)}</a>' if h else f'<span aria-current="page">{e(t)}</span>' for t, h in crumbs]
         crumb = '<nav class="crumbs" aria-label="Ruta de navegación"><div class="wrap">' + '<span class="sep">/</span>'.join(parts) + '</div></nav>'
     year = TODAY.year
+    body = re.sub(r'<p class="kicker">([^<]+)</p>', lambda m: f'<p class="kicker k-ic">{ich(KICK[m.group(1)])}<span>{m.group(1)}</span></p>' if m.group(1) in KICK else m.group(0), body)
     quick = ''.join(f'<li><a href="{e(href_quick(q["href"]))}">{e(q["label"])}</a></li>' for q in S.get('quick', []))
     ext = ''.join(f'<li><a href="{e(l["url"])}" rel="noopener" target="_blank">{e(l["label"])}</a></li>' for l in D.get('links', []))
     doc = f'''<!doctype html>
-<html lang="es-DO">
+<html lang="es-DO" class="{"t-il" if DISENO == "ilustrado" else "t-cl"}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -303,7 +352,7 @@ def page(path, title, body, *, cur='', desc='', image='', kind='website', extra_
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500;1,9..144,600&family=Libre+Franklin:wght@600;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{u("assets/site.css")}?v={VER}">
-<script>try{{var p=JSON.parse(localStorage.getItem('jpd-a11y')||'{{}}');if(p.big)document.documentElement.classList.add('big');if(p.hc)document.documentElement.classList.add('hc')}}catch(e){{}}</script>
+<script>(function(m){{if(m){{var c=document.documentElement.classList;c.remove('t-il','t-cl');c.add(m[1]=='clasico'?'t-cl':'t-il')}}}})(location.search.match(/[?&]diseno=(clasico|ilustrado)/));try{{var p=JSON.parse(localStorage.getItem('jpd-a11y')||'{{}}');if(p.big)document.documentElement.classList.add('big');if(p.hc)document.documentElement.classList.add('hc')}}catch(e){{}}</script>
 {extra_head}
 </head>
 <body data-base="{BASE}">
@@ -378,6 +427,7 @@ def page(path, title, body, *, cur='', desc='', image='', kind='website', extra_
   <button class="lb-next" type="button" aria-label="Foto siguiente">{ic("arrow")}</button>
 </div>
 <button class="totop" type="button" aria-label="Volver arriba" hidden>{ic("up")}</button>
+{asistente_html()}
 <script src="{u("assets/site.js")}?v={VER}" data-sb="{SUPABASE_URL}" data-k="{SUPABASE_KEY}" defer></script>
 </body>
 </html>'''
@@ -426,7 +476,7 @@ def agenda_list(items, limit=6):
     if not items:
         return '<p class="empty">No hay actividades próximas registradas.</p>'
     return '<ul class="agenda">' + ''.join(
-        f'<li>{date_box(it["date"])}<div><h3>{e(it["title"])}{NOW_TAG if it.get("now") else ""}</h3>{f"<p>{e(it["sub"])}</p>" if it["sub"] else ""}</div></li>'
+        f'<li>{date_box(it["date"])}{ich(fecha_ic(it["title"], it.get("k")), "c-" + str(it.get("k") or "otro"))}<div><h3>{e(it["title"])}{NOW_TAG if it.get("now") else ""}</h3>{f"<p>{e(it["sub"])}</p>" if it["sub"] else ""}</div></li>'
         for it in items[:limit]) + '</ul>'
 
 
@@ -487,7 +537,7 @@ def access_cards():
 
 
 def access_section():
-    return f'''<section class="band access" id="plataforma"><div class="wrap">
+    return f'''<section class="band access nil" id="plataforma"><div class="wrap">
   <div class="acc-intro"><p class="kicker">Plataforma JPD Digital</p><h2>Tu espacio <em>institucional</em></h2>
   <p class="lead">Estudiantes, familias, docentes y personal entran con su correo a los servicios internos del centro.</p></div>
   <div class="acc-grid">{access_cards()}</div>
@@ -696,36 +746,47 @@ def build_index():
   <div class="slides" data-caps='{e(caps)}'>{slides}</div>
   <div class="hero-copy"><div class="wrap"><div>
     <p class="slogan">{e(S.get("slogan", ""))}</p>
-    <h1>{e(S["name"])}</h1>
+    <h1>{re.sub(r"^(Politécnico) (.+)$", r"\1 <span class='h1-b'>\2</span>", e(S["name"]))}</h1>
     <p class="tag">{e(S.get("tagline", ""))}</p>
-    <div class="ctas"><a class="btn" href="#admisiones">Inscripciones</a><a class="btn ghost" href="#nosotros">Conoce el centro</a></div>
+    <div class="ctas"><a class="btn" href="#admisiones">{il("form")}Inscripciones</a><a class="btn ghost" href="#nosotros">{il("school")}Conoce el centro</a></div>
   </div></div></div>
   <a class="hero-scroll" href="#inicio-datos" aria-label="Ir al contenido"><span></span></a>
   <div class="hero-cap"><span class="cap-t">{e(heros[0].get("cap", "") if heros else "")}</span><span class="dots">{dots}</span></div>
 </section>'''
     facts = f'''<section class="facts" id="inicio-datos" aria-label="Datos del centro"><div class="wrap">
-  <div><b>{e(S.get("modality", ""))}</b><span>Modalidad educativa</span></div>
-  <div><b>{e(S.get("highlight", ""))}</b><span>{e(S.get("highlightSub", ""))}</span></div>
-  <div><b>Centro {e(S.get("sector", "")).lower()}</b><span>{e(S.get("regional", ""))}</span></div>
-  <div><b>Código {e(S.get("code", ""))}</b><span>Distrito {e(S.get("district", ""))} · Quisqueya, San Pedro de Macorís</span></div>
+  <div>{ich("grad")}<b>{e(S.get("modality", ""))}</b><span>Modalidad educativa</span></div>
+  <div>{ich("plug")}<b>{e(S.get("highlight", ""))}</b><span>{e(S.get("highlightSub", ""))}</span></div>
+  <div>{ich("school")}<b>Centro {e(S.get("sector", "")).lower()}</b><span>{e(S.get("regional", ""))}</span></div>
+  <div>{ich("pin")}<b>Código {e(S.get("code", ""))}</b><span>Distrito {e(S.get("district", ""))} · Quisqueya, San Pedro de Macorís</span></div>
 </div></section>'''
     qicons = ['pen', 'cal', 'doc', 'news', 'phone']
-    quick = '<section class="quick" aria-label="Accesos rápidos"><div class="wrap qgrid">' + ''.join(
+    quick = '<section class="quick nil" aria-label="Accesos rápidos"><div class="wrap qgrid">' + ''.join(
         f'<a href="{e(href_quick(q["href"]))}">{ic(qicons[i % len(qicons)])}<span><b>{e(q["label"])}</b><small>{e(q.get("sub", ""))}</small></span></a>'
         for i, q in enumerate(S.get('quick', []))) + '</div></section>'
+    # diseño ilustrado: accesos con iconos y tres paneles bajo la portada
+    tiles = [('Oferta académica', '#oferta', 'book'), ('Inscripciones', '#admisiones', 'form'), ('Calendario escolar', u('calendario/'), 'cal'), ('Recursos y documentos', u('recursos/'), 'folder'),
+             ('Nuestro equipo', u('equipo/'), 'team'), ('Nuestros logros', '#logros' if any(n.get('cat') == 'Logros' for n in NEWS) else u('noticias/'), 'trophy'), ('Galería de fotos', u('galeria/'), 'photo'), ('Preguntas frecuentes', '#preguntas', 'help')]
+    itiles = '<section class="il itiles" aria-label="Accesos principales"><div class="wrap">' + ''.join(f'<a href="{h}">{il(i)}<b>{t}</b></a>' for t, h, i in tiles) + '</div></section>'
+    pn = ''.join(f'''<li><a href="{u("noticias/" + n["id"] + "/")}"><img src="{img(photos(n.get("photos"))[0], True) if photos(n.get("photos")) else LOGO}" alt="" loading="lazy"><span><time datetime="{e(n.get("date", ""))}">{il("cal")}{fdate(n.get("date"))}</time><b>{e(n["title"])}</b></span></a></li>''' for n in NEWS[:4])
+    qa = ''.join(f'<a class="q{i}" href="{u("acceso/")}#{slug(t)}">{il(k)}<b>{t}</b><small>Entrar a la plataforma</small></a>' for i, (t, k) in enumerate([('Estudiantes', 'grad'), ('Docentes', 'teacher'), ('Familias', 'family'), ('Personal administrativo', 'admin')]))
+    panels = f'''<section class="il ipan" aria-label="Noticias, fechas y accesos"><div class="wrap">
+  <div class="ip ip-n"><header>{il("mega")}<h2>Noticias recientes</h2><a href="{u("noticias/")}">Ver todas {ic("arrow")}</a></header><ul>{pn}</ul></div>
+  <div class="ip ip-f"><header>{il("cal")}<h2>Próximas fechas</h2><a href="{u("calendario/")}">Ver calendario {ic("arrow")}</a></header>{agenda_list(upcoming(), 4)}</div>
+  <div class="ip ip-a"><header>{il("bolt")}<h2>Plataforma JPD Digital</h2></header><div class="iqa">{qa}</div></div>
+</div></section>'''
     welcome = f'''<section class="band welcome"><div class="wrap">
   <figure class="portrait"><img src="{img(S.get("directorImg"))}" alt="{e(S.get("director", ""))}" loading="lazy"></figure>
   <div><p class="kicker">Mensaje de la dirección</p>
   <blockquote>{e(S.get("directorMsg", ""))}</blockquote>
   <p class="who"><b>{e(S.get("director", ""))}</b><span>{e(S.get("directorRole", ""))} del {e(S["name"])}</span></p></div>
 </div></section>'''
-    values = ''.join(f'<li>{e(v)}</li>' for v in S.get('values', []))
+    values = ''.join(f'<li>{il(VAL_IC.get(slug(v), "star"))}{e(v)}</li>' for v in S.get('values', []))
     about = f'''<section class="band about" id="nosotros"><div class="wrap">
   <div class="history">{head("Nuestra historia", "Quiénes <em>somos</em>")}{paras(S.get("history"))}
     <ul class="values" aria-label="Valores">{values}</ul></div>
   <div><figure class="teamfig"><img src="{img(S.get("teamImg"))}" alt="" loading="lazy"><figcaption>{e(S.get("teamCap", ""))}</figcaption></figure>
-    <div class="mv"><div><h3>Misión</h3><p>{e(S.get("mission", ""))}</p></div><div><h3>Visión</h3><p>{e(S.get("vision", ""))}</p></div>{f'<div class="mv-wide"><h3>Filosofía</h3><p>{e(S["philosophy"])}</p></div>' if S.get("philosophy") else ''}</div>
-    {f'<div class="facil"><h3>Nuestras instalaciones</h3><ul>{"".join(f"<li>{e(x)}</li>" for x in S["facilities"])}</ul></div>' if S.get("facilities") else ''}
+    <div class="mv"><div><h3>{ich("target")}Misión</h3><p>{e(S.get("mission", ""))}</p></div><div><h3>{ich("eye")}Visión</h3><p>{e(S.get("vision", ""))}</p></div>{f'<div class="mv-wide"><h3>{ich("bulb")}Filosofía</h3><p>{e(S["philosophy"])}</p></div>' if S.get("philosophy") else ''}</div>
+    {f'<div class="facil"><h3>Nuestras instalaciones</h3><ul>{"".join(f"<li>{il(fac_ic(x))}{e(x)}</li>" for x in S["facilities"])}</ul></div>' if S.get("facilities") else ''}
     <p class="more"><a class="link" href="{u("equipo/")}">Conoce a nuestro equipo {ic("arrow")}</a></p></div>
 </div></section>'''
     logros_n = [n for n in NEWS if n.get('cat') == 'Logros'][:4]
@@ -735,26 +796,26 @@ def build_index():
 <h3>{e(n["title"])}</h3><p>{e(n.get("summary", ""))}</p><span class="d">{fdate(n.get("date"))}</span></a>''' for n in logros_n)
         logros = f'''<section class="band logros" id="logros"><div class="wrap">{head("Orgullo duartiano", "Logros <em>recientes</em>", "Proyectos, premios y reconocimientos de nuestros estudiantes y docentes.", f'<a class="link light" href="{u("noticias/")}?cat=Logros">Ver todos los logros {ic("arrow")}</a>')}<div class="lgrid">{cards}</div></div></section>'''
     progs = ''.join(f'''<article class="prog"><div class="ph"><img src="{img(p.get("img"), True) or LOGO}" alt="" loading="lazy"></div>
-<div class="bd"><p class="lvl">{e(p.get("level", ""))}</p><h3>{e(p["name"])}</h3><p>{e(p.get("desc", ""))}</p>
+<div class="bd">{ich(prog_ic(p["name"]))}<p class="lvl">{e(p.get("level", ""))}</p><h3>{e(p["name"])}</h3><p>{e(p.get("desc", ""))}</p>
 <ul class="chips">{''.join(f"<li>{e(s)}</li>" for s in p.get("skills", []))}</ul></div></article>''' for p in D.get('programs', []))
     oferta = f'''<section class="band" id="oferta"><div class="wrap">{head("Oferta académica", "Formación general y <em>técnico-profesional</em>", e(S.get("progIntro", "")))}<div class="pgrid">{progs}</div></div></section>'''
     lat = NEWS[:6]
     ncards = ''.join(news_card(n, i == 0) for i, n in enumerate(lat))
-    news = f'''<section class="band tint" id="noticias"><div class="wrap">{head("Actualidad", "Noticias del <em>centro</em>", "", f'<a class="link" href="{u("noticias/")}">Todas las noticias {ic("arrow")}</a>')}<div class="ngrid">{ncards}</div></div></section>'''
+    news = f'''<section class="band tint nil" id="noticias"><div class="wrap">{head("Actualidad", "Noticias del <em>centro</em>", "", f'<a class="link" href="{u("noticias/")}">Todas las noticias {ic("arrow")}</a>')}<div class="ngrid">{ncards}</div></div></section>'''
     alb = ''.join(album_card(a, i == 0) for i, a in enumerate(ALBUMS[:5]))
     gal = f'''<section class="band" id="galeria"><div class="wrap">{head("Galería", "Momentos de nuestra <em>comunidad</em>", "", f'<a class="link" href="{u("galeria/")}">Ver todos los álbumes {ic("arrow")}</a>')}<div class="agrid">{alb}</div></div></section>''' if ALBUMS else ''
     adm = D.get('admissions', {})
-    steps = ''.join(f'<li>{e(s)}</li>' for s in adm.get('steps', []))
-    docs = ''.join(f'<li>{e(s)}</li>' for s in adm.get('docs', []))
+    steps = ''.join(f'<li>{il(("school", "exam", "check")[min(i, 2)])}{e(s)}</li>' for i, s in enumerate(adm.get('steps', [])))
+    docs = ''.join(f'<li>{il(doc_ic(s))}{e(s)}</li>' for s in adm.get('docs', []))
     two = f'''<section class="band two"><div class="wrap">
-  <div id="agenda">{head("Agenda", "Próximas <em>fechas</em>", "", f'<a class="link" href="{u("calendario/")}">Calendario completo {ic("arrow")}</a>')}{agenda_list(upcoming())}</div>
+  <div id="agenda" class="nil">{head("Agenda", "Próximas <em>fechas</em>", "", f'<a class="link" href="{u("calendario/")}">Calendario completo {ic("arrow")}</a>')}{agenda_list(upcoming())}</div>
   <div id="admisiones">{head("Admisiones", "Inscripciones")}
     {f'<p class="notice">{e(adm["note"])}</p>' if adm.get("note") else ''}
     <ol class="steps">{steps}</ol>
     <h3 class="h-sm">Documentos requeridos</h3><ul class="docs">{docs}</ul>
     <p class="more"><a class="btn" href="#contacto">Contactar a secretaría</a></p></div>
 </div></section>'''
-    faq = ''.join(f'<details><summary>{e(q["q"])}</summary><p>{e(q["a"])}</p></details>' for q in D.get('faq', []))
+    faq = ''.join(f'<details><summary>{il("help")}{e(q["q"])}</summary><p>{e(q["a"])}</p></details>' for q in D.get('faq', []))
     faqs = f'''<section class="band tint" id="preguntas"><div class="wrap narrow">{head("Familias y estudiantes", "Preguntas <em>frecuentes</em>")}<div class="faq">{faq}</div></div></section>''' if faq else ''
     mapq = re.sub(r'\s+', '+', S.get('name', '') + ' ' + 'Quisqueya San Pedro de Macorís')
     contact = f'''<section class="band contact" id="contacto"><div class="wrap">
@@ -788,10 +849,10 @@ def build_index():
     ribbon_items = [p['name'] for p in D.get('programs', [])] + S.get('values', [])
     ribbon_one = ''.join(f'<span>{e(t)}</span>' for t in ribbon_items)
     ribbon = f'<div class="ribbon" aria-hidden="true"><div class="ribbon-track">{ribbon_one}{ribbon_one}</div></div>' if ribbon_items else ''
-    st = ''.join(f'<div class="stat"><b data-count="{n}">{n}</b><span>{e(lbl)}</span></div>' for n, lbl in stats())
+    st = ''.join(f'<div class="stat">{ich(stat_ic(lbl))}<b data-count="{n}">{n}</b><span>{e(lbl)}</span></div>' for n, lbl in stats())
     statband = f'<section class="statband" aria-label="El centro en cifras"><div class="wrap">{st}</div></section>' if st else ''
     vids = f'''<section class="band dark" id="videos"><div class="wrap">{head("Videos", "Míralo en <em>movimiento</em>", "Actividades, proyectos y momentos de nuestra comunidad educativa.", f'<a class="link light" href="{u("videos/")}">Todos los videos {ic("arrow")}</a>')}<div class="vgrid">{''.join(video_card(v) for v in VIDEOS[:3])}</div></div></section>''' if VIDEOS else ''
-    body = hero + facts + ribbon + quick + birthday_section() + efem + welcome + about + statband + honor_home() + logros + oferta + news + vids + gal + testi_section() + access_section() + two + faqs + contact
+    body = hero + itiles + panels + facts + ribbon + quick + birthday_section() + efem + welcome + about + statband + honor_home() + logros + oferta + news + vids + gal + testi_section() + access_section() + two + faqs + contact
     page('', S['name'], body, cur='', extra_head=extra, full_title=f'{S["name"]} | Quisqueya, San Pedro de Macorís',
          desc=f'Sitio oficial del {S["name"]}, centro educativo público de Quisqueya, San Pedro de Macorís (Distrito 05-08, MINERD). Bachillerato técnico, noticias, calendario escolar, inscripciones y contacto.')
 
@@ -868,7 +929,7 @@ def build_calendar():
     lst = ''
     for m, its in groups.items():
         lst += f'<h3 class="h-month">{fmonth(m + "-01").capitalize()}</h3><ul class="agenda">' + ''.join(
-            f'<li class="k-{e(it["k"])}">{date_box(it["d"])}<div><h3>{e(it["t"])}{NOW_TAG if it["e"] and it["e"] != it["d"] and pdate(it["d"]) <= TODAY <= pdate(it["e"]) else ""}</h3><p>{e(KIND.get(it["k"], "Actividad del centro"))}{" · hasta el " + fdate(it["e"]) if it["e"] and it["e"] != it["d"] else ""}{" · " + e(it.get("s")) if it.get("s") else ""}</p></div></li>'
+            f'<li class="k-{e(it["k"])}">{date_box(it["d"])}{ich(fecha_ic(it["t"], it["k"]), "c-" + it["k"])}<div><h3>{e(it["t"])}{NOW_TAG if it["e"] and it["e"] != it["d"] and pdate(it["d"]) <= TODAY <= pdate(it["e"]) else ""}</h3><p>{e(KIND.get(it["k"], "Actividad del centro"))}{" · hasta el " + fdate(it["e"]) if it["e"] and it["e"] != it["d"] else ""}{" · " + e(it.get("s")) if it.get("s") else ""}</p></div></li>'
             for it in its) + '</ul>'
     legend = ''.join(f'<span class="lg-i k-{k}">{v}</span>' for k, v in list(KIND.items())[:5]) + '<span class="lg-i k-evento">Actividad del centro</span>'
     pdf = f'<a class="btn ghost-d" href="{e(S["calUrl"])}" rel="noopener" target="_blank">{ic("doc")} Calendario oficial del MINERD (PDF)</a>' if S.get('calUrl') else ''
@@ -894,7 +955,7 @@ def build_staff():
         if not ppl:
             continue
         cards = ''.join(f'''<li class="person"><span class="av">{f'<img src="{img(s["img"], True)}" alt="" loading="lazy">' if img_name(s.get("img")) else f'<span>{e("".join(w[0] for w in s["name"].split()[:2]))}</span>'}</span><b>{e(s["name"])}</b><small>{e(s.get("role", ""))}</small></li>''' for s in ppl)
-        secs += f'<h2 class="h-group">{label}</h2><ul class="people">{cards}</ul>'
+        secs += f'<h2 class="h-group">{ich({"gestion": "building", "apoyo": "amor"}.get(g, "teacher"))}{label}</h2><ul class="people">{cards}</ul>'
     body = f'''<section class="band page-top"><div class="wrap">
   <div class="sec-head"><div><p class="kicker">Nuestra gente</p><h1>Equipo del centro</h1><p class="lead">Directivos, orientadores, personal de apoyo y docentes que acompañan cada día a nuestros estudiantes.</p></div></div>
   {secs}
@@ -922,7 +983,7 @@ def build_resources():
     body = f'''<section class="band page-top"><div class="wrap">
   <div class="sec-head"><div><p class="kicker">Documentos</p><h1>Recursos</h1><p class="lead">Circulares, formularios, videos y materiales para familias, estudiantes y docentes.</p></div></div>
   {content}
-  <h2 class="h-group">Enlaces de interés</h2><ul class="links">{links}</ul>
+  <h2 class="h-group">{ich("web")}Enlaces de interés</h2><ul class="links">{links}</ul>
 </div></section>
 <div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-labelledby="viewer-t">
   <div class="viewer-box"><div class="viewer-top"><h2 id="viewer-t"></h2><a class="btn sm ghost-d" target="_blank" rel="noopener">Abrir en su sitio {ic("ext")}</a><button class="icon-btn" type="button" data-close aria-label="Cerrar">{ic("close")}</button></div>
@@ -954,8 +1015,13 @@ def build_access():
   <li>{ic("doc")}<span><b>Conectado</b>Las notas provienen del Registro Digital que los docentes trabajan en OneDrive.</span></li></ul>
 </div></section>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" defer></script>
+<script>window.JPD_IC={json.dumps({k: ILP[k] for k in PRIV_IC})}</script>
 <script src="{u("assets/acceso.js")}?v={VER}" defer></script>'''
     page('acceso/', 'Acceso institucional', body, cur='acceso/', crumbs=[('Acceso institucional', '')], desc='Área privada del Politécnico Juan Pablo Duarte y Díez para estudiantes, familias, docentes y personal.')
+
+
+PRIV_IC = ['home', 'users', 'userplus', 'report', 'grad', 'family', 'inbox', 'chat', 'chart', 'admin', 'log', 'user', 'news', 'star', 'cal', 'photo', 'play', 'medal', 'quote', 'folder', 'book', 'team', 'cake', 'help',
+           'form', 'web', 'school', 'alert', 'progress', 'bulb', 'exam', 'eye', 'check', 'link']
 
 
 SUPABASE_URL = 'https://raxytyzcvmwbwljgabdp.supabase.co'
@@ -975,6 +1041,47 @@ def build_404():
     SITEMAP.remove('404.html')
 
 
+def build_ayuda():
+    """Lo que sabe el asistente. Sale del contenido del portal, así que se actualiza al editar el panel."""
+    adm = D.get('admissions', {})
+    acc, tel, cor = u('acceso/'), S.get('phone', ''), S.get('email', '')
+    plat = ['Abrir la plataforma', acc]
+    con = ['Ver contacto', u('') + '#contacto']
+    lst = lambda xs: '\n'.join('• ' + x for x in xs)
+    pro = D.get('programs', [])
+    E = [
+        ['Horario', 'horario hora abren abierto cierra cierran jornada entrada salida atienden atencion temprano', f'Horario del centro: {S.get("hours", "")}', [con]],
+        ['Ubicación', 'donde ubicacion direccion llegar queda mapa ubicado localizar', f'Estamos en {S.get("address", "")}.', [['Cómo llegar', S.get('mapUrl') or u('') + '#contacto']]],
+        ['Teléfono y correo', 'telefono llamar correo email contacto contactar comunicar comunicarme numero secretaria escribir facebook redes', f'Teléfono: {tel}\nCorreo: {cor}\nTambién puedes escribirnos por la página de Facebook del centro.', [con] + ([['Facebook', S['facebook']]] if S.get('facebook') else [])],
+        ['Cómo inscribirse', 'inscripcion inscribir inscribo inscribirme matricula admision cupo cupos entrar nuevo ingreso requisito requisitos pasos', lst(adm.get('steps', [])) + ('\n' + adm['note'] if adm.get('note') else ''), [['Ver inscripciones', u('') + '#admisiones']]],
+        ['Documentos para inscribirse', 'documento documentos papeles requisito requisitos acta nacimiento fotos cedula llevar inscripcion inscribir necesito', 'Para la inscripción se piden:\n' + lst(adm.get('docs', [])), [['Ver inscripciones', u('') + '#admisiones']]],
+        ['Oferta académica', 'oferta carrera carreras tecnico tecnica bachillerato estudiar especialidad electricidad electrica instalaciones programa programas optativa steam robotica ofrecen', 'El centro ofrece:\n' + lst(p['name'] + (f' ({p["level"]})' if p.get('level') else '') for p in pro), [['Ver la oferta', u('') + '#oferta']]],
+        ['Misión, visión y valores', 'mision vision valores filosofia principios', f'Misión: {S.get("mission", "")}\nVisión: {S.get("vision", "")}\nValores: {", ".join(S.get("values", []))}.', [['Conoce el centro', u('') + '#nosotros']]],
+        ['Historia del centro', 'historia fundacion fundado inauguracion inaugurado antes liceo origen', (S.get('history', '').split('\n') + ['', ''])[1] or S.get('history', ''), [['Leer la historia', u('') + '#nosotros']]],
+        ['Dirección del centro', 'directora director dirige quien autoridad', f'{S.get("directorRole", "Dirección")}: {S.get("director", "")}.', [['Ver el equipo', u('equipo/')]]],
+        ['Equipo y docentes', 'docente docentes profesor profesora profesores maestro maestra maestros equipo personal orientacion orientadora psicologa', 'En la página del equipo están la gestión, la orientación y todos los docentes con su área.', [['Ver el equipo', u('equipo/')]]],
+        ['Instalaciones', 'instalaciones laboratorio laboratorios comedor cancha enfermeria aulas biblioteca espacios', 'El centro cuenta con:\n' + lst(S.get('facilities', [])), [['Conoce el centro', u('') + '#nosotros']]],
+        ['Datos oficiales', 'codigo distrito regional sigerd modalidad publico privado sector', f'Código {S.get("code", "")}, Distrito {S.get("district", "")}, {S.get("regional", "")}. Centro {S.get("sector", "").lower()}, modalidad {S.get("modality", "")}.', []],
+        ['Ver las calificaciones', 'nota notas calificacion calificaciones hijo hija boletin promedio ver consultar publicada puntuacion', 'Las calificaciones se ven en la plataforma, con tu correo. Cada estudiante y su familia ven solo las suyas.\nEl guion (—) indica que esa nota aún no se ha publicado; no es un cero. Yo no tengo acceso a las notas.', [plat]],
+        ['Entrar a la plataforma', 'entrar acceder acceso ingresar plataforma sesion cuenta usuario jpd digital iniciar login', '1. Abre «Acceso».\n2. Escribe tu correo y tu contraseña, o pide un código a tu correo.\n3. Pulsa «Entrar».\nSi es tu primera vez, pulsa «Solicitar acceso».', [plat]],
+        ['Olvidé mi contraseña', 'olvide olvido contrasena clave recuperar perdi cambiar restablecer codigo enlace', 'En la página de acceso, pulsa «¿Olvidaste tu contraseña?», o entra con un código que llega a tu correo. Nunca compartas tu contraseña.', [plat]],
+        ['Solicitar una cuenta', 'solicitar solicitud crear cuenta registrar registrarme registro primera acceso padre madre tutor', 'En la página de acceso, pulsa «Solicitar acceso» y completa tus datos. La administración revisa cada solicitud antes de aprobarla.', [plat]],
+        ['Corregir una nota', 'corregir error equivocada equivocado mal incorrecta nota reclamo reclamar revisar', 'Si crees que una nota tiene un error, habla con el docente de la asignatura o con la secretaría. Los docentes la corrigen en el Registro Digital (Excel), no en el portal.', [con]],
+        ['Marcar un estudiante retirado', 'retirado retirados retirar reactivar abandono marcar', 'Es solo para el personal: en «Mis secciones» o «Consultar notas», abre al estudiante y pulsa «Marcar como retirado». Si regresa, pulsa «Reactivar». No borra sus notas.', [plat]],
+        ['Noticias', 'noticia noticias novedades actualidad ultimo avisos aviso', ('Lo más reciente:\n' + lst(n['title'] for n in NEWS[:3])) if NEWS else 'Las novedades del centro están en Noticias.', [['Ver noticias', u('noticias/')]]],
+        ['Fotos y videos', 'foto fotos galeria album albumes video videos imagen imagenes', 'Las fotos de las actividades están en la Galería y los videos en su propia página.', [['Ver galería', u('galeria/')], ['Ver videos', u('videos/')]]],
+        ['Recursos', 'recurso recursos descargar guia guias formulario formularios circular pdf material', 'Los documentos y enlaces útiles del centro se publican en Recursos.', [['Ver recursos', u('recursos/')]]],
+        ['Efemérides', 'efemeride efemerides conmemora celebra', 'Cada día publicamos la efeméride del calendario escolar.', [['Ver efemérides', u('efemerides/')]]],
+        ['Letra y contraste', 'letra grande contraste accesibilidad leer vista tamano', 'Arriba, en «Accesibilidad», puedes agrandar la letra o activar el alto contraste.', []],
+        ['Necesito ayuda personal', 'acoso bullying maltrato violencia agreden pegan amenaza miedo triste deprimido suicidio morir matarme abuso', 'Lo que cuentas es importante y no tienes que resolverlo a solas. Habla hoy con un adulto de confianza o con el equipo de orientación del centro. Si hay peligro ahora mismo, llama al 9-1-1.', [con]],
+    ]
+    E += [[q['q'], q['q'], q['a'], [['Ver preguntas frecuentes', u('') + '#preguntas']]] for q in D.get('faq', [])]
+    cal = [{'t': c['title'], 'd': c['date'], 'e': c.get('end') or '', 'k': c.get('kind', '')} for c in D.get('calendar', []) if c.get('date')] + \
+          [{'t': x['title'], 'd': x['date'], 'e': '', 'k': 'evento'} for x in D.get('events', []) if x.get('date')]
+    (OUT / 'ayuda.json').write_text(json.dumps({'e': [x for x in E if x[2].strip()], 'cal': sorted(cal, key=lambda c: c['d']), 'curl': u('calendario/'), 'buscar': u('search.json'),
+                                                'no': f'No encontré esa respuesta en el portal. Puedes escribirla con otras palabras o comunicarte con el centro: {tel} · {cor}', 'con': con}, ensure_ascii=False), encoding='utf-8')
+
+
 def build_extras():
     # índice de búsqueda
     idx = [{'t': n['title'], 's': n.get('summary', ''), 'u': u(f'noticias/{n["id"]}/'), 'k': 'Noticia', 'd': fdate(n.get('date'))} for n in NEWS]
@@ -989,6 +1096,7 @@ def build_extras():
     for d, its in EF.window(back=0, ahead=366):
         idx += [{'t': x['t'], 's': x.get('d', ''), 'u': u(f'efemerides/{d.strftime("%m-%d")}/'), 'k': 'Efeméride', 'd': fdate(d.isoformat())} for x in its]
     (OUT / 'search.json').write_text(json.dumps(idx, ensure_ascii=False), encoding='utf-8')
+    build_ayuda()
     man = {"name": S['name'], "short_name": "JPD Quisqueya", "lang": "es-DO", "start_url": BASE, "scope": BASE,
            "display": "standalone", "background_color": "#ffffff", "theme_color": "#0b2a5c",
            "description": S.get('tagline', ''),
@@ -1011,7 +1119,7 @@ def main():
         shutil.rmtree(OUT)
     OUT.mkdir()
     h = hashlib.sha1()
-    for f in ('assets/site.css', 'assets/site.js', 'assets/sw.js', 'assets/acceso.js', 'data/site.json', 'data/efemerides.json', 'build.py', 'efemerides.py'):
+    for f in ('assets/site.css', 'assets/site.js', 'assets/sw.js', 'assets/acceso.js', 'assets/ayuda.js', 'iconos.py', 'data/site.json', 'data/efemerides.json', 'build.py', 'efemerides.py'):
         h.update((ROOT / f).read_bytes())
     VER = h.hexdigest()[:8]
     shutil.copytree(ROOT / 'assets', OUT / 'assets', ignore=shutil.ignore_patterns('sw.js'))
