@@ -986,7 +986,7 @@ html:not(.t-il) .il,html.t-il .nil{display:none!important}
 
 /* ---------- diseño académico (html.t-ac): portada con la cruz de la bandera, filetes finos y tipografía Alegreya ---------- */
 html:not(.t-ac) .ac{display:none!important}
-.t-ac{--r:0px;--fs:18.5px;--ff-d:"Alegreya Sans","Source Sans 3",sans-serif;--ff:"Alegreya Sans","Source Sans 3",sans-serif;--ff-s:"Alegreya",Georgia,serif;--shadow:none;--shadow-2:none;--wrap:1240px;--cruz:16px;--lado:max(var(--gut),calc((100vw - var(--wrap))/2 + var(--gut)))}
+.t-ac{--r:0px;--fs:18.5px;--ff-d:"Alegreya Sans","Source Sans 3",sans-serif;--ff:"Alegreya Sans","Source Sans 3",sans-serif;--ff-s:"Alegreya",Georgia,serif;--shadow:none;--shadow-2:none;--wrap:1240px;--cruz:16px;--lado:max(var(--gut),calc((100cqw - var(--wrap))/2 + var(--gut)))}
 .t-ac.big{--fs:21px}
 .t-ac:not(.hc){--navy:#14305e;--navy-2:#0e2347;--navy-3:#24477f;--red:#9c1c2e;--red-2:#7d1424;--redtx:#8c1829;--gold:#c8a256;--ink:#16202f;--muted:#4f5a69;--line:#cfd5dd;--panel:#eef1f4;--link:#14305e}
 .t-ac .progress,.t-ac .ribbon,.t-ac .quick,.t-ac .hero-scroll{display:none}
@@ -1111,3 +1111,6 @@ html:not(.t-ac) .ac{display:none!important}
 .t-ac [class^=jp-],.t-ac .jpd-app :is(input,select,textarea,.card){border-radius:0}.t-ac :is(.jp-ava,.jp-bell i,.jp-pill){border-radius:999px}
 @media(max-width:820px){.t-ac .album:not(.big) b{font-size:16px}}
 @media(max-width:560px){.t-ac .people{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 16px}.t-ac .person b{font-size:18px}}
+.t-ac .hero{container-type:inline-size}
+@media(min-width:821px){.t-ac .hero h1{font-size:clamp(40px,min(5vw,9.4vh),74px);padding-bottom:clamp(64px,12vh,104px)}}
+@media(min-width:821px) and (max-height:760px){.t-ac .hero .slogan{padding-top:26px}.t-ac .hero .tag{padding-top:44px}}
