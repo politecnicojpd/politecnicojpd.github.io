@@ -95,7 +95,7 @@
   function shell(title, sub, tabs) {
     var t = tabs ? '<nav class="jp-tabs" role="tablist">' + tabs.map(function (x) { return '<button type="button" role="tab" data-v="' + x[0] + '"' + (x[0] === VIEW ? ' aria-selected="true"' : '') + '>' + esc(x[1]) + '</button>'; }).join('') + '</nav>' : '';
     root.innerHTML = '<div class="jp-app"><header class="jp-head"><button type="button" class="jp-me" id="jp-me" aria-label="Abrir mi perfil">' + ava(ME.correo, ME.nombre, 'lg') + '</button><div class="jp-hi"><p class="kicker">' + esc(ROLES[ME.rol] || '') + '</p><h2>' + esc(title) + '</h2><p class="jp-sub">' + esc(sub) + '</p></div>' +
-      '<div class="jp-head-act">' + (ME.rol === 'admin' && window.showDirectoryPicker && window.indexedDB ? '<button class="btn" type="button" id="jp-sync" title="Trae al instante los cambios del Registro Digital">Actualizar notas</button>' : '') + '<button class="jp-bell" type="button" id="jp-bell" aria-expanded="false" aria-controls="jp-pop" aria-label="Notificaciones">' + BELL + '<span class="jp-badge" hidden></span></button><button class="btn ghost-d" type="button" id="jp-out">Cerrar sesión</button><div class="jp-pop" id="jp-pop" role="region" aria-label="Notificaciones" hidden></div></div></header>' + t + '<div id="jp-nag" class="jp-nag" hidden></div><section id="jp-prog" class="jp-prog" aria-label="Progreso de calificaciones" hidden></section><section id="jp-avisos" class="jp-avisos" aria-label="Avisos del Registro Digital" hidden></section><div id="jp-body" class="jp-body"><p class="jp-load">Cargando…</p></div></div>';
+      '<div class="jp-head-act">' + (ME.rol === 'admin' && window.showDirectoryPicker && window.indexedDB ? '<button class="btn" type="button" id="jp-sync" title="Trae al instante los cambios del Registro Digital">Actualizar notas</button>' : '') + '<button class="jp-bell" type="button" id="jp-bell" aria-expanded="false" aria-controls="jp-pop" aria-label="Notificaciones">' + BELL + '<span class="jp-badge" hidden></span></button><button class="btn ghost-d" type="button" id="jp-out">Cerrar sesión</button><div class="jp-pop" id="jp-pop" role="region" aria-label="Notificaciones" hidden></div></div></header>' + t + '<div id="jp-nag" class="jp-nag" hidden></div><div id="jp-ayuda"></div><section id="jp-prog" class="jp-prog" aria-label="Progreso de calificaciones" hidden></section><section id="jp-avisos" class="jp-avisos" aria-label="Avisos del Registro Digital" hidden></section><div id="jp-body" class="jp-body"><p class="jp-load">Cargando…</p></div></div>';
     $('#jp-out').addEventListener('click', function () { stopLive(); SB.auth.signOut().then(function () { location.hash = ''; renderLogin('Cerraste la sesión.'); }); });
     if ($('#jp-sync')) $('#jp-sync').addEventListener('click', dirNow);
     wireBell(); $('#jp-me').addEventListener('click', function () { go('perfil'); });
@@ -145,7 +145,7 @@
   /* ---------- vistas: docentes, directivos, administrativos y admin ---------- */
   function viewSections() {
     Promise.all([getStudents(), getRegistros(), SB.from('secciones_docente').select('seccion').eq('correo', ME.correo), getRetiros(), rpc('posibles_retirados')]).then(function (rs) {
-      var ret = rs[3], pos = rs[4] || [], sel = null, sts = rs[0], reg = rs[1], mine = (rs[2].data || []).map(function (x) { return x.seccion; }).sort();
+      var ret = rs[3], pos = rs[4] || [], sel = null, selG = [], sts = rs[0], reg = rs[1], mine = (rs[2].data || []).map(function (x) { return x.seccion; }).sort();
       CACHE.sts = sts;
       var secs = []; sts.forEach(function (s) { if (secs.indexOf(s.seccion) < 0) secs.push(s.seccion); });
       if (!secs.length) {
@@ -169,25 +169,26 @@
         var e = $('#jp-est'), v = e.value || 'todos', np = pos.filter(function (i) { return !ret[i]; }).length, nr = sts.filter(function (s) { return ret[s.id]; }).length;
         e.innerHTML = [['todos', 'Todos'], ['act', 'Activos'], ['ret', 'Retirados (' + nr + ')'], ['pos', 'Posibles retirados (' + np + ')']].map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === v ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('');
       }
+      function ficha() { if (!sel || !$('#jp-det')) return; $('#jp-det').innerHTML = '<div id="jp-ret"></div>' + gradeTable(sel, selG, !!ret[sel.id]); caja(); }
       function caja() {   // estado del estudiante elegido, con el botón para cambiarlo
         var c = $('#jp-ret'); if (!c || !sel) return; var r = ret[sel.id];
         c.className = 'jp-ret' + (r ? ' si' : '');
-        c.innerHTML = '<p>' + (r ? '<b>Retirado</b> desde el ' + esc(dia(r.desde)) + '. <small>Marcado por ' + esc(r.marcado_nombre || r.marcado_por) + ' el ' + esc(fecha(r.marcado_en).replace(/\.$/, '')) + '. No cuenta en las notas pendientes.</small>' : '<b>Activo</b>') + '</p><button type="button" class="btn ghost-d">' + (r ? 'Reactivar' : 'Marcar como retirado') + '</button>';
+        c.innerHTML = '<p>' + (r ? '<b>Retirado</b> desde el ' + esc(dia(r.desde)) + '. <small>Marcado por ' + esc(r.marcado_nombre || r.marcado_por) + ' el ' + esc(fecha(r.marcado_en).replace(/\.$/, '')) + '. No cuenta en las notas pendientes.</small>' : '<b>Activo.</b> <small>Márcalo como retirado solo si dejó de asistir al centro. No lo uses por ausencias cortas ni porque falten notas.</small>') + '</p><button type="button" class="btn ghost-d">' + (r ? 'Reactivar' : 'Marcar como retirado') + '</button>';
         $('button', c).addEventListener('click', function () { cambia(sel, !r); });
       }
       function cambia(st, si) {
         var h = new Date(), hoy = h.getFullYear() + '-' + ('0' + (h.getMonth() + 1)).slice(-2) + '-' + ('0' + h.getDate()).slice(-2);
-        modal(si ? '<h3>Marcar como retirado</h3><p><b>' + esc(st.nombre) + '</b> · ' + esc(st.seccion) + '</p><label>No asiste desde<input name="f" type="date" required max="' + hoy + '" value="' + hoy + '"></label><p class="jp-small">Todo el personal de la sección verá el cambio y quedará registrado quién lo hizo. Sus notas se conservan y puedes reactivarlo si regresa.</p>'
+        modal(si ? '<h3>Marcar como retirado</h3><p><b>' + esc(st.nombre) + '</b> · ' + esc(st.seccion) + '</p><label>No asiste desde<input name="f" type="date" required max="' + hoy + '" value="' + hoy + '"></label><div class="jp-adv" role="note"><b>Atención: revisa antes de confirmar</b><ul><li>Comprueba que sea el estudiante y la sección correctos.</li><li>No lo marques por ausencias cortas ni porque un docente aún no haya publicado sus notas.</li><li>El cambio lo verá todo el personal de la sección, y el estudiante dejará de contar en las notas pendientes.</li></ul><p>No borra sus notas. Si te equivocas o el estudiante regresa, pulsa «Reactivar».</p></div><label class="jp-check"><input type="checkbox" required> Confirmo que este estudiante dejó de asistir al centro</label>'
           : '<h3>Reactivar estudiante</h3><p><b>' + esc(st.nombre) + '</b> · ' + esc(st.seccion) + '</p><p class="jp-small">Volverá a contar en las notas pendientes y en el progreso de sus docentes.</p>', function (d) {
           var bt = $('[type=submit]', d); busy(bt, true, 'Guardando…');
           rpc('estudiante_retiro', { p_id: st.id, p_si: si, p_desde: si ? $('form', d).f.value : null }).then(function () {
             log(si ? 'estudiante marcado como retirado' : 'estudiante reactivado', st.nombre + ' (' + st.seccion + ')'); d.close();
             toast(si ? 'Marcado como retirado' : 'Estudiante reactivado'); avisos(); progreso(); return refresca();
           }).catch(function (e) { busy(bt, false); fail(e); });
-        }, si ? 'Marcar como retirado' : 'Reactivar');
+        }, si ? 'Sí, marcar como retirado' : 'Reactivar');
       }
       function refresca() {
-        return Promise.all([getRetiros(), rpc('posibles_retirados')]).then(function (x) { if (!document.body.contains(b) || !$('#jp-est')) return; ret = x[0]; pos = x[1] || []; estados(); list(); caja(); });
+        return Promise.all([getRetiros(), rpc('posibles_retirados')]).then(function (x) { if (!document.body.contains(b) || !$('#jp-est')) return; ret = x[0]; pos = x[1] || []; estados(); list(); if ($('#jp-ret')) ficha(); });
       }
       CACHE.retiros = refresca; $('#jp-est', b).addEventListener('change', list); estados(); list();
       $('#jp-list').addEventListener('click', function (e) {
@@ -195,7 +196,7 @@
         $$('#jp-list button').forEach(function (y) { y.classList.toggle('on', y === x); });
         var st = sts.filter(function (s) { return s.id === x.dataset.id; })[0];
         sel = st; $('#jp-det').innerHTML = '<p class="jp-load">Cargando…</p>';
-        getGrades([st.id]).then(function (gs) { if (sel !== st || !$('#jp-det')) return; $('#jp-det').innerHTML = '<div id="jp-ret"></div>' + gradeTable(st, gs, !!ret[st.id]); caja(); }).catch(fail);
+        getGrades([st.id]).then(function (gs) { if (sel !== st || !$('#jp-det')) return; selG = gs; ficha(); }).catch(fail);
       });
     }).catch(fail);
   }
@@ -1409,11 +1410,31 @@
     estudiante: [['mias', 'Mis calificaciones', viewMine], ['mensajes', 'Mensajes', viewMessages], ['perfil', 'Mi perfil', viewProfile]],
     tutor: [['mias', 'Calificaciones', viewMine], ['mensajes', 'Mensajes', viewMessages], ['perfil', 'Mi perfil', viewProfile]]
   };
+  /* Ayuda breve de cada sección: [para qué sirve, pasos] */
+  var AYUDA = {
+    inicio: ['Desde aquí administras el sitio público y la plataforma privada.', ['«Contenido del sitio» cambia lo que ve el público: noticias, fotos, calendario.', '«Plataforma» maneja cuentas, notas y mensajes. Solo la ve quien inicia sesión.', '«Actualizar notas» trae los cambios de los Excel de OneDrive. Úsalo en la computadora que tiene la carpeta conectada.']],
+    usuarios: ['Aquí decides quién puede entrar y con qué rol.', ['«Agregar usuario» crea la cuenta con su rol y secciones.', 'Marca a la persona y pulsa «Habilitar»: sin esto no puede entrar.', '«Enviar enlace de acceso» le manda un correo para entrar.', '«Deshabilitar» le quita el acceso sin borrar su cuenta.']],
+    solicitudes: ['Personas que pidieron entrar a la plataforma.', ['Comprueba el nombre, el correo y el rol antes de aprobar.', 'Si no reconoces a la persona, recházala o confirma primero con el centro.']],
+    estudiantes: ['Aquí se cargan los listados y las notas del Registro Digital.', ['Con la carpeta conectada, basta con pulsar «Actualizar notas».', 'Sin la carpeta, descarga el ZIP de OneDrive y arrástralo aquí.', 'Las notas se corrigen siempre en el Excel, no en el portal.']],
+    consulta: ['Consulta las notas y el estado de cada estudiante.', ['Elige la sección y pulsa el nombre del estudiante para ver sus notas.', 'El guion (—) significa que la nota aún no se ha publicado; no es un cero.', 'Las notas se escriben en el Excel de OneDrive, no en el portal. Ábrelo con «Abrir registro».', '«Ya lo corregí» se pulsa después de arreglar el error en el Excel. Si el error sigue, el aviso vuelve a aparecer.', '«Marcar como retirado» es solo para quien dejó de asistir al centro. Si regresa, pulsa «Reactivar».', 'El filtro «Posibles retirados» muestra estudiantes sin ninguna nota. Es una sugerencia: confirma cada caso.']],
+    mias: ['Aquí ves las calificaciones publicadas por los docentes.', ['P1 a P4 son los cuatro períodos del año escolar.', 'El guion (—) significa que la nota aún no se ha publicado; no es un cero.', 'Si ves un error, comunícate con el docente o con la secretaría del centro.']],
+    tutores: ['Aquí vinculas a cada familia con su estudiante.', ['Comprueba bien el nombre y la sección: el tutor verá las calificaciones de ese estudiante.', 'Después, habilita su cuenta en «Usuarios» y envíale el enlace.']],
+    mensajes: ['Mensajes internos de la plataforma.', ['Pulsa un mensaje de la lista para leerlo.', 'Antes de enviar, revisa a quién va dirigido.']],
+    chat: ['Conversación privada del personal del centro.', ['Elige a la izquierda con quién hablar y comprueba el nombre arriba antes de escribir.', 'Enter envía el mensaje; Mayús + Enter baja de línea.', 'Los estudiantes y las familias no ven esta sala.']],
+    visitas: ['Cuántas personas visitan el portal y qué páginas ven.', ['Solo los administradores ven estos datos.']],
+    config: ['Ajustes generales de acceso y del Registro Digital.', ['Los cambios afectan a todos los usuarios. Lee la explicación de cada opción antes de cambiarla.']],
+    bitacora: ['Historial de lo que se ha hecho en la plataforma.', ['Muestra quién hizo cada cambio y cuándo, incluidos los estudiantes marcados como retirados.']],
+    perfil: ['Tus datos, tu foto y tu contraseña.', ['Usa una contraseña que solo tú conozcas y no la compartas.', 'En una computadora compartida, pulsa «Cerrar sesión» al terminar.']]
+  };
+  function ayuda() {
+    var el = $('#jp-ayuda'), a = AYUDA[VIEW]; if (!el) return;
+    el.innerHTML = a ? '<details class="jp-ay"><summary><span>' + esc(a[0]) + '</span> <b>¿Cómo se usa?</b></summary><ul>' + a[1].map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></details>' : '';
+  }
   function go(v) {
     var list = VIEWS[ME.rol] || []; var it = list.filter(function (x) { return x[0] === v; })[0] || list[0];
     VIEW = it[0]; try { sessionStorage.setItem('jpd-view', VIEW); } catch (e) {}
     $$('.jp-tabs button').forEach(function (b) { b.setAttribute('aria-selected', b.dataset.v === VIEW ? 'true' : 'false'); });
-    body('<p class="jp-load">Cargando…</p>'); nagPaint(); progreso(); avisos(); it[2]();
+    body('<p class="jp-load">Cargando…</p>'); nagPaint(); ayuda(); progreso(); avisos(); it[2]();
   }
   function start(session) {
     var mail = (session.user.email || '').toLowerCase();
