@@ -281,7 +281,7 @@
     var fallback = function () { window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank', 'noopener'); };
     if (navigator.share && navigator.canShare) {
       fetch(img).then(function (r) { return r.blob(); }).then(function (bl) {
-        var f = new File([bl], b.getAttribute('data-share-name') || (b.hasAttribute('data-share-text') ? 'feliz-cumpleanos.jpg' : 'efemeride.jpg'), { type: 'image/jpeg' });
+        var f = new File([bl], b.hasAttribute('data-share-text') ? 'feliz-cumpleanos.jpg' : 'efemeride.jpg', { type: 'image/jpeg' });
         if (navigator.canShare({ files: [f] })) return navigator.share({ files: [f], title: title, text: text + ' ' + url });
         return navigator.share({ title: title, text: text, url: url });
       }).catch(function (er) { if (!er || er.name !== 'AbortError') fallback(); });
@@ -339,7 +339,7 @@
         $$('[data-count]', en.target).forEach(countUp);
       });
     }, { rootMargin: '0px 0px -8% 0px', threshold: .08 });
-    $$('.sec-head,.card,.prog,.album,.lg,.person,.stat,.vcard,.acc-card,.acc-intro,.acc-login,.portrait,.welcome blockquote,.history,.teamfig,.mv,.agenda li,.faq details,.clist li,.res,.steps li,.map,.fr-in,.itiles a').forEach(function (el) {
+    $$('.sec-head,.card,.prog,.album,.lg,.person,.stat,.vcard,.acc-card,.acc-intro,.acc-login,.portrait,.welcome blockquote,.history,.teamfig,.mv,.agenda li,.faq details,.clist li,.res,.steps li,.map,.fr-box,.itiles a').forEach(function (el) {
       var sibs = el.parentNode ? Array.prototype.indexOf.call(el.parentNode.children, el) : 0;
       el.classList.add('rv'); el.style.transitionDelay = (Math.min(sibs, 5) * 80) + 'ms';
       io.observe(el);
