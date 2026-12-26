@@ -237,25 +237,26 @@
     if (h) { var el = document.getElementById('recurso-' + h[1]); if (el) { el.classList.add('hl'); setTimeout(function () { el.classList.remove('hl'); }, 3000); } }
   }
 
-  /* efeméride del día: cambia sola a medianoche (hora de República Dominicana) */
-  var efem = $('#efemeride');
-  if (efem) {
-    var hoyRD = function () {
-      try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santo_Domingo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
-      catch (e) { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-    };
-    var syncEfem = function () {
+  /* efeméride y frase del día: cambian solas a medianoche (hora de República Dominicana) */
+  var hoyRD = function () {
+    try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santo_Domingo', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); }
+    catch (e) { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  };
+  [['#efemeride', 'efemerides.json', true], ['#frase', 'frases.json', false]].forEach(function (x) {
+    var sec = $(x[0]); if (!sec) return;
+    var sync = function () {
       var hoy = hoyRD();
-      if (efem.getAttribute('data-date') === hoy) return;
-      fetch(BASE + 'efemerides.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (feed) {
+      if (sec.getAttribute('data-date') === hoy) return;
+      fetch(BASE + x[1], { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (feed) {
         var it = feed[hoy];
-        efem.setAttribute('data-date', hoy);
-        if (it) { efem.innerHTML = it.html; efem.hidden = false; } else { efem.hidden = true; efem.innerHTML = ''; }
+        if (!it && !x[2]) return;   // sin frase nueva se conserva la última
+        sec.setAttribute('data-date', hoy);
+        if (it) { sec.innerHTML = it.html; sec.hidden = false; } else { sec.hidden = true; sec.innerHTML = ''; }
       }).catch(function () {});
     };
-    syncEfem();
-    setInterval(syncEfem, 10 * 60 * 1000);
-  }
+    sync();
+    setInterval(sync, 10 * 60 * 1000);
+  });
 
   /* cumpleaños del personal: visible solo su día, de medianoche a medianoche (hora de República Dominicana) */
   var cumple = $$('[data-cumple]');
@@ -280,7 +281,7 @@
     var fallback = function () { window.open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank', 'noopener'); };
     if (navigator.share && navigator.canShare) {
       fetch(img).then(function (r) { return r.blob(); }).then(function (bl) {
-        var f = new File([bl], b.hasAttribute('data-share-text') ? 'feliz-cumpleanos.jpg' : 'efemeride.jpg', { type: 'image/jpeg' });
+        var f = new File([bl], b.getAttribute('data-share-name') || (b.hasAttribute('data-share-text') ? 'feliz-cumpleanos.jpg' : 'efemeride.jpg'), { type: 'image/jpeg' });
         if (navigator.canShare({ files: [f] })) return navigator.share({ files: [f], title: title, text: text + ' ' + url });
         return navigator.share({ title: title, text: text, url: url });
       }).catch(function (er) { if (!er || er.name !== 'AbortError') fallback(); });
@@ -338,7 +339,7 @@
         $$('[data-count]', en.target).forEach(countUp);
       });
     }, { rootMargin: '0px 0px -8% 0px', threshold: .08 });
-    $$('.sec-head,.card,.prog,.album,.lg,.person,.stat,.vcard,.acc-card,.acc-intro,.acc-login,.portrait,.welcome blockquote,.history,.teamfig,.mv,.agenda li,.faq details,.clist li,.res,.steps li,.map').forEach(function (el) {
+    $$('.sec-head,.card,.prog,.album,.lg,.person,.stat,.vcard,.acc-card,.acc-intro,.acc-login,.portrait,.welcome blockquote,.history,.teamfig,.mv,.agenda li,.faq details,.clist li,.res,.steps li,.map,.fr-in,.itiles a').forEach(function (el) {
       var sibs = el.parentNode ? Array.prototype.indexOf.call(el.parentNode.children, el) : 0;
       el.classList.add('rv'); el.style.transitionDelay = (Math.min(sibs, 5) * 80) + 'ms';
       io.observe(el);
