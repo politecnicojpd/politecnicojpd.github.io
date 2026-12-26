@@ -52,7 +52,7 @@ def fac_ic(t):
 
 
 def stat_ic(t):
-    return guess(t, [('docent', 'teacher'), ('personal|integrant|equipo', 'team'), ('estudiant', 'grad'), ('aula|seccion', 'room'), ('logro|premio', 'trophy'), ('foto', 'photo')], 'star')
+    return guess(t, [('docent', 'teacher'), ('personal|integrant|equipo', 'team'), ('estudiant', 'grad'), ('seccion', 'users'), ('aula', 'room'), ('logro|premio', 'trophy'), ('foto', 'photo')], 'star')
 
 
 def prog_ic(t):
@@ -60,12 +60,12 @@ def prog_ic(t):
 
 
 def doc_ic(t):
-    return guess(t, [('foto', 'camera'), ('cedula|identidad', 'idcard'), ('nota|record|certific', 'report')], 'exam')
+    return guess(t, [('foto', 'camera'), ('cedula|identidad', 'idcard'), ('nota|record|certific', 'exam')], 'doc')
 
 
 def fecha_ic(t, k=''):
     return guess(t, [('navid', 'pine'), ('santo|senora|corpus|reyes', 'church'), ('duarte|independ|constituc|restaura|bandera', 'flag')],
-                 {'clases': 'school', 'feriado': 'flag', 'receso': 'beach', 'calificaciones': 'report', 'evaluacion': 'exam'}.get(k, 'star'))
+                 {'clases': 'backpack', 'feriado': 'flag', 'receso': 'beach', 'calificaciones': 'chart', 'evaluacion': 'exam'}.get(k, 'star'))
 
 
 GROUPS = [('gestion', 'Equipo de gestión'), ('apoyo', 'Orientación y apoyo'), ('docente', 'Cuerpo docente')]
@@ -300,11 +300,11 @@ def alert_html():
 def asistente_html():
     if S.get('assistant') == 'no':
         return ''
-    return f'''<button class="as-btn" type="button" id="as-btn" aria-expanded="false" aria-controls="as" aria-label="Abrir el asistente de ayuda"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{ILP["chat"]}"/></svg><span>Ayuda</span></button>
+    return f'''<button class="as-btn" type="button" id="as-btn" aria-expanded="false" aria-controls="as" aria-label="Abrir el asistente de ayuda">{il("chat", "ic", "")}<span>Ayuda</span></button>
 <section class="as" id="as" role="dialog" aria-label="Asistente del portal" hidden>
-  <header><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{ILP["bot"]}"/></svg><div><b>Asistente del portal</b><small>Respuestas automáticas con la información del centro</small></div><button type="button" data-as-x aria-label="Cerrar el asistente"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{ILP["close"]}"/></svg></button></header>
+  <header>{il("bot", "ic", "")}<div><b>Asistente del portal</b><small>Respuestas automáticas con la información del centro</small></div><button type="button" data-as-x aria-label="Cerrar el asistente"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{ILP["close"]}"/></svg></button></header>
   <div class="as-log" aria-live="polite" tabindex="0" aria-label="Conversación"></div>
-  <form><input type="text" maxlength="200" placeholder="Escribe tu pregunta" aria-label="Escribe tu pregunta" autocomplete="off"><button type="submit" aria-label="Enviar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{ILP["send"]}"/></svg></button></form>
+  <form><input type="text" maxlength="200" placeholder="Escribe tu pregunta" aria-label="Escribe tu pregunta" autocomplete="off"><button type="submit" aria-label="Enviar">{il("send", "ic", "")}</button></form>
   <p class="as-n">No escribas datos personales, notas ni contraseñas.</p>
 </section>
 <script src="{u("assets/ayuda.js")}?v={VER}" data-src="{u("ayuda.json")}" defer></script>'''
@@ -421,11 +421,11 @@ def page(path, title, body, *, cur='', desc='', image='', kind='website', extra_
   </div></div>
 </footer>
 <nav class="tabbar" aria-label="Accesos del celular">
-  <a href="{u("")}">{ic("home")}<span>Inicio</span></a>
-  <a href="{u("noticias/")}">{ic("news")}<span>Noticias</span></a>
-  <a href="{u("calendario/")}">{ic("cal")}<span>Calendario</span></a>
-  <a href="{u("recursos/")}">{ic("doc")}<span>Recursos</span></a>
-  <a href="{u("")}#contacto">{ic("phone")}<span>Contacto</span></a>
+  <a href="{u("")}">{ic("home", "ic nil")}{il("home")}<span>Inicio</span></a>
+  <a href="{u("noticias/")}">{ic("news", "ic nil")}{il("news")}<span>Noticias</span></a>
+  <a href="{u("calendario/")}">{ic("cal", "ic nil")}{il("cal")}<span>Calendario</span></a>
+  <a href="{u("recursos/")}">{ic("doc", "ic nil")}{il("doc")}<span>Recursos</span></a>
+  <a href="{u("")}#contacto">{ic("phone", "ic nil")}{il("phone")}<span>Contacto</span></a>
 </nav>
 <div class="search" id="search" hidden role="dialog" aria-modal="true" aria-label="Buscar en el sitio">
   <div class="search-box">
@@ -782,13 +782,13 @@ def build_index():
     # diseño ilustrado: accesos con iconos y tres paneles bajo la portada
     tiles = [('Oferta académica', '#oferta', 'book'), ('Inscripciones', '#admisiones', 'form'), ('Calendario escolar', u('calendario/'), 'cal'), ('Recursos y documentos', u('recursos/'), 'folder'),
              ('Nuestro equipo', u('equipo/'), 'team'), ('Nuestros logros', '#logros' if any(n.get('cat') == 'Logros' for n in NEWS) else u('noticias/'), 'trophy'), ('Galería de fotos', u('galeria/'), 'photo'), ('Preguntas frecuentes', '#preguntas', 'help')]
-    itiles = '<section class="il itiles" aria-label="Accesos principales"><div class="wrap">' + ''.join(f'<a href="{h}">{il(i)}<b>{t}</b></a>' for t, h, i in tiles) + '</div></section>'
-    pn = ''.join(f'''<li><a href="{u("noticias/" + n["id"] + "/")}"><img src="{img(photos(n.get("photos"))[0], True) if photos(n.get("photos")) else LOGO}" alt="" loading="lazy"><span><time datetime="{e(n.get("date", ""))}">{il("cal")}{fdate(n.get("date"))}</time><b>{e(n["title"])}</b></span></a></li>''' for n in NEWS[:4])
-    qa = ''.join(f'<a class="q{i}" href="{u("acceso/")}#{slug(t)}">{il(k)}<b>{t}</b><small>Entrar a la plataforma</small></a>' for i, (t, k) in enumerate([('Estudiantes', 'grad'), ('Docentes', 'teacher'), ('Familias', 'family'), ('Personal administrativo', 'admin')]))
+    itiles = '<section class="il itiles" aria-label="Accesos principales"><div class="wrap"><div>' + ''.join(f'<a href="{h}">{il(i)}<b>{t}</b></a>' for t, h, i in tiles) + '</div></div></section>'
+    pn = ''.join(f'''<li><a href="{u("noticias/" + n["id"] + "/")}"><img src="{img(photos(n.get("photos"))[0], i > 0) if photos(n.get("photos")) else LOGO}" alt="" loading="lazy"><span><time datetime="{e(n.get("date", ""))}">{fdate(n.get("date"))}</time><b>{e(n["title"])}</b>{f'<small>{e(n["summary"])}</small>' if i == 0 and n.get("summary") else ""}</span></a></li>''' for i, n in enumerate(NEWS[:4]))
+    qa = ''.join(f'<a href="{u("acceso/")}#{slug(t)}">{ich(k)}<b>{t}</b><small>{d}</small></a>' for t, k, d in [('Estudiantes', 'grad', 'Notas y avisos'), ('Docentes', 'teacher', 'Registro y mensajes'), ('Familias', 'family', 'Seguimiento de sus hijos'), ('Personal administrativo', 'admin', 'Gestión del centro')])
     panels = f'''<section class="il ipan" aria-label="Noticias, fechas y accesos"><div class="wrap">
   <div class="ip ip-n"><header>{il("mega")}<h2>Noticias recientes</h2><a href="{u("noticias/")}">Ver todas {ic("arrow")}</a></header><ul>{pn}</ul></div>
-  <div class="ip ip-f"><header>{il("cal")}<h2>Próximas fechas</h2><a href="{u("calendario/")}">Ver calendario {ic("arrow")}</a></header>{agenda_list(upcoming(), 4)}</div>
-  <div class="ip ip-a"><header>{il("bolt")}<h2>Plataforma JPD Digital</h2></header><div class="iqa">{qa}</div></div>
+  <div class="ip ip-f"><header>{il("cal")}<h2>Próximas fechas</h2><a href="{u("calendario/")}">Calendario {ic("arrow")}</a></header>{agenda_list(upcoming(), 4)}</div>
+  <div class="ip-a"><div class="ip-at"><h2>Plataforma JPD Digital</h2><p>Entra con tu cuenta a los servicios internos del centro.</p></div><div class="iqa">{qa}</div></div>
 </div></section>'''
     welcome = f'''<section class="band welcome"><div class="wrap">
   <figure class="portrait"><img src="{img(S.get("directorImg"))}" alt="{e(S.get("director", ""))}" loading="lazy"></figure>
@@ -799,8 +799,8 @@ def build_index():
     values = ''.join(f'<li>{il(VAL_IC.get(slug(v), "star"))}{e(v)}</li>' for v in S.get('values', []))
     about = f'''<section class="band about" id="nosotros"><div class="wrap">
   <div class="history">{head("Nuestra historia", "Quiénes <em>somos</em>")}{paras(S.get("history"))}
-    <ul class="values" aria-label="Valores">{values}</ul></div>
-  <div><figure class="teamfig"><img src="{img(S.get("teamImg"))}" alt="" loading="lazy"><figcaption>{e(S.get("teamCap", ""))}</figcaption></figure>
+    <ul class="values nil" aria-label="Valores">{values}</ul></div>
+  <div><figure class="teamfig"><img src="{img(S.get("teamImg"))}" alt="" loading="lazy"><figcaption>{e(S.get("teamCap", ""))}</figcaption><ul class="values il" aria-label="Valores">{values}</ul></figure>
     <div class="mv"><div><h3>{ich("target")}Misión</h3><p>{e(S.get("mission", ""))}</p></div><div><h3>{ich("eye")}Visión</h3><p>{e(S.get("vision", ""))}</p></div>{f'<div class="mv-wide"><h3>{ich("bulb")}Filosofía</h3><p>{e(S["philosophy"])}</p></div>' if S.get("philosophy") else ''}</div>
     {f'<div class="facil"><h3>Nuestras instalaciones</h3><ul>{"".join(f"<li>{il(fac_ic(x))}{e(x)}</li>" for x in S["facilities"])}</ul></div>' if S.get("facilities") else ''}
     <p class="more"><a class="link" href="{u("equipo/")}">Conoce a nuestro equipo {ic("arrow")}</a></p></div>
@@ -821,7 +821,7 @@ def build_index():
     alb = ''.join(album_card(a, i == 0) for i, a in enumerate(ALBUMS[:5]))
     gal = f'''<section class="band" id="galeria"><div class="wrap">{head("Galería", "Momentos de nuestra <em>comunidad</em>", "", f'<a class="link" href="{u("galeria/")}">Ver todos los álbumes {ic("arrow")}</a>')}<div class="agrid">{alb}</div></div></section>''' if ALBUMS else ''
     adm = D.get('admissions', {})
-    steps = ''.join(f'<li>{il(("school", "exam", "check")[min(i, 2)])}{e(s)}</li>' for i, s in enumerate(adm.get('steps', [])))
+    steps = ''.join(f'<li>{il(("building", "folder", "check")[min(i, 2)])}{e(s)}</li>' for i, s in enumerate(adm.get('steps', [])))
     docs = ''.join(f'<li>{il(doc_ic(s))}{e(s)}</li>' for s in adm.get('docs', []))
     two = f'''<section class="band two"><div class="wrap">
   <div id="agenda" class="nil">{head("Agenda", "Próximas <em>fechas</em>", "", f'<a class="link" href="{u("calendario/")}">Calendario completo {ic("arrow")}</a>')}{agenda_list(upcoming())}</div>
@@ -837,11 +837,11 @@ def build_index():
     contact = f'''<section class="band contact" id="contacto"><div class="wrap">
   <div>{head("Contacto", "Visítanos o <em>escríbenos</em>")}
     <ul class="clist">
-      <li>{ic("pin")}<div><b>Dirección</b><span>{e(S.get("address", ""))}</span></div></li>
-      {f'<li>{ic("phone")}<div><b>Teléfono</b><a href="tel:{e(re.sub(r"[^0-9+]", "", S["phone"]))}">{e(S["phone"])}</a></div></li>' if S.get("phone") else ''}
-      {f'<li>{ic("mail")}<div><b>Correo</b><a href="mailto:{e(S["email"])}">{e(S["email"])}</a></div></li>' if S.get("email") else ''}
-      <li>{ic("clock")}<div><b>Horario</b><span>{e(S.get("hours", ""))}</span></div></li>
-      {f'<li>{ic("fb")}<div><b>Facebook</b><a href="{e(S["facebook"])}" rel="noopener" target="_blank">Síguenos en Facebook</a></div></li>' if S.get("facebook") else ''}
+      <li>{ic("pin", "ic nil")}{il("pin")}<div><b>Dirección</b><span>{e(S.get("address", ""))}</span></div></li>
+      {f'<li>{ic("phone", "ic nil")}{il("phone")}<div><b>Teléfono</b><a href="tel:{e(re.sub(r"[^0-9+]", "", S["phone"]))}">{e(S["phone"])}</a></div></li>' if S.get("phone") else ''}
+      {f'<li>{ic("mail", "ic nil")}{il("mail")}<div><b>Correo</b><a href="mailto:{e(S["email"])}">{e(S["email"])}</a></div></li>' if S.get("email") else ''}
+      <li>{ic("clock", "ic nil")}{il("clock")}<div><b>Horario</b><span>{e(S.get("hours", ""))}</span></div></li>
+      {f'<li>{ic("fb", "ic nil")}{il("fb")}<div><b>Facebook</b><a href="{e(S["facebook"])}" rel="noopener" target="_blank">Síguenos en Facebook</a></div></li>' if S.get("facebook") else ''}
     </ul>
     <p class="more"><a class="btn" href="{e(S.get("mapUrl", "#"))}" rel="noopener" target="_blank">Cómo llegar</a></p></div>
   <div class="map"><iframe title="Mapa de ubicación del centro" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q={e(mapq)}&amp;output=embed"></iframe></div>
@@ -868,7 +868,10 @@ def build_index():
     st = ''.join(f'<div class="stat">{ich(stat_ic(lbl))}<b data-count="{n}">{n}</b><span>{e(lbl)}</span></div>' for n, lbl in stats())
     statband = f'<section class="statband" aria-label="El centro en cifras"><div class="wrap">{st}</div></section>' if st else ''
     vids = f'''<section class="band dark" id="videos"><div class="wrap">{head("Videos", "Míralo en <em>movimiento</em>", "Actividades, proyectos y momentos de nuestra comunidad educativa.", f'<a class="link light" href="{u("videos/")}">Todos los videos {ic("arrow")}</a>')}<div class="vgrid">{''.join(video_card(v) for v in VIDEOS[:3])}</div></div></section>''' if VIDEOS else ''
-    body = hero + itiles + panels + facts + ribbon + quick + birthday_section() + efem + welcome + about + statband + honor_home() + logros + oferta + news + vids + gal + testi_section() + access_section() + two + faqs + contact
+    if DISENO == 'ilustrado':   # hoy en el centro → quiénes somos → qué se estudia e inscripción → vida escolar → ayuda y contacto
+        body = hero + itiles + panels + birthday_section() + efem + welcome + about + statband + facts + ribbon + quick + oferta + two + honor_home() + logros + news + vids + gal + testi_section() + access_section() + faqs + contact
+    else:
+        body = hero + itiles + panels + facts + ribbon + quick + birthday_section() + efem + welcome + about + statband + honor_home() + logros + oferta + news + vids + gal + testi_section() + access_section() + two + faqs + contact
     page('', S['name'], body, cur='', extra_head=extra, full_title=f'{S["name"]} | Quisqueya, San Pedro de Macorís',
          desc=f'Sitio oficial del {S["name"]}, centro educativo público de Quisqueya, San Pedro de Macorís (Distrito 05-08, MINERD). Bachillerato técnico, noticias, calendario escolar, inscripciones y contacto.')
 
@@ -989,7 +992,7 @@ def build_resources():
         items = ''
         for d in DOCS:
             link = d.get('url') or (u('files/' + d['file']) if d.get('file') else '')
-            items += f'''<li class="res" id="recurso-{e(d["id"])}" data-cat="{e(d.get("cat", ""))}">{ic("doc", "ic big")}<div><p class="meta"><span class="cat">{e(d.get("cat", ""))}</span>{f'<time>{fdate(d.get("date"))}</time>' if d.get("date") else ''}</p>
+            items += f'''<li class="res" id="recurso-{e(d["id"])}" data-cat="{e(d.get("cat", ""))}">{ic("doc", "ic big nil")}{ich("doc")}<div><p class="meta"><span class="cat">{e(d.get("cat", ""))}</span>{f'<time>{fdate(d.get("date"))}</time>' if d.get("date") else ''}</p>
 <h3>{e(d["title"])}</h3>{f'<p>{e(d["desc"])}</p>' if d.get("desc") else ''}
 <p class="res-acts"><button type="button" class="btn sm" data-view="{e(link)}" data-title="{e(d["title"])}">Ver aquí</button><a class="btn sm ghost-d" href="{e(link)}" rel="noopener" target="_blank">Abrir {ic("ext")}</a></p></div></li>'''
         content = f'{chips}<ul class="reslist" data-filter>{items}</ul><p class="empty" data-none hidden>No hay recursos en esta categoría.</p>'
