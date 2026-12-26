@@ -27,14 +27,15 @@ except Exception:
 if os.environ.get('HOY'):  # para probar otra fecha: HOY=2027-02-27 python3 build.py
     TODAY = datetime.date.fromisoformat(os.environ['HOY'])
 import efemerides as EFM
-from iconos import svg as il, chip as ich, P as ILP
+from iconos import svg as il, chip as ich, fino, bloque, dentro
 EF = EFM.Efemerides(TODAY)
 MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
        'septiembre', 'octubre', 'noviembre', 'diciembre']
 MESC = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 KIND = {'clases': 'Clases', 'feriado': 'Feriado sin docencia', 'receso': 'Receso escolar',
         'calificaciones': 'Entrega de calificaciones', 'evaluacion': 'Evaluaciones', 'otro': 'Calendario escolar'}
-DISENO = S.get('design') if S.get('design') in ('clasico', 'academico') else 'ilustrado'   # se elige en el panel, «Personalización»
+DISENO = S.get('design') if S.get('design') in ('clasico', 'academico', 'elegante') else 'ilustrado'   # se elige en el panel, «Personalización»
+DISENO_PAG = DISENO
 KICK = {'Mensaje de la dirección': 'quote', 'Nuestra historia': 'history', 'Orgullo duartiano': 'trophy', 'Oferta académica': 'grad', 'Actualidad': 'mega',
         'Galería': 'photo', 'Videos': 'play', 'Agenda': 'cal', 'Admisiones': 'form', 'Contacto': 'pin', 'Familias y estudiantes': 'help',
         'Voces de nuestra comunidad': 'chat', 'Plataforma JPD Digital': 'pc', 'Año escolar': 'cal', 'Calendario escolar': 'cal', 'Nuestra gente': 'team', 'Documentos': 'folder', 'Error 404': 'compass'}
@@ -270,7 +271,7 @@ ICONS = {
 
 
 def ic(name, cls='ic'):
-    return f'<svg class="{cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">{ICONS[name]}</svg>'
+    return f'<svg class="{cls}" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g class="gi">{ICONS[name]}</g>{fino(name, 24)}</svg>'
 
 
 NAV = [('', 'Inicio'), ('#nosotros', 'Nosotros'), ('#oferta', 'Oferta académica'), ('noticias/', 'Noticias'),
@@ -302,7 +303,7 @@ def asistente_html():
         return ''
     return f'''<button class="as-btn" type="button" id="as-btn" aria-expanded="false" aria-controls="as" aria-label="Abrir el asistente de ayuda">{il("chat", "ic", "")}<span>Ayuda</span></button>
 <section class="as" id="as" role="dialog" aria-label="Asistente del portal" hidden>
-  <header>{il("bot", "ic", "")}<div><b>Asistente del portal</b><small>Respuestas automáticas con la información del centro</small></div><button type="button" data-as-x aria-label="Cerrar el asistente"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="{ILP["close"]}"/></svg></button></header>
+  <header>{il("bot", "ic", "")}<div><b>Asistente del portal</b><small>Respuestas automáticas con la información del centro</small></div><button type="button" data-as-x aria-label="Cerrar el asistente">{il("close", "ic", "")}</button></header>
   <div class="as-log" aria-live="polite" tabindex="0" aria-label="Conversación"></div>
   <form><input type="text" maxlength="200" placeholder="Escribe tu pregunta" aria-label="Escribe tu pregunta" autocomplete="off"><button type="submit" aria-label="Enviar">{il("send", "ic", "")}</button></form>
   <p class="as-n">No escribas datos personales, notas ni contraseñas.</p>
@@ -337,7 +338,7 @@ def page(path, title, body, *, cur='', desc='', image='', kind='website', extra_
     quick = ''.join(f'<li><a href="{e(href_quick(q["href"]))}">{e(q["label"])}</a></li>' for q in S.get('quick', []))
     ext = ''.join(f'<li><a href="{e(l["url"])}" rel="noopener" target="_blank">{e(l["label"])}</a></li>' for l in D.get('links', []))
     doc = f'''<!doctype html>
-<html lang="es-DO" class="{dict(ilustrado="t-il", clasico="t-cl", academico="t-ac")[DISENO]}">
+<html lang="es-DO" class="{dict(ilustrado="t-il", clasico="t-cl", academico="t-ac", elegante="t-el")[DISENO_PAG]}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -363,9 +364,9 @@ def page(path, title, body, *, cur='', desc='', image='', kind='website', extra_
 <link rel="manifest" href="{u("manifest.webmanifest")}">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400..700;1,400..600&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500;1,9..144,600&family=Libre+Franklin:wght@600;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400..700;1,400..600&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400..600&family=Libre+Franklin:wght@600;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{u("assets/site.css")}?v={VER}">
-<script>(function(m){{if(m){{var c=document.documentElement.classList;c.remove('t-il','t-cl','t-ac');c.add('t-'+{{clasico:'cl',ilustrado:'il',academico:'ac'}}[m[1]])}}}})(location.search.match(/[?&]diseno=(clasico|ilustrado|academico)/));try{{var p=JSON.parse(localStorage.getItem('jpd-a11y')||'{{}}');if(p.big)document.documentElement.classList.add('big');if(p.hc)document.documentElement.classList.add('hc')}}catch(e){{}}</script>
+<script>(function(m){{if(m){{var c=document.documentElement.classList;c.remove('t-il','t-cl','t-ac','t-el');c.add('t-'+{{clasico:'cl',ilustrado:'il',academico:'ac',elegante:'el'}}[m[1]])}}}})(location.search.match(/[?&]diseno=(clasico|ilustrado|academico|elegante)/));try{{var p=JSON.parse(localStorage.getItem('jpd-a11y')||'{{}}');if(p.big)document.documentElement.classList.add('big');if(p.hc)document.documentElement.classList.add('hc')}}catch(e){{}}</script>
 {extra_head}
 </head>
 <body data-base="{BASE}">
@@ -446,6 +447,7 @@ def page(path, title, body, *, cur='', desc='', image='', kind='website', extra_
 </html>'''
     dst = OUT / path / 'index.html' if not path.endswith('.html') else OUT / path
     dst.parent.mkdir(parents=True, exist_ok=True)
+    doc = doc.replace('<a class="skip"', bloque(doc) + '\n<a class="skip"', 1)
     doc = con_csp(doc, 'acceso' if path == 'acceso/' else 'publica')
     dst.write_text(doc, encoding='utf-8')
     SITEMAP.append(path)
@@ -547,7 +549,7 @@ ACCESS = [('grad', 'Estudiantes', 'Consulta tus calificaciones y recibe los mens
 
 
 def access_cards():
-    return ''.join(f'''<a class="acc-card" href="{u("acceso/")}#{slug(t)}"><span class="acc-ic">{ic(i)}</span><b>{e(t)}</b><small>{e(d)}</small><span class="acc-go">Ingresar {ic("arrow")}</span></a>''' for i, t, d in ACCESS)
+    return ''.join(f'''<a class="acc-card" href="{u("acceso/")}#{slug(t)}"><span class="acc-ic">{ic(i, "ic nil")}{il({"Estudiantes": "grad", "Familias": "family", "Docentes": "teacher"}.get(t, "admin"))}</span><b>{e(t)}</b><small>{e(d)}</small><span class="acc-go">Ingresar {ic("arrow")}</span></a>''' for i, t, d in ACCESS)
 
 
 def access_section():
@@ -868,12 +870,19 @@ def build_index():
     st = ''.join(f'<div class="stat">{ich(stat_ic(lbl))}<b data-count="{n}">{n}</b><span>{e(lbl)}</span></div>' for n, lbl in stats())
     statband = f'<section class="statband" aria-label="El centro en cifras"><div class="wrap">{st}</div></section>' if st else ''
     vids = f'''<section class="band dark" id="videos"><div class="wrap">{head("Videos", "Míralo en <em>movimiento</em>", "Actividades, proyectos y momentos de nuestra comunidad educativa.", f'<a class="link light" href="{u("videos/")}">Todos los videos {ic("arrow")}</a>')}<div class="vgrid">{''.join(video_card(v) for v in VIDEOS[:3])}</div></div></section>''' if VIDEOS else ''
-    if DISENO == 'ilustrado':   # hoy en el centro → quiénes somos → qué se estudia e inscripción → vida escolar → ayuda y contacto
-        body = hero + itiles + panels + birthday_section() + efem + welcome + about + statband + facts + ribbon + quick + oferta + two + honor_home() + logros + news + vids + gal + testi_section() + access_section() + faqs + contact
-    else:
-        body = hero + itiles + panels + facts + ribbon + quick + birthday_section() + efem + welcome + about + statband + honor_home() + logros + oferta + news + vids + gal + testi_section() + access_section() + two + faqs + contact
+    def orden(d):
+        if d in ('ilustrado', 'elegante'):   # hoy en el centro → quiénes somos → qué se estudia e inscripción → vida escolar → ayuda y contacto
+            return hero + itiles + panels + birthday_section() + news + efem + welcome + about + statband + facts + ribbon + quick + oferta + two + honor_home() + logros + vids + gal + testi_section() + access_section() + faqs + contact
+        return hero + itiles + panels + facts + ribbon + quick + birthday_section() + efem + welcome + about + statband + honor_home() + logros + oferta + news + vids + gal + testi_section() + access_section() + two + faqs + contact
+    body = orden(DISENO)
     page('', S['name'], body, cur='', extra_head=extra, full_title=f'{S["name"]} | Quisqueya, San Pedro de Macorís',
          desc=f'Sitio oficial del {S["name"]}, centro educativo público de Quisqueya, San Pedro de Macorís (Distrito 05-08, MINERD). Bachillerato técnico, noticias, calendario escolar, inscripciones y contacto.')
+    global DISENO_PAG   # vista previa de cada diseño para el panel; no sale en buscadores ni en el mapa del sitio
+    for d in ('ilustrado', 'elegante', 'academico', 'clasico'):
+        DISENO_PAG = d
+        page(f'vista/{d}/', S['name'], orden(d), cur='', extra_head=NOINDEX)
+        SITEMAP.remove(f'vista/{d}/')
+    DISENO_PAG = DISENO
 
 
 def build_news():
@@ -1034,7 +1043,7 @@ def build_access():
   <li>{ic("doc")}<span><b>Conectado</b>Las notas provienen del Registro Digital que los docentes trabajan en OneDrive.</span></li></ul>
 </div></section>
 <script src="{u("assets/vendor/supabase.js")}?v={VER}" defer></script>
-<script>window.JPD_IC={json.dumps({k: ILP[k] for k in PRIV_IC})}</script>
+<script>window.JPD_IC={json.dumps({k: dentro(k) for k in PRIV_IC})}</script>
 <script src="{u("assets/acceso.js")}?v={VER}" defer></script>'''
     page('acceso/', 'Acceso institucional', body, cur='acceso/', crumbs=[('Acceso institucional', '')], desc='Área privada del Politécnico Juan Pablo Duarte y Díez para estudiantes, familias, docentes y personal.')
 
