@@ -27,16 +27,19 @@ except Exception:
 if os.environ.get('HOY'):  # para probar otra fecha: HOY=2027-02-27 python3 build.py
     TODAY = datetime.date.fromisoformat(os.environ['HOY'])
 import efemerides as EFM
+import frases as FRA
 from iconos import svg as il, chip as ich, fino, bloque, dentro
 EF = EFM.Efemerides(TODAY)
+FR = FRA.Frases(D.get('phrases', []), S.get('fraseModo') or 'todas')
+FRASE = S.get('frase') != 'no'   # se oculta desde el panel, «Personalización»
 MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto',
        'septiembre', 'octubre', 'noviembre', 'diciembre']
 MESC = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic']
 KIND = {'clases': 'Clases', 'feriado': 'Feriado sin docencia', 'receso': 'Receso escolar',
         'calificaciones': 'Entrega de calificaciones', 'evaluacion': 'Evaluaciones', 'otro': 'Calendario escolar'}
-DISENO = S.get('design') if S.get('design') in ('clasico', 'academico', 'elegante') else 'ilustrado'   # se elige en el panel, «Personalización»
+DISENO = S.get('design') if S.get('design') in ('clasico', 'academico', 'elegante', 'bandera') else 'ilustrado'   # se elige en el panel, «Personalización»
 DISENO_PAG = DISENO
-KICK = {'Mensaje de la dirección': 'quote', 'Nuestra historia': 'history', 'Orgullo duartiano': 'trophy', 'Oferta académica': 'grad', 'Actualidad': 'mega',
+KICK = {'Mensaje de la dirección': 'quote', 'Nuestra historia': 'history', 'Orgullo duartiano': 'trophy', 'Frase del día': 'quote', 'Oferta académica': 'grad', 'Actualidad': 'mega',
         'Galería': 'photo', 'Videos': 'play', 'Agenda': 'cal', 'Admisiones': 'form', 'Contacto': 'pin', 'Familias y estudiantes': 'help',
         'Voces de nuestra comunidad': 'chat', 'Plataforma JPD Digital': 'pc', 'Año escolar': 'cal', 'Calendario escolar': 'cal', 'Nuestra gente': 'team', 'Documentos': 'folder', 'Error 404': 'compass'}
 VAL_IC = {'respeto': 'respeto', 'amor': 'amor', 'equidad': 'equidad', 'oportunidad': 'oportunidad', 'responsabilidad': 'responsabilidad', 'calidad': 'calidad', 'innovacion': 'innovacion', 'solidaridad': 'solidaridad'}
@@ -338,7 +341,7 @@ def page(path, title, body, *, cur='', desc='', image='', kind='website', extra_
     quick = ''.join(f'<li><a href="{e(href_quick(q["href"]))}">{e(q["label"])}</a></li>' for q in S.get('quick', []))
     ext = ''.join(f'<li><a href="{e(l["url"])}" rel="noopener" target="_blank">{e(l["label"])}</a></li>' for l in D.get('links', []))
     doc = f'''<!doctype html>
-<html lang="es-DO" class="{dict(ilustrado="t-il", clasico="t-cl", academico="t-ac", elegante="t-el")[DISENO_PAG]}">
+<html lang="es-DO" class="{dict(ilustrado="t-il", clasico="t-cl", academico="t-ac", elegante="t-el", bandera="t-ac t-ba")[DISENO_PAG]}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -366,7 +369,7 @@ def page(path, title, body, *, cur='', desc='', image='', kind='website', extra_
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400..700;1,400..600&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Fraunces:ital,opsz,wght@0,9..144,400..600;1,9..144,400..600&family=Libre+Franklin:wght@600;700;800&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{u("assets/site.css")}?v={VER}">
-<script>(function(m){{if(m){{var c=document.documentElement.classList;c.remove('t-il','t-cl','t-ac','t-el');c.add('t-'+{{clasico:'cl',ilustrado:'il',academico:'ac',elegante:'el'}}[m[1]])}}}})(location.search.match(/[?&]diseno=(clasico|ilustrado|academico|elegante)/));try{{var p=JSON.parse(localStorage.getItem('jpd-a11y')||'{{}}');if(p.big)document.documentElement.classList.add('big');if(p.hc)document.documentElement.classList.add('hc')}}catch(e){{}}</script>
+<script>(function(m){{if(m){{var c=document.documentElement.classList;c.remove('t-il','t-cl','t-ac','t-el','t-ba');c.add('t-'+{{clasico:'cl',ilustrado:'il',academico:'ac',elegante:'el',bandera:'ac'}}[m[1]]);if(m[1]=='bandera')c.add('t-ba')}}}})(location.search.match(/[?&]diseno=(clasico|ilustrado|academico|elegante|bandera)/));try{{var p=JSON.parse(localStorage.getItem('jpd-a11y')||'{{}}');if(p.big)document.documentElement.classList.add('big');if(p.hc)document.documentElement.classList.add('hc')}}catch(e){{}}</script>
 {extra_head}
 </head>
 <body data-base="{BASE}">
@@ -414,7 +417,7 @@ def page(path, title, body, *, cur='', desc='', image='', kind='website', extra_
       {f'<li>{ic("mail")}<a href="mailto:{e(S["email"])}">{e(S["email"])}</a></li>' if S.get("email") else ''}
       <li>{ic("clock")}<span>{e(S.get("hours", ""))}</span></li>
     </ul></div>
-    <div><h2>Accesos rápidos</h2><ul>{quick}<li><a href="{u("videos/")}">Videos</a></li><li><a href="{u("acceso/")}">Acceso institucional</a></li><li><a href="{u("efemerides/")}">Efemérides</a></li><li><a href="{u("equipo/")}">Nuestro equipo</a></li>{f'<li><a href="{u("cuadro-de-honor/")}">Cuadro de honor</a></li>' if HONORS else ""}</ul></div>
+    <div><h2>Accesos rápidos</h2><ul>{quick}<li><a href="{u("videos/")}">Videos</a></li><li><a href="{u("acceso/")}">Acceso institucional</a></li><li><a href="{u("efemerides/")}">Efemérides</a></li>{f'<li><a href="{u("frases/")}">Frase del día</a></li>' if FRASE else ""}<li><a href="{u("equipo/")}">Nuestro equipo</a></li>{f'<li><a href="{u("cuadro-de-honor/")}">Cuadro de honor</a></li>' if HONORS else ""}</ul></div>
     <div><h2>Enlaces de interés</h2><ul>{ext}</ul></div>
   </div>
   <div class="foot-bar"><div class="wrap">
@@ -863,7 +866,7 @@ def build_index():
                "alternateName": [S['name'], "Politécnico Juan Pablo Duarte", "Politécnico JPD"], "url": site_abs,
                "inLanguage": "es-DO", "publisher": {"@id": site_abs + "#centro"}}
     extra = ''.join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in (ld_org, ld_site))
-    efem = EFM.home_section(EF, u, ic)
+    efem = (FRA.seccion(FR, TODAY, u, ic, ich) if FRASE else '') + EFM.home_section(EF, u, ic)
     ribbon_items = [p['name'] for p in D.get('programs', [])] + S.get('values', [])
     ribbon_one = ''.join(f'<span>{e(t)}</span>' for t in ribbon_items)
     ribbon = f'<div class="ribbon" aria-hidden="true"><div class="ribbon-track">{ribbon_one}{ribbon_one}</div></div>' if ribbon_items else ''
@@ -871,14 +874,14 @@ def build_index():
     statband = f'<section class="statband" aria-label="El centro en cifras"><div class="wrap">{st}</div></section>' if st else ''
     vids = f'''<section class="band dark" id="videos"><div class="wrap">{head("Videos", "Míralo en <em>movimiento</em>", "Actividades, proyectos y momentos de nuestra comunidad educativa.", f'<a class="link light" href="{u("videos/")}">Todos los videos {ic("arrow")}</a>')}<div class="vgrid">{''.join(video_card(v) for v in VIDEOS[:3])}</div></div></section>''' if VIDEOS else ''
     def orden(d):
-        if d in ('ilustrado', 'elegante'):   # hoy en el centro → quiénes somos → qué se estudia e inscripción → vida escolar → ayuda y contacto
+        if d in ('ilustrado', 'elegante', 'bandera'):   # hoy en el centro → quiénes somos → qué se estudia e inscripción → vida escolar → ayuda y contacto
             return hero + itiles + panels + birthday_section() + news + efem + welcome + about + statband + facts + ribbon + quick + oferta + two + honor_home() + logros + vids + gal + testi_section() + access_section() + faqs + contact
         return hero + itiles + panels + facts + ribbon + quick + birthday_section() + efem + welcome + about + statband + honor_home() + logros + oferta + news + vids + gal + testi_section() + access_section() + two + faqs + contact
     body = orden(DISENO)
     page('', S['name'], body, cur='', extra_head=extra, full_title=f'{S["name"]} | Quisqueya, San Pedro de Macorís',
          desc=f'Sitio oficial del {S["name"]}, centro educativo público de Quisqueya, San Pedro de Macorís (Distrito 05-08, MINERD). Bachillerato técnico, noticias, calendario escolar, inscripciones y contacto.')
     global DISENO_PAG   # vista previa de cada diseño para el panel; no sale en buscadores ni en el mapa del sitio
-    for d in ('ilustrado', 'elegante', 'academico', 'clasico'):
+    for d in ('ilustrado', 'elegante', 'bandera', 'academico', 'clasico'):
         DISENO_PAG = d
         page(f'vista/{d}/', S['name'], orden(d), cur='', extra_head=NOINDEX)
         SITEMAP.remove(f'vista/{d}/')
@@ -1100,6 +1103,7 @@ def build_ayuda():
         ['Fotos y videos', 'foto fotos galeria album albumes video videos imagen imagenes', 'Las fotos de las actividades están en la Galería y los videos en su propia página.', [['Ver galería', u('galeria/')], ['Ver videos', u('videos/')]]],
         ['Recursos', 'recurso recursos descargar guia guias formulario formularios circular pdf material', 'Los documentos y enlaces útiles del centro se publican en Recursos.', [['Ver recursos', u('recursos/')]]],
         ['Efemérides', 'efemeride efemerides conmemora celebra', 'Cada día publicamos la efeméride del calendario escolar.', [['Ver efemérides', u('efemerides/')]]],
+        *([['Frase del día', 'frase frases versiculo biblia motivacion cita pensamiento', 'Cada día publicamos un versículo, una cita o una frase del centro, lista para compartir.', [['Ver la frase de hoy', u('frases/')]]]] if FRASE else []),
         ['Letra y contraste', 'letra grande contraste accesibilidad leer vista tamano', 'Arriba, en «Accesibilidad», puedes agrandar la letra o activar el alto contraste.', []],
         ['Necesito ayuda personal', 'acoso bullying maltrato violencia agreden pegan amenaza miedo triste deprimido suicidio morir matarme abuso', 'Lo que cuentas es importante y no tienes que resolverlo a solas. Habla hoy con un adulto de confianza o con el equipo de orientación del centro. Si hay peligro ahora mismo, llama al 9-1-1.', [con]],
     ]
@@ -1147,7 +1151,7 @@ def main():
         shutil.rmtree(OUT)
     OUT.mkdir()
     h = hashlib.sha1()
-    for f in ('assets/site.css', 'assets/site.js', 'assets/sw.js', 'assets/acceso.js', 'assets/ayuda.js', 'admin/index.html', 'assets/vendor/xlsx.full.min.js', 'iconos.py', 'data/site.json', 'data/efemerides.json', 'build.py', 'efemerides.py'):
+    for f in ('assets/site.css', 'assets/site.js', 'assets/sw.js', 'assets/acceso.js', 'assets/ayuda.js', 'admin/index.html', 'assets/vendor/xlsx.full.min.js', 'iconos.py', 'data/site.json', 'data/efemerides.json', 'data/frases.json', 'frases.py', 'build.py', 'efemerides.py'):
         h.update((ROOT / f).read_bytes())
     VER = h.hexdigest()[:8]
     shutil.copytree(ROOT / 'assets', OUT / 'assets', ignore=shutil.ignore_patterns('sw.js'))
@@ -1162,6 +1166,8 @@ def main():
     build_index(); build_news(); build_gallery(); build_calendar(); build_staff(); build_honors(); build_resources(); build_videos(); build_access(); build_404()
     logo = ROOT / 'img' / img_name(S.get('logo')) if img_name(S.get('logo')) and not img_name(S.get('logo')).startswith('http') else None
     EFM.build_pages(EF, page, u, ic, OUT, logo, (URL.replace('https://', '') if URL else 'politecnicojpd.github.io'), absu)
+    if FRASE:
+        FRA.construir(FR, TODAY, page, u, ic, ich, OUT, logo, fdate)
     build_extras()
     print(f'Sitio generado en {OUT} · {len(SITEMAP)} páginas · {len(IMG_OK)} fotos en uso · versión {VER}')
 
