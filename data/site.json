@@ -116,7 +116,7 @@
    "23 | Secciones",
    "27 | Aulas"
   ],
-  "design": "academico"
+  "design": "bandera"
  },
  "programs": [
   {
@@ -1030,5 +1030,6 @@
   "base": "/",
   "url": "https://politecnicojpd.github.io"
  },
- "videos": []
+ "videos": [],
+ "phrases": []
 }
