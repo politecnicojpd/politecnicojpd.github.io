@@ -20,7 +20,7 @@
   /* Icono del diseño ilustrado (oculto en el clásico) */
   var IC = { inicio: 'home', usuarios: 'users', solicitudes: 'userplus', estudiantes: 'report', consulta: 'grad', cumples: 'cake', mias: 'grad', tutores: 'family', mensajes: 'inbox', chat: 'chat', visitas: 'chart', config: 'admin', bitacora: 'log', perfil: 'user',
     news: 'news', events: 'star', calendar: 'cal', albums: 'photo', videos: 'play', honors: 'medal', testimonials: 'quote', docs: 'folder', programs: 'book', staff: 'team', birthdays: 'cake', faq: 'help', admissions: 'form', links: 'web', site: 'school', tema: 'palette' };
-  function ico(k) { var d = (window.JPD_IC || {})[IC[k] || k]; return d ? '<svg class="ic il" viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>' : ''; }
+  function ico(k) { var d = (window.JPD_IC || {})[IC[k] || k]; return d ? '<svg class="ic il" viewBox="0 0 256 256" aria-hidden="true">' + d + '</svg>' : ''; }
   function toast(msg, bad) {
     var t = document.createElement('div'); t.className = 'jp-toast' + (bad ? ' bad' : ''); t.textContent = msg;
     document.body.appendChild(t); setTimeout(function () { t.classList.add('in'); }, 10);
