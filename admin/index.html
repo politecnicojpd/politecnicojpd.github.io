@@ -167,6 +167,9 @@ var SECTIONS={
   testimonials:{label:'Testimonios',list:'testimonials',title:'name',sub:function(x){return (x.auth==='si'?'':'SIN PUBLICAR: falta autorización · ')+(x.kind||'')},pic:function(x){return x.img},
     add:function(){return{id:'t'+rid(),name:'',kind:'Familia',detail:'',quote:'',img:'',auth:''}},
     fields:[['name','Nombre','text',{req:1}],['auth','¿Autorizó publicar su testimonio?','select',{opts:[['','No o pendiente (no aparece en la página)'],['si','Sí']],help:'Si es menor de edad, la autorización es de su padre, madre o tutor. Consíguela antes de guardar.'}],['kind','Quién es','select',{opts:[['Familia','Familia'],['Estudiante','Estudiante'],['Egresado','Egresado'],['Egresada','Egresada']]}],['detail','Detalle','text',{help:'Por ejemplo: madre de un estudiante de 4.º, o promoción 2026.'}],['quote','Testimonio','textarea',{rows:5,req:1,help:'Sus propias palabras. Dos o tres frases. En la portada aparecen los primeros 6.'}],['img','Foto','photo',{help:'Opcional.'}]]},
+  phrases:{label:'Frase del día',list:'phrases',title:'text',sub:function(x){return (x.date?'Se publica el '+x.date:'En rotación')+' · '+(x.author||'Politécnico JPD')},
+    add:function(){return{id:'f'+rid(),text:'',author:'',kind:'jpd',date:''}},
+    fields:[['text','Frase','textarea',{rows:3,req:1,help:'Breve: hasta unas 25 palabras se lee mejor. El portal ya trae un banco de frases que cambia solo cada día; aquí agregas las tuyas.'}],['kind','Tipo','select',{opts:[['jpd','Frase del Politécnico'],['cita','Cita de un autor'],['versiculo','Versículo bíblico']]}],['author','Autor o cita bíblica','text',{help:'Por ejemplo: Salomé Ureña, o Salmo 23:1. Si lo dejas vacío aparece «Politécnico JPD».'}],['date','Fecha','date',{help:'Opcional. Con fecha se publica ese día; sin fecha entra en la rotación.'}]]},
   faq:{label:'Preguntas frecuentes',list:'faq',title:'q',sub:function(x){return x.a||''},
     add:function(){return{id:'q'+rid(),q:'',a:''}},
     fields:[['q','Pregunta','text',{req:1}],['a','Respuesta','textarea',{rows:4}]]},
@@ -174,9 +177,11 @@ var SECTIONS={
     add:function(){return{label:'',url:''}},
     fields:[['label','Nombre','text',{req:1}],['url','Dirección','url']]},
   admissions:{label:'Inscripciones',obj:'admissions',fields:[['note','Aviso destacado','textarea',{rows:3}],['steps','Pasos (uno por línea)','lines'],['docs','Documentos requeridos (uno por línea)','lines']]},
-  tema:{label:'Personalización',obj:'site',intro:'Mira cada diseño antes de elegirlo, sin cambiar nada: <a href="../vista/ilustrado/" target="_blank" rel="noopener">ver Ilustrado ↗</a> · <a href="../vista/elegante/" target="_blank" rel="noopener">ver Elegante ↗</a> · <a href="../vista/academico/" target="_blank" rel="noopener">ver Académico ↗</a> · <a href="../vista/clasico/" target="_blank" rel="noopener">ver Clásico ↗</a>',fields:[
-    ['design','Diseño de la página','select',{opts:[['ilustrado','Ilustrado (con iconos)'],['elegante','Elegante (clásico con iconos finos)'],['academico','Académico (institucional y sobrio)'],['clasico','Clásico (el diseño anterior)']],help:'Cambia cómo la ve todo el público. Puedes volver a cualquiera de los otros cuando quieras: el contenido no se pierde. El cambio tarda 1 o 2 minutos en publicarse.'}],
+  tema:{label:'Personalización',obj:'site',intro:'Mira cada diseño antes de elegirlo, sin cambiar nada: <a href="../vista/ilustrado/" target="_blank" rel="noopener">ver Ilustrado ↗</a> · <a href="../vista/elegante/" target="_blank" rel="noopener">ver Elegante ↗</a> · <a href="../vista/academico/" target="_blank" rel="noopener">ver Académico ↗</a> · <a href="../vista/bandera/" target="_blank" rel="noopener">ver Académico Bandera ↗</a> · <a href="../vista/clasico/" target="_blank" rel="noopener">ver Clásico ↗</a>',fields:[
+    ['design','Diseño de la página','select',{opts:[['ilustrado','Ilustrado (con iconos)'],['elegante','Elegante (clásico con iconos finos)'],['academico','Académico (institucional y sobrio)'],['bandera','Académico Bandera (iconos, color y movimiento)'],['clasico','Clásico (el diseño anterior)']],help:'Cambia cómo la ve todo el público. Puedes volver a cualquiera de los otros cuando quieras: el contenido no se pierde. El cambio tarda 1 o 2 minutos en publicarse.'}],
     ['assistant','Asistente de ayuda','select',{opts:[['si','Visible'],['no','Oculto']],help:'El botón «Ayuda» que responde preguntas con la información del portal.'}],
+    ['frase','Frase del día','select',{opts:[['si','Visible'],['no','Oculta']]}],
+    ['fraseModo','Qué frases se publican','select',{opts:[['todas','Versículos, citas y frases del centro'],['sin-versiculos','Solo citas y frases del centro'],['versiculos','Solo versículos']]}],
     ['slogan','Lema de la portada','text'],
     ['heroImgs','Fotos de la portada','hero',{help:'Fotos grandes que rotan al inicio. Escribe una descripción breve para cada una.'}]]},
   site:{label:'Datos del centro',obj:'site',fields:[
@@ -189,7 +194,7 @@ var SECTIONS={
     ['address','Dirección','text'],['phone','Teléfono','text'],['email','Correo','text'],['hours','Horario','text'],['facebook','Página de Facebook','url'],['mapUrl','Enlace de Google Maps','url'],['calUrl','Calendario oficial del MINERD (PDF)','url'],
     ['motto','Frase del pie de página','text'],['mottoBy','Autor de la frase','text'],['modality','Modalidad','text'],['sector','Sector','text'],['regional','Regional','text'],['district','Distrito','text']]}
 };
-var ORDER=['tema','news','events','calendar','albums','videos','honors','testimonials','docs','programs','staff','faq','admissions','links','site'];
+var ORDER=['tema','news','events','calendar','albums','videos','honors','testimonials','phrases','docs','programs','staff','faq','admissions','links','site'];
 
 /* ---------- inicio de sesión ---------- */
 function start(tok,remember){
@@ -203,7 +208,7 @@ function start(tok,remember){
     return gh(DATA);
   }).then(function(j){
     SHA=j.sha;ORIG=b64dec(j.content);D=JSON.parse(ORIG);
-    ['news','events','calendar','albums','videos','honors','testimonials','docs','programs','staff','faq','links'].forEach(function(k){D[k]=D[k]||[]});
+    ['news','events','calendar','albums','videos','honors','testimonials','phrases','docs','programs','staff','faq','links'].forEach(function(k){D[k]=D[k]||[]});
     D.admissions=D.admissions||{steps:[],docs:[]};D.site.alert=D.site.alert||{text:'',url:'',until:''};
     if(remember){try{localStorage.setItem('jpd-admin-token',tok)}catch(e){}}else{try{sessionStorage.setItem('jpd-admin-token',tok)}catch(e){}}
     $('#login').hidden=true;$('#main').hidden=false;$('#bar').hidden=false;$('#logout').hidden=false;
