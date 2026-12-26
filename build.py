@@ -280,13 +280,15 @@ def ic(name, cls='ic'):
 NAV = [('', 'Inicio'), ('#nosotros', 'Nosotros'), ('#oferta', 'Oferta académica'), ('noticias/', 'Noticias'),
        ('galeria/', 'Galería'), ('calendario/', 'Calendario'), ('recursos/', 'Recursos'), ('#contacto', 'Contacto')]
 
+NAV_IC = {'': 'home', '#nosotros': 'school', '#oferta': 'grad', 'noticias/': 'news', 'galeria/': 'photo', 'calendario/': 'cal', 'recursos/': 'folder', '#contacto': 'mail'}
+
 
 def nav_html(cur):
     out = []
     for p, label in NAV:
         h = u('') + p if p.startswith('#') else u(p)
         on = ' aria-current="page"' if (p == cur) else ''
-        out.append(f'<a href="{h}"{on}>{il("home") if not p else ""}{label}</a>')
+        out.append(f'<a href="{h}"{on}>{il(NAV_IC.get(p, "star"))}{label}</a>')
     return ''.join(out)
 
 
@@ -417,7 +419,7 @@ def page(path, title, body, *, cur='', desc='', image='', kind='website', extra_
       {f'<li>{ic("mail")}<a href="mailto:{e(S["email"])}">{e(S["email"])}</a></li>' if S.get("email") else ''}
       <li>{ic("clock")}<span>{e(S.get("hours", ""))}</span></li>
     </ul></div>
-    <div><h2>Accesos rápidos</h2><ul>{quick}<li><a href="{u("videos/")}">Videos</a></li><li><a href="{u("acceso/")}">Acceso institucional</a></li><li><a href="{u("efemerides/")}">Efemérides</a></li>{f'<li><a href="{u("frases/")}">Frase del día</a></li>' if FRASE else ""}<li><a href="{u("equipo/")}">Nuestro equipo</a></li>{f'<li><a href="{u("cuadro-de-honor/")}">Cuadro de honor</a></li>' if HONORS else ""}</ul></div>
+    <div><h2>Accesos rápidos</h2><ul>{quick}<li><a href="{u("videos/")}">Videos</a></li><li><a href="{u("acceso/")}">Acceso institucional</a></li><li><a href="{u("efemerides/")}">Efemérides</a></li><li><a href="{u("equipo/")}">Nuestro equipo</a></li>{f'<li><a href="{u("cuadro-de-honor/")}">Cuadro de honor</a></li>' if HONORS else ""}</ul></div>
     <div><h2>Enlaces de interés</h2><ul>{ext}</ul></div>
   </div>
   <div class="foot-bar"><div class="wrap">
@@ -866,7 +868,7 @@ def build_index():
                "alternateName": [S['name'], "Politécnico Juan Pablo Duarte", "Politécnico JPD"], "url": site_abs,
                "inLanguage": "es-DO", "publisher": {"@id": site_abs + "#centro"}}
     extra = ''.join(f'<script type="application/ld+json">{json.dumps(x, ensure_ascii=False)}</script>' for x in (ld_org, ld_site))
-    efem = (FRA.seccion(FR, TODAY, u, ic, ich) if FRASE else '') + EFM.home_section(EF, u, ic)
+    efem = (FRA.seccion(FR, TODAY, il) if FRASE else '') + EFM.home_section(EF, u, ic)
     ribbon_items = [p['name'] for p in D.get('programs', [])] + S.get('values', [])
     ribbon_one = ''.join(f'<span>{e(t)}</span>' for t in ribbon_items)
     ribbon = f'<div class="ribbon" aria-hidden="true"><div class="ribbon-track">{ribbon_one}{ribbon_one}</div></div>' if ribbon_items else ''
@@ -1103,7 +1105,7 @@ def build_ayuda():
         ['Fotos y videos', 'foto fotos galeria album albumes video videos imagen imagenes', 'Las fotos de las actividades están en la Galería y los videos en su propia página.', [['Ver galería', u('galeria/')], ['Ver videos', u('videos/')]]],
         ['Recursos', 'recurso recursos descargar guia guias formulario formularios circular pdf material', 'Los documentos y enlaces útiles del centro se publican en Recursos.', [['Ver recursos', u('recursos/')]]],
         ['Efemérides', 'efemeride efemerides conmemora celebra', 'Cada día publicamos la efeméride del calendario escolar.', [['Ver efemérides', u('efemerides/')]]],
-        *([['Frase del día', 'frase frases versiculo biblia motivacion cita pensamiento', 'Cada día publicamos un versículo, una cita o una frase del centro, lista para compartir.', [['Ver la frase de hoy', u('frases/')]]]] if FRASE else []),
+        *([['Frase del día', 'frase frases versiculo biblia motivacion cita pensamiento', 'Cada día publicamos un versículo, una cita o una frase del centro.', [['Ver la frase de hoy', u('') + '#frase']]]] if FRASE else []),
         ['Letra y contraste', 'letra grande contraste accesibilidad leer vista tamano', 'Arriba, en «Accesibilidad», puedes agrandar la letra o activar el alto contraste.', []],
         ['Necesito ayuda personal', 'acoso bullying maltrato violencia agreden pegan amenaza miedo triste deprimido suicidio morir matarme abuso', 'Lo que cuentas es importante y no tienes que resolverlo a solas. Habla hoy con un adulto de confianza o con el equipo de orientación del centro. Si hay peligro ahora mismo, llama al 9-1-1.', [con]],
     ]
@@ -1167,7 +1169,7 @@ def main():
     logo = ROOT / 'img' / img_name(S.get('logo')) if img_name(S.get('logo')) and not img_name(S.get('logo')).startswith('http') else None
     EFM.build_pages(EF, page, u, ic, OUT, logo, (URL.replace('https://', '') if URL else 'politecnicojpd.github.io'), absu)
     if FRASE:
-        FRA.construir(FR, TODAY, page, u, ic, ich, OUT, logo, fdate)
+        FRA.construir(FR, TODAY, il, OUT)
     build_extras()
     print(f'Sitio generado en {OUT} · {len(SITEMAP)} páginas · {len(IMG_OK)} fotos en uso · versión {VER}')
 
