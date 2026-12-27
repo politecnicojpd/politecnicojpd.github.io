@@ -63,8 +63,8 @@
   /* ---------- inicio de sesión ---------- */
   function renderLogin(msg) {
     root.innerHTML = '<div class="jp-login"><div class="jp-login-card">' +
-      '<h2>Iniciar sesión</h2>' +
-      '<form id="jp-f" novalidate><label for="jp-mail">Correo institucional</label><input id="jp-mail" type="email" autocomplete="username" placeholder="nombre.apellido@docente.edu.do" required>' +
+      '<h2>Iniciar sesión</h2><div id="jp-al" class="jp-al" role="alert" tabindex="-1" hidden></div>' +
+      '<form id="jp-f" novalidate><label for="jp-mail">Correo institucional</label><input id="jp-mail" type="email" autocomplete="username" placeholder="nombre.apellido@docente.edu.do" aria-describedby="jp-mail-h" required><small class="jp-hint" id="jp-mail-h">Escríbelo completo, con la @ y sin espacios.</small>' +
       '<label for="jp-pw" class="sp">Contraseña</label><span class="jp-pw"><input id="jp-pw" type="password" autocomplete="current-password"><button type="button" id="jp-eye" aria-pressed="false">Mostrar</button></span>' +
       '<button class="btn" type="submit">Entrar</button></form><p class="jp-right"><button type="button" class="link" id="jp-rec">¿Olvidaste tu contraseña?</button></p>' +
       '<p class="jp-msg" role="status">' + (msg || '') + '</p>' +
@@ -74,28 +74,52 @@
     $('#jp-eye').addEventListener('click', function () { var i = $('#jp-pw'), v = i.type === 'password'; i.type = v ? 'text' : 'password'; this.textContent = v ? 'Ocultar' : 'Mostrar'; this.setAttribute('aria-pressed', v); });
     $('#jp-rec').addEventListener('click', function () { recover($('#jp-mail').value.trim()); });
     $('#jp-ask').addEventListener('click', function () { requestForm($('#jp-mail').value.trim()); });
+    var al = $('#jp-al'), COMO = '<ul><li>En «Correo institucional», escribe completo el correo que registraste en el centro: <b>nombre.apellido@docente.edu.do</b> (es un ejemplo).</li><li>Sin espacios ni tildes, y con la @ y lo que va después.</li><li>Pulsa «Enviarme el enlace» y abre tu correo: te llegará un enlace y un código para entrar. Dentro, crea tu contraseña en «Mi perfil».</li></ul>';
+    function limpia() { al.hidden = true; al.innerHTML = ''; ['#jp-mail', '#jp-pw'].forEach(function (q) { $(q).removeAttribute('aria-invalid'); }); $('.jp-msg').textContent = ''; }
+    /* Aviso en recuadro: qué pasó y, si hace falta, cómo entrar por primera vez */
+    function alerta(titulo, texto, campos, primera) {
+      limpia();
+      al.innerHTML = '<p class="jp-al-t">' + esc(titulo) + '</p>' + (texto ? '<p>' + esc(texto) + '</p>' : '') +
+        (primera ? '<div class="jp-al-p"><p><b>¿Es tu primera vez o no tienes contraseña?</b></p>' + COMO + '<div class="jp-actions"><button type="button" class="btn" data-a="link">Enviarme el enlace</button>' + (primera === 'clave' ? '<button type="button" class="link" data-a="rec">Olvidé mi contraseña</button>' : '') + '</div></div>' : '');
+      al.hidden = false; campos.forEach(function (q) { $(q).setAttribute('aria-invalid', 'true'); });
+      $$('[data-a]', al).forEach(function (b) { b.addEventListener('click', function () { if (b.dataset.a === 'rec') recover($('#jp-mail').value.trim()); else enlace(b); }); });
+      if (campos[0]) $(campos[0]).focus({ preventScroll: true });
+      al.scrollIntoView({ block: 'center' });
+    }
+    function malCorreo(v) { alerta(v ? 'Ese correo no está bien escrito' : 'Falta tu correo', 'Debe quedar completo y sin espacios, por ejemplo: nombre.apellido@docente.edu.do', ['#jp-mail']); }
+    $('#jp-f').addEventListener('input', function (e) { e.target.removeAttribute('aria-invalid'); });
     $('#jp-f').addEventListener('submit', function (e) {
       e.preventDefault();
-      var m = $('#jp-mail').value.trim().toLowerCase(), w = $('#jp-pw').value, b = $('#jp-f [type=submit]'), out = $('.jp-msg');
-      if (!okMail(m)) { out.textContent = 'Escribe un correo válido.'; $('#jp-mail').focus(); return; }
-      if (!w) { out.textContent = 'Escribe tu contraseña. Si aún no tienes una, entra con un código o enlace al correo.'; $('#jp-pw').focus(); return; }
-      busy(b, true, 'Entrando…'); out.textContent = '';
-      SB.auth.signInWithPassword({ email: m, password: w }).then(function (r) { if (r.error) throw r.error; }).catch(function (x) { busy(b, false); out.textContent = authMsg(x); });
+      var m = $('#jp-mail').value.trim().toLowerCase(), w = $('#jp-pw').value, b = $('#jp-f [type=submit]');
+      if (!okMail(m)) { malCorreo(m); return; }
+      if (!w) { alerta('Falta tu contraseña', '', ['#jp-pw'], 'clave'); return; }
+      limpia(); busy(b, true, 'Entrando…');
+      SB.auth.signInWithPassword({ email: m, password: w }).then(function (r) { if (r.error) throw r.error; }).catch(function (x) {
+        busy(b, false);
+        /* no se dice cuál de los dos falló: así nadie puede averiguar qué correos tienen cuenta */
+        if ((x && x.code) === 'invalid_credentials' || /invalid login/i.test((x && x.message) || '')) { $('#jp-pw').value = ''; alerta('Correo o contraseña incorrectos', 'Revisa el correo y escribe la contraseña otra vez. Las mayúsculas y minúsculas cuentan.', ['#jp-pw', '#jp-mail'], 'clave'); }
+        else alerta('No se pudo entrar', authMsg(x), []);
+      });
     });
-    $('#jp-link').addEventListener('click', function () {
-      var m = $('#jp-mail').value.trim().toLowerCase(), b = $('#jp-link'), out = $('.jp-msg');
-      if (!okMail(m)) { out.textContent = 'Escribe un correo válido.'; return; }
+    function enlace(b) {
+      var m = $('#jp-mail').value.trim().toLowerCase();
+      if (!okMail(m)) { malCorreo(m); return; }
       busy(b, true, 'Verificando…');
       SB.rpc('puede_solicitar', { p_correo: m }).then(function (r) {
         if (r.error) throw r.error;
-        if (!r.data) { out.innerHTML = 'Tu acceso todavía no está disponible. Puedes <button type="button" class="link" id="jp-ask2">solicitarlo a la administración</button>.'; $('#jp-ask2').addEventListener('click', function () { requestForm(m); }); return; }
+        if (!r.data) {
+          alerta('Tu acceso todavía no está disponible', 'Comprueba que el correo esté bien escrito. Si lo está, pide el acceso a la administración.', []);
+          al.insertAdjacentHTML('beforeend', '<div class="jp-actions"><button type="button" class="btn" id="jp-ask2">Solicitar acceso</button></div>');
+          $('#jp-ask2').addEventListener('click', function () { requestForm(m); }); return;
+        }
         return sendLink(m).then(function (r2) {
           if (r2.error) throw r2.error;
           codeStep(m, false);
         });
-      }).catch(function (err) { out.textContent = 'No se pudo enviar el correo. ' + authMsg(err); })
+      }).catch(function (err) { alerta('No se pudo enviar el correo', authMsg(err), []); })
         .then(function () { busy(b, false); });
-    });
+    }
+    $('#jp-link').addEventListener('click', function () { enlace(this); });
   }
 
   function shell(title, sub, tabs) {

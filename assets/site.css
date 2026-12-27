@@ -620,6 +620,11 @@ h1 em,h2 em{font-style:italic;font-weight:500;color:var(--red)}
 .jp-t select{padding:6px 8px;margin:0;min-width:150px}
 .jp-login-card form .btn{width:100%;margin-top:14px;justify-content:center}
 .jp-msg{min-height:1.5em;margin:14px 0 0;font-size:15.5px}
+.jp-hint{display:block;margin-top:5px;font-size:13.5px;color:var(--muted)}
+.jp-al{margin:4px 0 18px;padding:14px 16px;background:#fdf1f3;border:1px solid #efc2ca;border-left:4px solid var(--red);border-radius:10px;font-size:15px;line-height:1.5;color:var(--ink)}.jp-al[hidden]{display:none}
+.jp-al p{margin:0}.jp-al .jp-al-t{font-weight:700;font-size:16.5px;color:var(--red-2)}
+.jp-al-p{margin-top:12px;padding-top:12px;border-top:1px solid #efc2ca}.jp-al ul{margin:6px 0 0;padding-left:20px}.jp-al li{margin:4px 0;overflow-wrap:anywhere}.jp-al .jp-actions{margin-top:12px;align-items:center}
+.jp-login-card input[aria-invalid=true]{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
 .jp-small{font-size:14px;color:var(--muted);margin:10px 0}
 .jp-app{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
 .jp-head{border-radius:13px 13px 0 0;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;padding:24px clamp(18px,3vw,32px);background:var(--navy-2);color:#fff}
