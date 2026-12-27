@@ -64,7 +64,7 @@
   function renderLogin(msg) {
     root.innerHTML = '<div class="jp-login"><div class="jp-login-card">' +
       '<h2>Iniciar sesión</h2><div id="jp-al" class="jp-al" role="alert" tabindex="-1" hidden></div>' +
-      '<form id="jp-f" novalidate><label for="jp-mail">Correo institucional</label><input id="jp-mail" type="email" autocomplete="username" placeholder="nombre.apellido@docente.edu.do" aria-describedby="jp-mail-h" required><small class="jp-hint" id="jp-mail-h">Escríbelo completo, con la @ y sin espacios.</small>' +
+      '<form id="jp-f" novalidate><label for="jp-mail">Correo</label><input id="jp-mail" type="email" autocomplete="username" placeholder="Tu correo completo" aria-describedby="jp-mail-h" required><small class="jp-hint" id="jp-mail-h">Docentes: @docente.edu.do · Estudiantes: @estudiante.edu.do · Familias: el correo personal registrado en el centro.</small>' +
       '<label for="jp-pw" class="sp">Contraseña</label><span class="jp-pw"><input id="jp-pw" type="password" autocomplete="current-password"><button type="button" id="jp-eye" aria-pressed="false">Mostrar</button></span>' +
       '<button class="btn" type="submit">Entrar</button></form><p class="jp-right"><button type="button" class="link" id="jp-rec">¿Olvidaste tu contraseña?</button></p>' +
       '<p class="jp-msg" role="status">' + (msg || '') + '</p>' +
@@ -74,7 +74,8 @@
     $('#jp-eye').addEventListener('click', function () { var i = $('#jp-pw'), v = i.type === 'password'; i.type = v ? 'text' : 'password'; this.textContent = v ? 'Ocultar' : 'Mostrar'; this.setAttribute('aria-pressed', v); });
     $('#jp-rec').addEventListener('click', function () { recover($('#jp-mail').value.trim()); });
     $('#jp-ask').addEventListener('click', function () { requestForm($('#jp-mail').value.trim()); });
-    var al = $('#jp-al'), COMO = '<ul><li>En «Correo institucional», escribe completo el correo que registraste en el centro: <b>nombre.apellido@docente.edu.do</b> (es un ejemplo).</li><li>Sin espacios ni tildes, y con la @ y lo que va después.</li><li>Pulsa «Enviarme el enlace» y abre tu correo: te llegará un enlace y un código para entrar. Dentro, crea tu contraseña en «Mi perfil».</li></ul>';
+    var al = $('#jp-al'), EJ = '<dl class="jp-ej"><dt>Docentes</dt><dd>nombre.apellido@docente.edu.do</dd><dt>Estudiantes</dt><dd>nombre.apellido@estudiante.edu.do</dd><dt>Familias y casos especiales</dt><dd>tucorreo@gmail.com, el mismo que registraste en el centro</dd></dl>',
+      COMO = '<ul><li>En «Correo», escribe tu correo completo, según tu caso:' + EJ + '</li><li>Sin espacios ni tildes, y con la @ y lo que va después.</li><li>Pulsa «Enviarme el enlace» y abre tu correo: te llegará un enlace y un código para entrar. Dentro, crea tu contraseña en «Mi perfil».</li></ul>';
     function limpia() { al.hidden = true; al.innerHTML = ''; ['#jp-mail', '#jp-pw'].forEach(function (q) { $(q).removeAttribute('aria-invalid'); }); $('.jp-msg').textContent = ''; }
     /* Aviso en recuadro: qué pasó y, si hace falta, cómo entrar por primera vez */
     function alerta(titulo, texto, campos, primera) {
@@ -86,7 +87,7 @@
       if (campos[0]) $(campos[0]).focus({ preventScroll: true });
       al.scrollIntoView({ block: 'center' });
     }
-    function malCorreo(v) { alerta(v ? 'Ese correo no está bien escrito' : 'Falta tu correo', 'Debe quedar completo y sin espacios, por ejemplo: nombre.apellido@docente.edu.do', ['#jp-mail']); }
+    function malCorreo(v) { alerta(v ? 'Ese correo no está bien escrito' : 'Falta tu correo', 'Debe quedar completo, con la @ y sin espacios. Ejemplos:', ['#jp-mail']); al.insertAdjacentHTML('beforeend', EJ); }
     $('#jp-f').addEventListener('input', function (e) { e.target.removeAttribute('aria-invalid'); });
     $('#jp-f').addEventListener('submit', function (e) {
       e.preventDefault();
