@@ -100,12 +100,31 @@
 
   function shell(title, sub, tabs) {
     var t = tabs ? '<nav class="jp-tabs" role="tablist">' + tabs.map(function (x) { return '<button type="button" role="tab" data-v="' + x[0] + '"' + (x[0] === VIEW ? ' aria-selected="true"' : '') + '>' + ico(x[0]) + esc(x[1]) + '</button>'; }).join('') + '</nav>' : '';
-    root.innerHTML = '<div class="jp-app"><header class="jp-head"><button type="button" class="jp-me" id="jp-me" aria-label="Abrir mi perfil">' + ava(ME.correo, ME.nombre, 'lg') + '</button><div class="jp-hi"><p class="kicker">' + esc(ROLES[ME.rol] || '') + '</p><h2>' + esc(title) + '</h2><p class="jp-sub">' + esc(sub) + '</p></div>' +
+    root.innerHTML = '<div class="jp-app"><header class="jp-head"><button type="button" class="jp-me" id="jp-me" aria-label="Abrir mi perfil">' + ava(ME.correo, ME.nombre, 'lg') + '</button><div class="jp-hi"><p class="kicker">' + esc(ROLES[ME.rol] || '') + '</p><h2>' + esc(title) + '</h2><p class="jp-sub">' + esc(sub) + '</p><p class="jp-sinc" id="jp-sinc" hidden></p></div>' +
       '<div class="jp-head-act">' + (ME.rol === 'admin' && window.showDirectoryPicker && window.indexedDB ? '<button class="btn" type="button" id="jp-sync" title="Trae al instante los cambios del Registro Digital">Actualizar notas</button>' : '') + '<button class="jp-bell" type="button" id="jp-bell" aria-expanded="false" aria-controls="jp-pop" aria-label="Notificaciones">' + BELL + '<span class="jp-badge" hidden></span></button><button class="btn ghost-d" type="button" id="jp-out">Cerrar sesión</button><div class="jp-pop" id="jp-pop" role="region" aria-label="Notificaciones" hidden></div></div></header>' + t + '<div id="jp-nag" class="jp-nag" hidden></div><div id="jp-ayuda"></div><section id="jp-prog" class="jp-prog" aria-label="Progreso de calificaciones" hidden></section><section id="jp-avisos" class="jp-avisos" aria-label="Avisos del Registro Digital" hidden></section><div id="jp-body" class="jp-body"><p class="jp-load">Cargando…</p></div></div>';
     $('#jp-out').addEventListener('click', function () { stopLive(); SB.auth.signOut().then(function () { location.hash = ''; renderLogin('Cerraste la sesión.'); }); });
     if ($('#jp-sync')) $('#jp-sync').addEventListener('click', dirNow);
-    wireBell(); $('#jp-me').addEventListener('click', function () { go('perfil'); });
+    wireBell(); sinc(); $('#jp-me').addEventListener('click', function () { go('perfil'); });
     $$('.jp-tabs button').forEach(function (b) { b.addEventListener('click', function () { go(b.dataset.v); }); });
+  }
+  /* Fecha y hora de la última sincronización con el Registro Digital y de los últimos cambios en las notas (la ven todos los roles) */
+  function sinc() {
+    if (!$('#jp-sinc')) return Promise.resolve();
+    return Promise.all([SB.from('config').select('clave,valor').in('clave', ['notas_revision', 'notas_cambio']), SB.from('calificaciones').select('actualizado_en').order('actualizado_en', { ascending: false }).limit(1)]).then(function (rs) {
+      var el = $('#jp-sinc'), o = {}; if (!el || rs[0].error) return;
+      rs[0].data.forEach(function (x) { o[x.clave] = Date.parse(x.valor) || 0; });
+      var cam = o.notas_cambio || (rs[1].data && rs[1].data[0] ? Date.parse(rs[1].data[0].actualizado_en) : 0), rev = Math.max(o.notas_revision || 0, cam);
+      el.hidden = !rev; if (!rev) return;
+      el.innerHTML = '<span>Última sincronización con el Registro Digital: <b>' + esc(fecha(rev)) + '</b></span><span>Últimos cambios en las notas: <b>' + esc(fecha(cam || rev)) + '</b></span>';
+    }).catch(function () { /* dato informativo: si falla, no se muestra */ });
+  }
+  /* revisado: se leyó toda la carpeta sin fallos; cambio: se guardaron notas nuevas */
+  function sincMark(revisado, cambio) {
+    var t = new Date().toISOString(), f = [];
+    if (revisado) f.push({ clave: 'notas_revision', valor: t });
+    if (cambio) f.push({ clave: 'notas_cambio', valor: t });
+    if (!f.length) return Promise.resolve();
+    return SB.from('config').upsert(f).then(function (x) { if (x.error) throw x.error; return sinc(); }).catch(function () { toast('Las notas están al día, pero no se pudo guardar la fecha de sincronización.', true); });
   }
   function body(html) { var b = $('#jp-body'); if (b) b.innerHTML = html; return b; }
 
@@ -495,7 +514,7 @@
   function avisos() {
     var el = $('#jp-avisos'); if (!el || !ME) return;
     if (['admin', 'directivo', 'administrativo', 'docente'].indexOf(ME.rol) < 0 || ['inicio', 'consulta', 'estudiantes'].indexOf(VIEW) < 0) { el.hidden = true; return; }
-    if (!AVS.timer) AVS.timer = setInterval(function () { if (ME && !document.hidden && !document.querySelector('dialog[open]')) { avisos(); progreso(); } }, 5 * 60 * 1000);
+    if (!AVS.timer) AVS.timer = setInterval(function () { if (ME && !document.hidden && !document.querySelector('dialog[open]')) { avisos(); progreso(); sinc(); } }, 5 * 60 * 1000);
     Promise.all([SB.from('avisos_registro').select('*').order('seccion').order('asignatura').order('id').limit(1000), getRegistros(), SB.from('config').select('valor').eq('clave', 'registros_revision').maybeSingle(), ME.rol === 'docente' ? SB.from('docente_asignaturas').select('seccion,asignatura').eq('correo', ME.correo) : { data: [] }, getRetiros()]).then(function (rs) {
       if (rs[0].error) throw rs[0].error;
       rs[0].data = sinRetirados(rs[0].data || [], rs[4]);
@@ -738,7 +757,9 @@
             });
           })
           .then(function () {
-            if (ps.some(function (p) { return p.sig; })) dirMark(ps);
+            var dir = ps.some(function (p) { return p.sig; });
+            if (dir) dirMark(ps);
+            sincMark(dir, true);
             log('registro digital cargado', good.map(function (p) { return p.seccion; }).join(', '));
             $('#r-out').innerHTML = '<p class="jp-ok">Se guardaron ' + good.length + ' secciones, ' + tot.s + ' estudiantes y ' + tot.g + ' calificaciones.' + (tot.m ? ' ' + tot.m + ' filas no coincidieron con el listado de la sección.' : '') + '</p>' +
               (tot.gone.length ? '<details class="jp-card"><summary>Estudiantes que ya no aparecen en el listado del Excel (' + tot.gone.length + ')</summary><p class="jp-small">Se conservan en el portal con sus últimas notas.</p><p>' + tot.gone.map(esc).join('<br>') + '</p></details>' : '');
@@ -835,7 +856,7 @@
             DIR.res.done = done; DIR.res.falla = falla;
             DIR.msg = falla ? falla + ' libro(s) no se pudieron leer o guardar; se reintentará.' : '';
             if (done.length) { log('registro digital actualizado', done.join(', ')); toast('Notas actualizadas: ' + done.join(', ')); if ($('#r-list')) studentsList(); var on = $('#jp-list button.on'); if (on) on.click(); }
-            avisos(); progreso();
+            avisos(); progreso(); sincMark(!falla, done.length > 0);
           });
         });
       });
