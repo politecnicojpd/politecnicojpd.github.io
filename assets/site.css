@@ -331,6 +331,10 @@ html.hc .site-head{background:#fff}
 .lg-i::before{content:"";display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--k)}
 .k-clases{--k:#1f7a46}.k-feriado{--k:#c8102e}.k-receso{--k:#e5b13a}.k-calificaciones{--k:#6b3fa0}.k-evaluacion{--k:#0b5fa8}.k-evento,.k-otro{--k:#0b2a5c}
 .cal-grid .ev{border-left:3px solid var(--k)}
+/* feriados sin docencia en rojo */
+.cal-grid .ev.k-feriado{background:#fdeaed;color:#b00e28;font-weight:700}
+.agenda li.k-feriado p,.legend .lg-i.k-feriado{color:#b00e28;font-weight:700}
+@media(max-width:600px){.cal-grid .ev.k-feriado{background:#c8102e}}
 .agenda li[class*=k-] .dbox span{background:var(--k)}
 .agenda li.k-receso .dbox span{color:#1b1b1b}
 .h-month{font-size:20px;margin:26px 0 10px;text-transform:capitalize}
