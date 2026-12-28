@@ -183,7 +183,7 @@ var SECTIONS={
     ['frase','Frase del día','select',{opts:[['si','Visible'],['no','Oculta']]}],
     ['fraseModo','Qué frases se publican','select',{opts:[['todas','Versículos, citas y frases del centro'],['sin-versiculos','Solo citas y frases del centro'],['versiculos','Solo versículos']]}],
     ['slogan','Lema de la portada','text'],
-    ['heroImgs','Fotos de la portada','hero',{help:'Fotos grandes que rotan al inicio. Escribe una descripción breve para cada una.'}]]},
+    ['heroImgs','Fotos de la portada','hero',{help:'Fotos grandes que rotan al inicio. Usa fotos originales, horizontales y de 2000 píxeles de ancho o más. Escribe una descripción breve para cada una.'}]]},
   site:{label:'Datos del centro',obj:'site',fields:[
     ['alert','Aviso en la parte superior de la web','alert'],
     ['name','Nombre del centro','text'],['sub','Ubicación corta','text'],['tagline','Presentación','textarea',{rows:3}],
@@ -332,7 +332,7 @@ function wire(root,obj,live){
     box.addEventListener('click',function(e){var x=e.target.closest('[data-hx]'),u=e.target.closest('[data-hu]');
       if(x){obj[k].splice(+x.getAttribute('data-hx'),1);draw();mark()}
       if(u){var j=+u.getAttribute('data-hu'),t=obj[k][j];obj[k][j]=obj[k][j-1];obj[k][j-1]=t;draw();mark()}});
-    box.addEventListener('change',function(e){if(e.target.files)addPhotos(e.target.files,function(n){obj[k].push({img:n,cap:''});draw();mark()})});
+    box.addEventListener('change',function(e){if(e.target.files)addPhotos(e.target.files,function(n){obj[k].push({img:n,cap:''});draw();mark()},true)});
   });
   root.querySelectorAll('[data-file]').forEach(function(box){
     var k=box.getAttribute('data-file');
@@ -361,12 +361,13 @@ $('#pane').addEventListener('click',function(e){
 
 /* ---------- fotos ---------- */
 var PENDING=[];
-function addPhotos(files,cb){
+function addPhotos(files,cb,portada){
   Array.prototype.forEach.call(files,function(f){
     if(!/^image\//.test(f.type))return;
     var url=URL.createObjectURL(f),im=new Image();
     im.onload=function(){
-      var max=1600,sc=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');
+      if(portada&&(im.width<1600||im.height>im.width)&&!confirm((im.height>im.width?'La foto «'+f.name+'» es vertical y en la portada saldrá recortada.':'La foto «'+f.name+'» mide solo '+im.width+' píxeles de ancho y se verá borrosa en la portada.')+'\n\nLo ideal es la foto original, horizontal y de 2000 píxeles de ancho o más (por WhatsApp, pídela como «Documento»).\n\n¿Usarla de todos modos?')){URL.revokeObjectURL(url);return}
+      var max=portada?2400:1600,sc=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');
       c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);
       var g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);
       var data=c.toDataURL('image/jpeg',.85),d=new Date(),name=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')+'-'+rid()+'.jpg';
