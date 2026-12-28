@@ -232,12 +232,15 @@ def make_image(d, items, logo_path, out_path, site_label):
     dr.rectangle((W // 2 + 8, H - 22, W, H), fill=RED)
     # encabezado: sello + nombre del centro
     if logo_path and Path(logo_path).is_file():
-        lg = Image.open(logo_path).convert('RGBA')
-        lg.thumbnail((112, 112), Image.LANCZOS)
-        disc = Image.new('RGBA', (124, 124), (0, 0, 0, 0))
-        ImageDraw.Draw(disc).ellipse((0, 0, 123, 123), fill=(255, 255, 255, 255))
-        disc.alpha_composite(lg, ((124 - lg.width) // 2, (124 - lg.height) // 2))
-        img.paste(disc, (78, 78), disc)
+        big = 496   # se dibuja grande, recortado en círculo, y se reduce para un borde suave
+        lg = Image.open(logo_path).convert('RGB').resize((456, 456), Image.LANCZOS)
+        disc = Image.new('RGB', (big, big), WHITE)
+        ring = Image.new('L', (456, 456), 0)
+        ImageDraw.Draw(ring).ellipse((0, 0, 455, 455), fill=255)
+        disc.paste(lg, (20, 20), ring)
+        edge = Image.new('L', (big, big), 0)
+        ImageDraw.Draw(edge).ellipse((0, 0, big - 1, big - 1), fill=255)
+        img.paste(disc.resize((124, 124), Image.LANCZOS), (78, 78), edge.resize((124, 124), Image.LANCZOS))
     dr.text((224, 96), 'POLITÉCNICO JUAN PABLO DUARTE Y DÍEZ', font=F['sb'](26), fill=WHITE)
     dr.text((224, 134), 'Quisqueya · San Pedro de Macorís', font=F['rg'](26), fill=(190, 205, 232))
     dr.text((W - 78 - dr.textlength('EFEMÉRIDE', font=F['sb'](22)), 60), 'EFEMÉRIDE', font=F['sb'](22), fill=(255, 170, 182))
