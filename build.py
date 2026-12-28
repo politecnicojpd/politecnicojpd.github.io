@@ -152,6 +152,19 @@ def photos(lst):
 LOGO = img(S.get('logo')) or ''
 
 
+def hero_src(ref):
+    """Atributos src y srcset de una foto de portada: la normal para celulares y la grande para pantallas anchas."""
+    base, n = img(ref), img_name(ref)
+    big = OUT / 'img' / 'h' / (Path(n).stem + '.jpg')
+    if n.startswith('http') or not big.is_file():
+        return f'src="{base}"'
+    from PIL import Image
+    w1, w2 = Image.open(OUT / 'img' / n).width, Image.open(big).width
+    if w2 <= w1:
+        return f'src="{base}"'
+    return f'src="{base}" srcset="{base} {w1}w, {u("img/h/" + big.name)} {w2}w" sizes="100vw"'
+
+
 def make_images():
     try:
         from PIL import Image, ImageOps
@@ -175,6 +188,23 @@ def make_images():
             sm.save(th, **kw)
         except Exception:
             shutil.copy2(f, dst); shutil.copy2(f, th)
+    # fotos de la portada: versión grande aparte (img/h/); las pequeñas se amplían con un enfoque suave
+    if Image is not None:
+        from PIL import ImageFilter
+        (OUT / 'img' / 'h').mkdir(parents=True, exist_ok=True)
+        for n in {img_name(h.get('img')) for h in S.get('heroImgs', [])}:
+            if not n or n.startswith('http') or not (ROOT / 'img' / n).is_file():
+                continue
+            try:
+                im = ImageOps.exif_transpose(Image.open(ROOT / 'img' / n)).convert('RGB')
+                if im.width < 1600:
+                    im = im.resize((1920, round(im.height * 1920 / im.width)), Image.LANCZOS)
+                    im = im.filter(ImageFilter.UnsharpMask(radius=2.2, percent=85, threshold=3))
+                else:
+                    im.thumbnail((2400, 2400), Image.LANCZOS)
+                im.save(OUT / 'img' / 'h' / (Path(n).stem + '.jpg'), quality=82, optimize=True, progressive=True)
+            except Exception as ex:
+                print('Aviso: no se pudo preparar la foto de portada', n, ex)
     # iconos de la app a partir del sello
     if Image is not None and S.get('logo') and img_name(S['logo']) and not img_name(S['logo']).startswith('http'):
         src = Image.open(ROOT / 'img' / img_name(S['logo'])).convert('RGB')
@@ -760,7 +790,7 @@ def birthday_card(b, dst):
 # ---------- páginas ----------
 def build_index():
     heros = [h for h in S.get('heroImgs', []) if img_name(h.get('img'))]
-    slides = ''.join(f'<div class="slide{" on" if i == 0 else ""}"><img src="{img(h["img"])}" alt="{e(h.get("cap", ""))}"{"" if i == 0 else " loading=\"lazy\""}></div>' for i, h in enumerate(heros))
+    slides = ''.join(f'<div class="slide{" on" if i == 0 else ""}"><img {hero_src(h["img"])} alt="{e(h.get("cap", ""))}"{"" if i == 0 else " loading=\"lazy\""}></div>' for i, h in enumerate(heros))
     dots = ''.join(f'<button type="button" aria-label="Foto {i + 1}: {e(h.get("cap", ""))}"{" aria-current=\"true\"" if i == 0 else ""}></button>' for i, h in enumerate(heros))
     caps = json.dumps([h.get('cap', '') for h in heros], ensure_ascii=False)
     hero = f'''<section class="hero" aria-label="Portada">
