@@ -208,16 +208,15 @@ def make_images():
     # iconos de la app a partir del sello
     if Image is not None and S.get('logo') and img_name(S['logo']) and not img_name(S['logo']).startswith('http'):
         src = Image.open(ROOT / 'img' / img_name(S['logo'])).convert('RGB')
+        # icono JPD (Google, pestaña y acceso directo): legible en pequeño; el sello queda para el resto del portal
+        from PIL import ImageDraw, ImageFont
+        ico = Image.new('RGB', (1024, 1024), (11, 42, 91)); d = ImageDraw.Draw(ico)
+        d.rectangle((0, 740, 1024, 1024), fill=(206, 17, 38)); d.rectangle((0, 690, 1024, 740), fill=(255, 255, 255))
+        d.text((512, 430), 'JPD', font=ImageFont.truetype(str(ROOT / 'fonts' / 'LibreFranklin-ExtraBold.ttf'), 390), fill=(255, 255, 255), anchor='mm')
+        def square(size):
+            return ico.resize((size, size), Image.LANCZOS)
         for size in (192, 512):
-            c = Image.new('RGB', (size, size), (255, 255, 255))
-            lg = src.copy(); lg.thumbnail((int(size * .9), int(size * .9)))
-            c.paste(lg, ((size - lg.width) // 2, (size - lg.height) // 2))
-            c.save(OUT / f'icon-{size}.png')
-        def square(size, pad=0.04):
-            c = Image.new('RGB', (size, size), (255, 255, 255))
-            lg = src.copy(); lg.thumbnail((int(size * (1 - pad * 2)), int(size * (1 - pad * 2))), Image.LANCZOS)
-            c.paste(lg, ((size - lg.width) // 2, (size - lg.height) // 2))
-            return c
+            square(size).save(OUT / f'icon-{size}.png')
         for size in (48, 96, 144):
             square(size).save(OUT / f'favicon-{size}.png')
         square(96).save(OUT / 'favicon.png')
