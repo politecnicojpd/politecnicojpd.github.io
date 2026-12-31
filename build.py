@@ -179,7 +179,13 @@ def hero_slide(i, h):
         pass
     cl = 'slide' + (' on' if i == 0 else '') + (' fit' if fit else '')
     lazy = '' if i == 0 else ' loading="lazy"'
-    return f'<div class="{cl}"><img {hero_src(h["img"])} alt="{e(h.get("cap", ""))}" style="object-position:50% {hero_pos(h)}%"{lazy}></div>'
+    # «extra»: dos fotos más que, solo en la PC, forman un mosaico con la principal
+    extra = [img(x) for x in (h.get('extra') or [])[:2] if img_name(x)] if fit else []
+    mos = ''
+    if len(extra) == 2:
+        cl += ' mos'
+        mos = ''.join(f'<img class="mx" src="{x}" alt="" loading="lazy">' for x in extra)
+    return f'<div class="{cl}">{mos}<img {hero_src(h["img"])} alt="{e(h.get("cap", ""))}" style="object-position:50% {hero_pos(h)}%"{lazy}></div>'
 
 
 def hero_pos(h):

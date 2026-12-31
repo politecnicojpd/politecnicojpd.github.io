@@ -68,7 +68,11 @@
    },
    {
     "img": "20261231-edificio.jpg",
-    "cap": "Edificio del centro, con el mural de los Padres de la Patria"
+    "extra": [
+     "20261223-j4lkp1.jpg",
+     "9e4ee4422193e4f27dbcdd70083ac0ed"
+    ],
+    "cap": "Nuestro centro: informática, proyectos e instalaciones"
    }
   ],
   "alert": {
