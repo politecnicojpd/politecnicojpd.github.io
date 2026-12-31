@@ -43,23 +43,32 @@
   "heroImgs": [
    {
     "img": "8b0fdead740cf7e857af42d3b344d7bc",
+    "pos": 38,
     "cap": "Acto en el patio del centro"
    },
    {
     "img": "b1e14b6523e90e1afc1232e975b8a4c9",
+    "pos": 42,
     "cap": "Batallón de Marcha, presentación nacional"
    },
    {
     "img": "f5d1f7ac3f8daaf754ae4f57c5d371c9",
+    "pos": 12,
     "cap": "Día Internacional de la Paz"
    },
    {
     "img": "106dd81171f6a78f91f891397421b3da",
+    "pos": 12,
     "cap": "«Bosque Inteligente», 1.er lugar distrital STEAM"
    },
    {
     "img": "a9c429dde22311ac9164967788f907de",
+    "pos": 55,
     "cap": "Reconocimiento a estudiantes"
+   },
+   {
+    "img": "20261231-edificio.jpg",
+    "cap": "Edificio del centro, con el mural de los Padres de la Patria"
    }
   ],
   "alert": {

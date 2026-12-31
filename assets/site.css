@@ -1460,3 +1460,7 @@ html:not(.t-ba) .itiles .rv{opacity:1;transform:none}
 }
 @media(max-width:520px){.t-ba .docs{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.t-ba .rv{opacity:1;transform:none;transition:none}.t-ba .slide.on img{animation:none}.t-ba .sec-head.rv::after{transform:none;transition:none}}
+
+/* foto de portada pequeña: en la PC se ve completa y nítida, sobre azul marino */
+@media(min-width:761px){.slide.fit{overflow:hidden;background:linear-gradient(100deg,#0a1f40 20%,#14376f 70%)}
+.slide.fit img,.slide.fit.on img{position:absolute;inset:0 0 0 auto;width:auto;max-width:60%;transform:none;animation:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 16%);mask-image:linear-gradient(90deg,transparent,#000 16%)}}

@@ -165,6 +165,31 @@ def hero_src(ref):
     return f'src="{base}" srcset="{base} {w1}w, {u("img/h/" + big.name)} {w2}w" sizes="100vw"'
 
 
+def hero_chica(im):
+    """Foto de portada pequeña y casi cuadrada: en la PC se muestra completa sobre azul marino, sin ampliarla."""
+    return im.width < 1200 and im.width < im.height * 1.25
+
+
+def hero_slide(i, h):
+    fit = False
+    try:
+        from PIL import Image
+        fit = hero_chica(Image.open(OUT / 'img' / img_name(h['img'])))
+    except (ImportError, OSError):
+        pass
+    cl = 'slide' + (' on' if i == 0 else '') + (' fit' if fit else '')
+    lazy = '' if i == 0 else ' loading="lazy"'
+    return f'<div class="{cl}"><img {hero_src(h["img"])} alt="{e(h.get("cap", ""))}" style="object-position:50% {hero_pos(h)}%"{lazy}></div>'
+
+
+def hero_pos(h):
+    """Altura del encuadre de una foto de portada (0 arriba, 100 abajo); sin «pos», algo por encima del centro."""
+    try:
+        return max(0, min(100, int(h.get('pos', 30))))
+    except (TypeError, ValueError):
+        return 30
+
+
 def make_images():
     try:
         from PIL import Image, ImageOps
@@ -197,6 +222,8 @@ def make_images():
                 continue
             try:
                 im = ImageOps.exif_transpose(Image.open(ROOT / 'img' / n)).convert('RGB')
+                if hero_chica(im):
+                    continue
                 if im.width < 1600:
                     im = im.resize((1920, round(im.height * 1920 / im.width)), Image.LANCZOS)
                     im = im.filter(ImageFilter.UnsharpMask(radius=2.2, percent=85, threshold=3))
@@ -789,7 +816,7 @@ def birthday_card(b, dst):
 # ---------- páginas ----------
 def build_index():
     heros = [h for h in S.get('heroImgs', []) if img_name(h.get('img'))]
-    slides = ''.join(f'<div class="slide{" on" if i == 0 else ""}"><img {hero_src(h["img"])} alt="{e(h.get("cap", ""))}"{"" if i == 0 else " loading=\"lazy\""}></div>' for i, h in enumerate(heros))
+    slides = ''.join(hero_slide(i, h) for i, h in enumerate(heros))
     dots = ''.join(f'<button type="button" aria-label="Foto {i + 1}: {e(h.get("cap", ""))}"{" aria-current=\"true\"" if i == 0 else ""}></button>' for i, h in enumerate(heros))
     caps = json.dumps([h.get('cap', '') for h in heros], ensure_ascii=False)
     hero = f'''<section class="hero" aria-label="Portada">
