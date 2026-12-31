@@ -1472,3 +1472,5 @@ html:not(.t-ba) .itiles .rv{opacity:1;transform:none}
 picture{display:contents}picture>source{display:none}
 @media(min-width:761px) and (max-width:1000px){.t-el{--ph:clamp(320px,min(62svh,62vw),620px)}.t-el .hero-cap .cap-t{display:none}}
 @media(min-width:2000px){.t-el{--ph:clamp(620px,min(62svh,32vw),860px)}}
+/* cuando el lema ocupa dos líneas (tabletas y monitores muy anchos), el título baja para no tocarlo */
+@media(min-width:761px) and (max-width:1170px),(min-width:2001px){.t-el .hero h1{padding-top:112px}}
