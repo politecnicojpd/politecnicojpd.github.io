@@ -152,17 +152,114 @@ def photos(lst):
 LOGO = img(S.get('logo')) or ''
 
 
-def hero_src(ref):
-    """Atributos src y srcset de una foto de portada: la normal para celulares y la grande para pantallas anchas."""
+_VAR = {}
+
+
+def abrir_foto(n):
+    """La foto original de img/, sin recomprimir y con la orientación correcta."""
+    from PIL import Image, ImageOps
+    return ImageOps.exif_transpose(Image.open(ROOT / 'img' / n)).convert('RGB')
+
+
+def lienzo_movil(im, prop=1.56):
+    """Versión para celulares de una foto muy panorámica: se ve entera, de lado a lado. Lo que falta de alto se
+    completa prolongando, desenfocados, su propio borde superior e inferior; así no se corta a nadie a los lados."""
+    from PIL import Image, ImageFilter, ImageOps
+    w, h = im.size
+    alto = round(w / prop)
+    arriba = round((alto - h) * .52)
+    abajo = alto - h - arriba
+    fondo = Image.new('RGB', (w, alto))
+    fondo.paste(ImageOps.flip(im.crop((0, 0, w, arriba))), (0, 0))
+    fondo.paste(ImageOps.flip(im.crop((0, h - abajo, w, h))), (0, arriba + h))
+    fondo.paste(im, (0, arriba))
+    fondo = fondo.filter(ImageFilter.GaussianBlur(w / 60))
+    f = max(6, w // 40)   # la unión entre la foto y su prolongación se funde en unos pocos píxeles
+    masc = Image.new('L', (w, h), 255)
+    for y in range(f):
+        v = round(255 * y / f)
+        masc.paste(v, (0, y, w, y + 1)); masc.paste(v, (0, h - 1 - y, w, h - y))
+    fondo.paste(im, (0, arriba), masc)
+    return fondo
+
+
+def variantes(n, anchos, modo=''):
+    """Copias en AVIF y WebP de una foto, una por ancho, en img/v/. Devuelve {tipo: srcset}; vacío si no se puede.
+    modo: '' = nunca más ancha que la original · 'h' = portada en la PC (admite ampliarla) · 'm' = lienzo para celulares."""
+    clave = (n, tuple(anchos), modo)
+    if clave in _VAR:
+        return _VAR[clave]
+    _VAR[clave] = res = {}
+    if not n or n.startswith('http') or Path(n).suffix.lower() == '.svg':
+        return res
+    try:
+        from PIL import Image, ImageFilter, features
+        im = abrir_foto(n)
+        if modo == 'm':
+            im = lienzo_movil(im)
+        ws = sorted({w for w in anchos if modo == 'h' or w < im.width} | ({im.width} if im.width <= max(anchos) else set()))
+        (OUT / 'img' / 'v').mkdir(parents=True, exist_ok=True)
+        for tipo, ext, q in (('image/avif', 'avif', 64), ('image/webp', 'webp', 82)):
+            if not features.check(ext):
+                continue
+            partes = []
+            for w in ws:
+                f = OUT / 'img' / 'v' / f'{Path(n).stem}-{modo}{w}.{ext}'
+                if not f.is_file():
+                    c = im if w == im.width else im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
+                    if w > im.width:
+                        c = c.filter(ImageFilter.UnsharpMask(radius=2, percent=70, threshold=3))
+                    c.save(f, quality=q, **({'speed': 6} if ext == 'avif' else {'method': 5}))
+                partes.append(f'{u("img/v/" + f.name)} {w}w')
+            res[tipo] = ', '.join(partes)
+    except (ImportError, OSError, ValueError) as ex:
+        print('Aviso: no se pudieron preparar las versiones de', n, ex)
+        res.clear()
+    return res
+
+
+def fuentes(v, sizes, media=''):
+    m = f' media="{media}"' if media else ''
+    return ''.join(f'<source type="{t}"{m} srcset="{ss}" sizes="{sizes}">' for t, ss in v.items())
+
+
+def hero_pic(ref, attrs, mosaico=False):
+    """Foto de portada con versiones por pantalla. sizes calcula el ancho real que ocupa al llenar el recuadro
+    (object-fit: cover), que en fotos panorámicas es mayor que el ancho de la pantalla."""
     base, n = img(ref), img_name(ref)
+    simple = f'<img src="{base}" {attrs}>'
+    if n.startswith('http'):
+        return simple
+    try:
+        im = abrir_foto(n)
+    except (ImportError, OSError):
+        return simple
+    r = im.width / im.height
+    if mosaico:
+        return f'<picture>{fuentes(variantes(n, (640, 960, 1600)), f"{round(max(620 * r, 700))}px")}{simple}</picture>'
+    if hero_chica(im):
+        movil = fuentes(variantes(n, (640, 960, 1600)), f'(max-width: 760px) {round(max(100, 64 * r))}vw, {round(max(620 * r, 700))}px')
+        return f'<picture>{movil}{simple}</picture>'
+    if r > 1.9:
+        movil = fuentes(variantes(n, (640, 960, 1440), 'm'), '100vw', '(max-width: 1000px)')
+    else:   # los celulares nunca descargan una copia ampliada
+        movil = fuentes(variantes(n, (640, 960, 1440)), f'{round(max(100, 64 * r))}vw', '(max-width: 760px)')
+    grande = (1280, 1920) if im.width < 1600 else (1280, 1920, 2400)
+    pc = fuentes(variantes(n, grande, 'h' if im.width < 1600 else ''), f'max(100vw, {round(620 * r)}px)')
     big = OUT / 'img' / 'h' / (Path(n).stem + '.jpg')
-    if n.startswith('http') or not big.is_file():
-        return f'src="{base}"'
-    from PIL import Image
-    w1, w2 = Image.open(OUT / 'img' / n).width, Image.open(big).width
-    if w2 <= w1:
-        return f'src="{base}"'
-    return f'src="{base}" srcset="{base} {w1}w, {u("img/h/" + big.name)} {w2}w" sizes="100vw"'
+    resp = f'<img src="{base}" srcset="{base} {min(im.width, 1600)}w, {u("img/h/" + big.name)} 1920w" sizes="100vw" {attrs}>' if big.is_file() and im.width < 1600 else simple
+    return f'<picture>{movil}{pc}{resp}</picture>'
+
+
+def fotos_adaptables(html):
+    """En la portada, cada foto de las secciones ofrece WebP en varios tamaños; el JPG queda para navegadores antiguos."""
+    def cambia(m):
+        n = m.group(2)
+        if n == img_name(S.get('logo')):
+            return m.group(0)
+        v = {t: x for t, x in variantes(n, (480, 800, 1280)).items() if t == 'image/webp'}
+        return f'<picture>{fuentes(v, "auto, (max-width: 760px) 92vw, 640px")}{m.group(0)}</picture>' if v else m.group(0)
+    return re.sub(r'<img src="' + re.escape(u('img/')) + r'(t/)?([^"/]+)"[^>]* loading="lazy">', cambia, html)
 
 
 def hero_chica(im):
@@ -178,14 +275,16 @@ def hero_slide(i, h):
     except (ImportError, OSError):
         pass
     cl = 'slide' + (' on' if i == 0 else '') + (' fit' if fit else '')
-    lazy = '' if i == 0 else ' loading="lazy"'
     # «extra»: dos fotos más que, solo en la PC, forman un mosaico con la principal
-    extra = [img(x) for x in (h.get('extra') or [])[:2] if img_name(x)] if fit else []
+    extra = [x for x in (h.get('extra') or [])[:2] if img_name(x)] if fit else []
     mos = ''
     if len(extra) == 2:
         cl += ' mos'
-        mos = ''.join(f'<img class="mx" src="{x}" alt="" loading="lazy">' for x in extra)
-    return f'<div class="{cl}">{mos}<img {hero_src(h["img"])} alt="{e(h.get("cap", ""))}" style="object-position:50% {hero_pos(h)}%"{lazy}></div>'
+        mos = ''.join(hero_pic(x, 'class="mx" alt="" loading="lazy" decoding="async"', True) for x in extra)
+    prio = 'fetchpriority="high"' if i == 0 else 'decoding="async"'
+    fotos = mos + hero_pic(h['img'], f'alt="{e(h.get("cap", ""))}" style="object-position:50% {hero_pos(h)}%" {prio}')
+    # solo la primera foto se descarga al abrir; las demás esperan en <template> y site.js las prepara antes de su turno
+    return f'<div class="{cl}">{fotos if i == 0 else "<template>" + fotos + "</template>"}</div>'
 
 
 def hero_pos(h):
@@ -232,7 +331,7 @@ def make_images():
                     continue
                 if im.width < 1600:
                     im = im.resize((1920, round(im.height * 1920 / im.width)), Image.LANCZOS)
-                    im = im.filter(ImageFilter.UnsharpMask(radius=2.2, percent=85, threshold=3))
+                    im = im.filter(ImageFilter.UnsharpMask(radius=2, percent=70, threshold=3))
                 else:
                     im.thumbnail((2400, 2400), Image.LANCZOS)
                 im.save(OUT / 'img' / 'h' / (Path(n).stem + '.jpg'), quality=82, optimize=True, progressive=True)
@@ -938,9 +1037,12 @@ def build_index():
     statband = f'<section class="statband" aria-label="El centro en cifras"><div class="wrap">{st}</div></section>' if st else ''
     vids = f'''<section class="band dark" id="videos"><div class="wrap">{head("Videos", "Míralo en <em>movimiento</em>", "Actividades, proyectos y momentos de nuestra comunidad educativa.", f'<a class="link light" href="{u("videos/")}">Todos los videos {ic("arrow")}</a>')}<div class="vgrid">{''.join(video_card(v) for v in VIDEOS[:3])}</div></div></section>''' if VIDEOS else ''
     def orden(d):
+        return hero + fotos_adaptables(secciones(d))
+
+    def secciones(d):
         if d in ('ilustrado', 'elegante', 'bandera'):   # hoy en el centro → quiénes somos → qué se estudia e inscripción → vida escolar → ayuda y contacto
-            return hero + itiles + panels + birthday_section() + news + efem + welcome + about + statband + facts + ribbon + quick + oferta + two + honor_home() + logros + vids + gal + testi_section() + access_section() + faqs + contact
-        return hero + itiles + panels + facts + ribbon + quick + birthday_section() + efem + welcome + about + statband + honor_home() + logros + oferta + news + vids + gal + testi_section() + access_section() + two + faqs + contact
+            return itiles + panels + birthday_section() + news + efem + welcome + about + statband + facts + ribbon + quick + oferta + two + honor_home() + logros + vids + gal + testi_section() + access_section() + faqs + contact
+        return itiles + panels + facts + ribbon + quick + birthday_section() + efem + welcome + about + statband + honor_home() + logros + oferta + news + vids + gal + testi_section() + access_section() + two + faqs + contact
     body = orden(DISENO)
     page('', S['name'], body, cur='', extra_head=extra, full_title=f'{S["name"]} | Quisqueya, San Pedro de Macorís',
          desc=f'Sitio oficial del {S["name"]}, centro educativo público de Quisqueya, San Pedro de Macorís (Distrito 05-08, MINERD). Bachillerato técnico, noticias, calendario escolar, inscripciones y contacto.')
