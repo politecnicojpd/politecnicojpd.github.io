@@ -4,7 +4,7 @@
   --ink:#151a24;--muted:#535c6b;--line:#dfe3ea;--panel:#f4f6f9;--bg:#fff;--link:#0b3a86;--redtx:#b00e28;
   --r:6px;--shadow:0 1px 2px rgba(10,25,55,.06),0 8px 24px -12px rgba(10,25,55,.18);
   --ff-d:"Libre Franklin",system-ui,sans-serif;--ff:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --fs:17px;--wrap:1220px;--gut:max(20px,4.5vw);
+  --fs:17px;--wrap:1220px;--gut:clamp(20px,4.5vw,62px);
   color-scheme:light;
 }
 html.big{--fs:19.5px}
@@ -1113,7 +1113,7 @@ html:not(.t-il):not(.t-el):not(.t-ba) .il,html.t-il .nil,html:is(.t-el,.t-ba) .i
 .t-el .topbar .ic{width:19px;height:19px}.t-el .brand b{font:500 20px/1.12 var(--ff-t);letter-spacing:-.01em}
 .t-el .nav a{font-weight:400;font-size:16px}.t-el .nav a::after{height:1px}.t-el .nav a .ic{display:none}
 .t-el .btn-acc{flex:none;border-radius:var(--r);background:none;box-shadow:inset 0 0 0 1px var(--navy);color:var(--navy);font-weight:600}.t-el .btn-acc:hover{background:var(--navy);color:#fff;transform:none}.t-el .btn-acc .ic{width:23px;height:23px}
-@media(min-width:1181px){.t-el .site-head .wrap{gap:8px}.t-el .brand{flex:1 1 0}.t-el .brand>span{min-width:0}}
+@media(min-width:1181px){.t-el .site-head .wrap{gap:8px}.t-el .brand{flex:1 1 0}.t-el .brand>span{min-width:0}.t-el .brand b{font-size:18px;text-wrap:balance}.t-el .brand small{font-size:13px;white-space:nowrap}.t-el .nav a{padding-inline:8px}.t-el .nav a::after{left:8px;right:8px}}
 /* portada: la foto limpia y el nombre en un panel que se monta sobre ella */
 .t-el .hero{height:auto;min-height:0;background:var(--bg);color:var(--ink);overflow:visible}.t-el .hero::after,.t-el .hero-scroll,.t-el .ribbon,.t-el .quick{display:none}
 .t-el .slides{position:relative;inset:auto;height:var(--ph);min-height:0;overflow:hidden;background:var(--navy)}
@@ -1472,5 +1472,5 @@ html:not(.t-ba) .itiles .rv{opacity:1;transform:none}
 picture{display:contents}picture>source{display:none}
 @media(min-width:761px) and (max-width:1000px){.t-el{--ph:clamp(320px,min(62svh,62vw),620px)}.t-el .hero-cap .cap-t{display:none}}
 @media(min-width:2000px){.t-el{--ph:clamp(620px,min(62svh,32vw),860px)}}
-/* cuando el lema ocupa dos líneas (tabletas y monitores muy anchos), el título baja para no tocarlo */
-@media(min-width:761px) and (max-width:1170px),(min-width:2001px){.t-el .hero h1{padding-top:112px}}
+/* cuando el lema ocupa dos líneas (tabletas), el título baja para no tocarlo */
+@media(min-width:761px) and (max-width:1170px){.t-el .hero h1{padding-top:112px}}
