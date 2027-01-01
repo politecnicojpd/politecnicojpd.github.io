@@ -1474,3 +1474,8 @@ picture{display:contents}picture>source{display:none}
 @media(min-width:2000px){.t-el{--ph:clamp(620px,min(62svh,32vw),860px)}}
 /* cuando el lema ocupa dos líneas (tabletas), el título baja para no tocarlo */
 @media(min-width:761px) and (max-width:1170px){.t-el .hero h1{padding-top:112px}}
+/* frase del día con la foto del centro: a la derecha y casi a su tamaño real (544 px) para que no se vea borrosa */
+.t-el:not(.hc) .fr-box{background:linear-gradient(90deg,#0c1d39 calc(100% - 580px),rgba(12,29,57,.78) calc(100% - 350px),rgba(12,29,57,.22) 100%),url(../img/20261231-edificio.jpg) right 42%/580px auto no-repeat,#0c1d39}
+.t-el:not(.hc) :is(.fr-box blockquote){color:#fff;max-width:19em}.t-el:not(.hc) .fr-box blockquote.fr-l{max-width:25em}
+.t-el:not(.hc) .fr-box figcaption{color:#d5deec}.t-el:not(.hc) :is(.fr-k,.fr-k .ic){color:#e4cf9f}
+@media(max-width:900px){.t-el:not(.hc) .fr-box{background:linear-gradient(rgba(12,29,57,.84),rgba(12,29,57,.84)),url(../img/20261231-edificio.jpg) center 40%/cover,#0c1d39}}
